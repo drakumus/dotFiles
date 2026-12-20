@@ -49,6 +49,10 @@ hl.on("hyprland.start", function()
     -- (Dolphin admin actions, rog-control-center, etc.). Started directly, not
     -- via its systemd user unit, because graphical-session.target never activates.
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
+    -- Gold dropdown dash (Keys / Audio / Network / System / Time tabs),
+    -- opened from the waybar module groups.
+    -- Config: ~/.config/quickshell/dash/
+    hl.exec_cmd("qs -c dash")
     -- Locks the session before suspend (incl. lid close). See hypridle.conf.
     hl.exec_cmd("hypridle")
     hl.exec_cmd(rog)
@@ -419,4 +423,18 @@ hl.window_rule({
     -- If true monitor-centering is ever wanted back, drop `center` and use
     -- `move = "2.5% 2.5%"` (correct for the 95% x 95% size rule above).
     center = true,
+})
+
+
+---------------------
+---- LAYER RULES ----
+---------------------
+
+-- Quickshell dash: blur behind the translucent body, but not the transparent
+-- corners around the rounded frame.
+hl.layer_rule({
+    name         = "dash-blur",
+    match        = { namespace = "quickshell:dash" },
+    blur         = true,
+    ignore_alpha = 0.3,
 })

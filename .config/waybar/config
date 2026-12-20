@@ -3,9 +3,17 @@
     "position": "top",
     "height": 34,
     "spacing": 4,
-    "modules-left": ["custom/workspace-name", "hyprland/submap", "custom/keybinds", "network", "tray"], 
+    "modules-left": ["custom/workspace-name", "hyprland/submap"],
     "modules-center": ["hyprland/workspaces"],
-    "modules-right": ["pulseaudio", "cpu", "memory", "custom/gpu-status", "battery", "clock"],
+    "modules-right": ["tray", "group/g-keys", "group/g-audio", "group/g-network", "group/g-system", "group/g-time"],
+    // Highlight for the open dash tab: the dash rewrites dash-active.css,
+    // which style.css imports; waybar picks it up live.
+    "reload_style_on_change": true,
+    "group/g-keys":    { "orientation": "inherit", "modules": ["custom/keybinds"] },
+    "group/g-audio":   { "orientation": "inherit", "modules": ["pulseaudio"] },
+    "group/g-network": { "orientation": "inherit", "modules": ["network", "bluetooth"] },
+    "group/g-system":  { "orientation": "inherit", "modules": ["cpu", "memory", "custom/gpu-status", "battery"] },
+    "group/g-time":    { "orientation": "inherit", "modules": ["clock"] },
     "hyprland/workspaces": {
         "format": "{icon}",
         "on-click": "activate",
@@ -17,26 +25,29 @@
     },
     "tray": {
         "spacing": 22,
-        "icon-size": 18,
+        "icon-size": 21,
         "show-passive-items": true
     },
     "clock": {
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-        "format-alt": "{:%Y-%m-%d}"
+        "tooltip": false,
+        "on-click": "~/.config/quickshell/dash/toggle.sh time"
     },
     "cpu": {
-        "format": "{usage}% ",
+        "on-click": "~/.config/quickshell/dash/toggle.sh system",
+        "format": "{usage}% <span size='16pt' rise='-1pt'></span>",
         "tooltip": false
     },
     "memory": {
-        "format": "{}% "
+        "on-click": "~/.config/quickshell/dash/toggle.sh system",
+        "format": "{}% <span size='16pt' rise='-1pt'></span>"
     },
     "battery": {
+        "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "states": {
             "warning": 30,
             "critical": 15
         },
-        "format": "{capacity}% {icon}",
+        "format": "{capacity}% <span size='16pt' rise='-1pt'>{icon}</span>",
         "format-icons": ["", "", "", "", ""]
     },
     "network": {
@@ -47,22 +58,38 @@
         "tooltip-format-wifi": "{essid}  ({signalStrength}%)\n{ipaddr}",
         "tooltip-format-ethernet": "{ifname}  (wired)\n{ipaddr}",
         "tooltip-format-disconnected": "Disconnected",
-        "on-click": "kitty -e nmtui"
+        "on-click": "~/.config/quickshell/dash/toggle.sh network"
+    },
+    "bluetooth": {
+        "format": "\uf293",
+        "format-off": "\udb80\udcb2",
+        "format-disabled": "\udb80\udcb2",
+        "format-connected": "<span size='16pt' rise='-1pt'>\uf293</span> {num_connections}",
+        "tooltip-format": "{controller_alias}: {status}",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "tooltip-format-enumerate-connected-battery": "{device_alias}  {device_battery_percentage}%",
+        "on-click": "~/.config/quickshell/dash/toggle.sh network"
     },
     "pulseaudio": {
-        "format": "{volume}% {icon}",
-        "on-click": "swaync-client -t -sw",
+        "format": "{volume}% <span size='16pt' rise='-1pt'>{icon}</span>",
+        "on-click": "~/.config/quickshell/dash/toggle.sh audio",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "format-icons": {
             "default": ["", "", ""]
         }
     },
     "custom/keybinds": {
+        // cheat sheet lives in the dash's Keys tab (reads keybinds.txt)
         "exec": "~/.config/waybar/keybinds.sh",
         "return-type": "json",
-        "interval": 60,
-        "format": "{}"
+        "interval": 3600,
+        "format": "{}",
+        "tooltip": false,
+        "on-click": "~/.config/quickshell/dash/toggle.sh keys"
     },
     "custom/gpu-status": {
+        "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "exec": "~/.config/waybar/gpu_status.sh",
         "return-type": "json",
         "interval": 2,

@@ -1,3 +1,6 @@
+/* Written by the quickshell dash: highlights the group whose tab is open. */
+@import "dash-active.css";
+
 * {
     border: none;
     font-family: "JetBrains Mono", FontAwesome, Roboto, Helvetica, Arial, sans-serif;
@@ -63,15 +66,18 @@ window#waybar {
     animation-direction: alternate;
 }
 
-/* Green when suspended (Saving battery) */
-#custom-gpu-status.suspended {
-    color: #a6e3a1;
-}
-
-/* Red when active (Using Nvidia) */
-#custom-gpu-status.active {
+/* dGPU: grey while runtime-suspended, glowing gold when awake (drawing power). */
+window#waybar #custom-gpu-status {
     font-family: "JetBrainsMono Nerd Font";
-    color: #f38ba8;
+    font-size: 29px;   /* the card glyph draws small: 29px reads like the 21px icons (30px is the max before the bar grows) */
+}
+#custom-gpu-status.suspended {
+    color: #595959;
+}
+#custom-gpu-status.active {
+    color: #f1e5ac;
+    text-shadow: 0 0 3px rgba(241, 229, 172, 0.8),
+                 0 0 6px rgba(222, 195, 139, 0.5);
 }
 
 #custom-workspace-name {
@@ -106,3 +112,25 @@ window#waybar {
 #pulseaudio, #cpu, #memory, #custom-gpu-status, #battery, #clock {
     font-size: 17px;
 }
+
+/* Module groups (one per dash tab). Highlight rules live in dash-active.css. */
+#g-audio, #g-network, #g-system, #g-time {
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+/* Fixed widths so readouts like 1% -> 100% never move the groups: the dash
+   draws its tab outline from measured positions (quickshell/dash/calibrate.sh).
+   Re-run calibrate.sh after changing these. */
+#pulseaudio, #cpu, #memory, #battery { min-width: 64px; }
+
+/* Bluetooth sits in the network group (details live in the dash's Network tab). */
+#bluetooth { padding: 0 10px; margin: 0 4px; color: #ffffff; min-width: 34px; }
+#bluetooth.off, #bluetooth.disabled { color: #888888; }
+
+/* Icon sizing: readout glyphs are ~21px (16pt pango spans in config) next to
+   17px numbers; icon-only modules match that here. 30px is the ceiling before
+   the 34px bar grows. Re-run quickshell/dash/calibrate.sh after changing. */
+window#waybar #network, window#waybar #bluetooth, window#waybar #custom-keybinds { font-size: 21px; }
+window#waybar #custom-keybinds { min-width: 36px; }
