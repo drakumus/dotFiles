@@ -1,0 +1,15 @@
+antigen use oh-my-zsh
+
+antigen bundle aws
+antigen bundle git
+antigen bundle kitty
+antigen bundle pip
+antigen bundle jump
+antigen bundle starship
+
+antigen bundle zsh-users/zsh-completions
+antigen bundle zsh-users/zsh-syntax-highlighting
+antigen bundle zsh-users/zsh-autosuggestions
+
+antigen apply
+

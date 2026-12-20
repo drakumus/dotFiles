@@ -1,0 +1,28 @@
+<b>Apps</b>
+SUPER Q              Terminal (kitty)
+SUPER R / SPACE      Launcher (fuzzel)
+SUPER E  then key    Launch: space kitty · F firefox · D discord
+                             C code · S steam · B bolt · O obs · K kicad
+                             (Esc to cancel)
+
+<b>Windows</b>
+SUPER C              Close window
+SUPER V              Toggle floating
+SUPER P              Pseudo-tile
+SUPER J              Toggle split direction
+SUPER ←→↑↓           Move focus
+ALT Tab              Cycle windows
+SUPER drag (L)       Move window
+SUPER drag (R)       Resize window
+
+<b>Workspaces</b>
+SUPER 1–0            Go to workspace
+SUPER SHIFT 1–0      Move window to workspace
+SUPER F1 / F2        Next / previous workspace
+SUPER scroll         Next / previous workspace
+SUPER S              Toggle scratchpad
+SUPER SHIFT S        Move window to scratchpad
+
+<b>Other</b>
+SUPER CTRL 4         Screenshot region → clipboard
+SUPER M              Exit Hyprland

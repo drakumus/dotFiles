@@ -3,9 +3,9 @@
     "position": "top",
     "height": 34,
     "spacing": 4,
-    "modules-left": ["tray", "custom/workspace-name", "hyprland/submap"], 
+    "modules-left": ["custom/workspace-name", "hyprland/submap", "custom/keybinds", "network", "tray"], 
     "modules-center": ["hyprland/workspaces"],
-    "modules-right": ["pulseaudio", "network", "cpu", "memory", "custom/gpu-status", "battery", "clock"],
+    "modules-right": ["pulseaudio", "cpu", "memory", "custom/gpu-status", "battery", "clock"],
     "hyprland/workspaces": {
         "format": "{icon}",
         "on-click": "activate",
@@ -16,8 +16,9 @@
         }
     },
     "tray": {
-        "spacing": 10,
-    	  "show-passive-items": true
+        "spacing": 22,
+        "icon-size": 18,
+        "show-passive-items": true
     },
     "clock": {
         "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
@@ -39,9 +40,13 @@
         "format-icons": ["", "", "", "", ""]
     },
     "network": {
-        "format-wifi": "{essid} ",
-        "format-ethernet": "Connected ",
-        "format-disconnected": "Disconnected ⚠",
+        "format-wifi": "{icon}",
+        "format-ethernet": "\uf796",
+        "format-disconnected": "\udb81\uddaa",
+        "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
+        "tooltip-format-wifi": "{essid}  ({signalStrength}%)\n{ipaddr}",
+        "tooltip-format-ethernet": "{ifname}  (wired)\n{ipaddr}",
+        "tooltip-format-disconnected": "Disconnected",
         "on-click": "kitty -e nmtui"
     },
     "pulseaudio": {
@@ -50,6 +55,12 @@
         "format-icons": {
             "default": ["", "", ""]
         }
+    },
+    "custom/keybinds": {
+        "exec": "~/.config/waybar/keybinds.sh",
+        "return-type": "json",
+        "interval": 60,
+        "format": "{}"
     },
     "custom/gpu-status": {
         "exec": "~/.config/waybar/gpu_status.sh",

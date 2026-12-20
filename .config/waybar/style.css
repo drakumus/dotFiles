@@ -43,7 +43,11 @@ window#waybar {
     animation: smooth-blink 2s infinite;
 }
 
-#clock, #battery, #cpu, #memory, #network, #pulseaudio, #tray, #custom-gpu-state {
+/* One spacing rule for every module: 10px padding + 4px margin each side,
+   plus the bar's 4px "spacing" = 32px between neighbours (the clock/battery gap).
+   The tray's internal icon spacing is 32px in config to match. */
+#clock, #battery, #cpu, #memory, #pulseaudio, #custom-gpu-status,
+#network, #custom-keybinds, #tray, #custom-workspace-name {
     padding: 0 10px;
     margin: 0 4px;
     color: #ffffff;
@@ -60,12 +64,12 @@ window#waybar {
 }
 
 /* Green when suspended (Saving battery) */
-#custom-gpu-state.suspended {
+#custom-gpu-status.suspended {
     color: #a6e3a1;
 }
 
 /* Red when active (Using Nvidia) */
-#custom-gpu-state.active {
+#custom-gpu-status.active {
     font-family: "JetBrainsMono Nerd Font";
     color: #f38ba8;
 }
@@ -73,10 +77,11 @@ window#waybar {
 #custom-workspace-name {
     color: #f1e5ac;
     font-weight: bold;
-    padding: 0 10px;
+    font-size: 18px;
+    /* bottom padding lifts the text off the baseline; extra left room off the edge */
+    padding: 0 10px 3px 16px;
     text-shadow: 0 0 4px rgba(241, 229, 172, 0.8),
                  0 0 8px rgba(241, 229, 172, 0.4);
-    padding: 0 10px;
 }
 
 @keyframes blink {
@@ -92,3 +97,12 @@ window#waybar {
     100% { opacity: 1; }
 }
 
+
+#network.disconnected {
+    color: #888888;
+}
+
+/* Right-side readouts a bit larger than the 15px base. */
+#pulseaudio, #cpu, #memory, #custom-gpu-status, #battery, #clock {
+    font-size: 17px;
+}

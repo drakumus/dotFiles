@@ -1,0 +1,422 @@
+-- Hyprland Lua config
+-- Migrated from hyprland.conf (hyprlang) on 2026-08-09.
+-- hyprlang was deprecated in Hyprland 0.55; the original is kept at
+-- ~/.config/hypr/hyprland.conf.pre-lua-20260809 for reference.
+-- Refer to https://wiki.hypr.land/Configuring/Start/
+
+------------------
+---- MONITORS ----
+------------------
+
+hl.monitor({
+    output   = "eDP-1",
+    mode     = "2560x1440@165",
+    position = "0x0",
+    scale    = 1.25,
+})
+
+
+---------------------
+---- MY PROGRAMS ----
+---------------------
+
+local terminal    = "kitty"
+local fileManager = "dolphin"
+local menu        = "fuzzel"
+local rog         = "rog-control-center"
+
+
+-------------------
+---- AUTOSTART ----
+-------------------
+
+hl.on("hyprland.start", function()
+    -- Respawn loop: waybar 0.15.0 segfaulted in libgdk-3 on 2026-11-10 and the
+    -- bar stayed gone for days. This brings it back within a second if it dies.
+    hl.exec_cmd([[sh -c 'while true; do waybar; sleep 1; done']])
+    -- NOTE: upstream renamed swww -> awww (Arch pkg `awww`, which "provides" swww,
+    -- so `pacman -Q swww` still resolves). The `swww-daemon` binary no longer
+    -- exists, which is why the wallpaper vanished after the 2026-08-07 upgrade.
+    -- Deliberate deviation from the original config, not a migration artifact.
+    hl.exec_cmd("awww-daemon")
+    -- nm-applet removed: its indicator icon has no tooltip and was invisible
+    -- with the light breeze icon theme. Waybar's network module replaces it.
+    -- hl.exec_cmd("nm-applet --indicator")
+    -- Bluetooth tray icon (pairing wizard lives in blueman-manager).
+    hl.exec_cmd("blueman-applet")
+    hl.exec_cmd("dunst")
+    -- Polkit agent: draws the password prompt when a GUI app asks for root
+    -- (Dolphin admin actions, rog-control-center, etc.). Started directly, not
+    -- via its systemd user unit, because graphical-session.target never activates.
+    hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
+    -- Locks the session before suspend (incl. lid close). See hypridle.conf.
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd(rog)
+    -- was: exec-once = [workspace special:discord silent] discord
+    hl.exec_cmd("discord", { workspace = "special:discord", silent = true })
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+end)
+
+
+-------------------------------
+---- ENVIRONMENT VARIABLES ----
+-------------------------------
+
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
+
+
+-----------------------
+---- LOOK AND FEEL ----
+-----------------------
+
+hl.config({
+    general = {
+        gaps_in  = 5,
+        gaps_out = 10,
+
+        border_size = 4,
+
+        col = {
+            active_border = {
+                colors = {
+                    "rgba(595959aa)",
+                    "rgba(dec38bff)",
+                    "rgba(dec38bff)",
+                    "rgba(dec38bff)",
+                    "rgba(dec38bff)",
+                    "rgba(595959aa)",
+                },
+                angle = 45,
+            },
+            inactive_border = "rgba(595959aa)",
+        },
+
+        -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
+        resize_on_border = true,
+
+        allow_tearing = false,
+
+        layout = "dwindle",
+    },
+
+    decoration = {
+        rounding       = 10,
+        rounding_power = 1,
+
+        active_opacity   = 1.0,
+        inactive_opacity = 1.0,
+
+        shadow = {
+            enabled        = true,
+            range          = 9,
+            render_power   = 3,
+            color          = "rgba(b88d3e99)",
+            color_inactive = "rgba(00000000)",
+        },
+
+        blur = {
+            enabled  = true,
+            size     = 4,
+            passes   = 1,
+            vibrancy = 0.1696,
+        },
+    },
+
+    animations = {
+        enabled = true,
+    },
+})
+
+-- Curves (was: bezier = NAME, X0, Y0, X1, Y1)
+hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}  } })
+hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}  } })
+hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}     } })
+hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}  } })
+hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}   } })
+hl.curve("settle",         { type = "bezier", points = { {0.42, 0},    {0.58, 1}  } })
+-- NOTE: the original was `bezier = fadePulse, 0.15, 0.9, 0.1, 4`. The Lua API
+-- caps bezier control points at 2.0, so the final Y is clamped from 4 to 2.
+-- This is the one place the migration is not a byte-for-byte behaviour match:
+-- the fade overshoot is gentler than before.
+hl.curve("fadePulse",      { type = "bezier", points = { {0.15, 0.9},  {0.1, 2}   } })
+
+hl.animation({ leaf = "global",        enabled = true, speed = 10,   bezier = "default" })
+hl.animation({ leaf = "border",        enabled = true, speed = 5.39, bezier = "easeOutQuint" })
+hl.animation({ leaf = "windows",       enabled = true, speed = 4.79, bezier = "easeOutQuint" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.1,  bezier = "easeOutQuint", style = "popin 87%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.49, bezier = "linear",       style = "popin 87%" })
+hl.animation({ leaf = "fadeIn",        enabled = true, speed = 1.73, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeOut",       enabled = true, speed = 1.46, bezier = "almostLinear" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 3.03, bezier = "quick" })
+hl.animation({ leaf = "layers",        enabled = true, speed = 3.81, bezier = "easeOutQuint" })
+hl.animation({ leaf = "layersIn",      enabled = true, speed = 4,    bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut",     enabled = true, speed = 1.5,  bezier = "linear",       style = "fade" })
+hl.animation({ leaf = "fadeSwitch",    enabled = true, speed = 1.79, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.79, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
+-- NOTE: the original config re-declared `fade` at the very end, overriding the
+-- 3.03/quick line above. Kept in the same order so behaviour is unchanged.
+hl.animation({ leaf = "fade",          enabled = true, speed = 8,    bezier = "fadePulse" })
+
+-- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
+-- NOTE: dwindle.pseudotile was removed in Hyprland 0.56; pseudotiling is now
+-- per-window only, via the SUPER + P bind below.
+hl.config({
+    dwindle = {
+        preserve_split = true,
+    },
+})
+
+hl.config({
+    master = {
+        new_status = "master",
+    },
+})
+
+hl.config({
+    misc = {
+        force_default_wallpaper = -1,
+        disable_hyprland_logo   = false,
+    },
+})
+
+-- xwayland apps don't scale properly with wayland's window ratio.
+-- Turned it off instead and use ctl + or ctl - in app to scale.
+hl.config({
+    xwayland = {
+        force_zero_scaling = true,
+    },
+})
+
+
+---------------
+---- INPUT ----
+---------------
+
+hl.config({
+    input = {
+        kb_layout  = "us",
+        kb_variant = "",
+        kb_model   = "",
+        kb_options = "",
+        kb_rules   = "",
+
+        follow_mouse = 1,
+
+        sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+
+        touchpad = {
+            natural_scroll = false,
+        },
+    },
+})
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
+
+hl.device({
+    name        = "epic-mouse-v1",
+    sensitivity = -0.5,
+})
+
+
+---------------------
+---- KEYBINDINGS ----
+---------------------
+
+local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+
+hl.bind(mainMod .. " + Q",     hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + C",     hl.dsp.window.close())
+hl.bind(mainMod .. " + M",     hl.dsp.exit())
+hl.bind(mainMod .. " + V",     hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + R",     hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + P",     hl.dsp.window.pseudo())
+hl.bind(mainMod .. " + J",     hl.dsp.layout("togglesplit")) -- dwindle only
+hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))        -- Launcher
+
+-- Move focus with mainMod + arrow keys, raising the newly focused window.
+-- The original bound movefocus and bringactivetotop to the same key; in Lua
+-- that is one bind running both dispatchers.
+local function focusAndRaise(direction)
+    return function()
+        hl.dispatch(hl.dsp.focus({ direction = direction }))
+        hl.dispatch(hl.dsp.window.bring_to_top())
+    end
+end
+
+hl.bind(mainMod .. " + left",  focusAndRaise("left"))
+hl.bind(mainMod .. " + right", focusAndRaise("right"))
+hl.bind(mainMod .. " + up",    focusAndRaise("up"))
+hl.bind(mainMod .. " + down",  focusAndRaise("down"))
+
+-- Classic Alt + Tab
+hl.bind("ALT + Tab", function()
+    hl.dispatch(hl.dsp.window.cycle_next())
+    hl.dispatch(hl.dsp.window.bring_to_top())
+end)
+
+-- Switch workspaces with mainMod + [0-9]
+-- Move active window to a workspace with mainMod + SHIFT + [0-9]
+for i = 1, 10 do
+    local key = i % 10 -- 10 maps to key 0
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+
+hl.bind(mainMod .. " + F1", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + F2", hl.dsp.focus({ workspace = "e-1" }))
+
+-- Special workspace (scratchpad)
+hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+
+-- Scroll through existing workspaces with mainMod + scroll
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+
+-- Move/resize windows with mainMod + LMB/RMB and dragging
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Laptop multimedia keys for volume and LCD brightness (was: bindel)
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+
+-- Requires playerctl (was: bindl)
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+-- Program submap: SUPER + E, then a letter to launch, then auto-reset.
+local function execThenReset(cmd)
+    return function()
+        hl.dispatch(hl.dsp.exec_cmd(cmd))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+end
+
+hl.define_submap("execProgram", function()
+    hl.bind("space", execThenReset("kitty"))
+    hl.bind("F", execThenReset("firefox"))
+    hl.bind("D", execThenReset("discord"))
+    hl.bind("C", execThenReset("code"))
+    hl.bind("S", execThenReset("steam"))
+    hl.bind("B", execThenReset("bolt"))
+    hl.bind("O", execThenReset("obs"))
+    hl.bind("K", execThenReset("kicad"))
+    hl.bind("escape", hl.dsp.submap("reset"))
+end)
+
+hl.bind(mainMod .. " + E", hl.dsp.submap("execProgram"))
+
+-- Screenshot
+-- NOTE: was `$mainMod Ctrl` in hyprlang; the Lua key parser wants CTRL.
+hl.bind(mainMod .. " + CTRL + 4", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
+
+
+--------------------------------
+---- WINDOWS AND WORKSPACES ----
+--------------------------------
+
+-- Ignore maximize requests from apps.
+hl.window_rule({
+    name  = "suppress-maximize-events",
+    match = { class = ".*" },
+
+    suppress_event = "maximize",
+})
+
+-- Fix some dragging issues with XWayland
+hl.window_rule({
+    name  = "fix-xwayland-drags",
+    match = {
+        class      = "^$",
+        title      = "^$",
+        xwayland   = true,
+        float      = true,
+        fullscreen = false,
+        pin        = false,
+    },
+
+    no_focus = true,
+})
+
+---- Full screen always in a new workspace
+
+-- VLC
+hl.window_rule({
+    name  = "vlc-workspace",
+    match = { class = [[^(vlc)$]] },
+    workspace = "name:vlc",
+})
+hl.window_rule({
+    name  = "vlc-fullscreen",
+    match = { class = [[^(vlc)$]] },
+    fullscreen = true,
+})
+
+-- Steam
+hl.window_rule({
+    name  = "steam-workspace",
+    match = { class = [[^steam_app_\d+$]] },
+    workspace = "name:steam",
+})
+hl.window_rule({
+    name  = "steam-fullscreen",
+    match = { class = [[^steam_app_\d+$]] },
+    fullscreen = true,
+})
+
+-- KiCad
+hl.window_rule({
+    name  = "kicad-workspace",
+    match = { class = [[^kicad$]] },
+    workspace = "name:kicad",
+})
+hl.window_rule({
+    name  = "kicad-float",
+    match = { workspace = "name:kicad" },
+    float = true,
+})
+hl.window_rule({
+    name  = "kicad-noanim",
+    match = { class = [[^(kicad)$]] },
+    no_anim = true,
+})
+-- Matches any window title containing "Schematic Editor" OR "PCB Editor"
+hl.window_rule({
+    name  = "kicad-editor-size",
+    match = {
+        initial_title = [[^(.*Schematic Editor.*|.*PCB Editor.*)$]],
+        workspace     = "name:kicad",
+    },
+    size = "95% 95%",
+})
+hl.window_rule({
+    name  = "kicad-editor-center",
+    match = {
+        initial_title = [[^(.*Schematic Editor.*|.*PCB Editor.*)$]],
+        workspace     = "name:kicad",
+    },
+    -- ACCEPTED DEVIATION: the original was `center 1`, where the `1` meant
+    -- "center ignoring the monitor's reserved area" (i.e. center on the full
+    -- panel, disregarding waybar). Hyprland 0.56's Lua API types `center` as a
+    -- strict boolean, so that argument cannot be expressed -- the window now
+    -- centers within the usable area instead, sitting roughly half a bar-height
+    -- lower. Cosmetic only, and deliberately accepted.
+    -- If true monitor-centering is ever wanted back, drop `center` and use
+    -- `move = "2.5% 2.5%"` (correct for the 95% x 95% size rule above).
+    center = true,
+})
