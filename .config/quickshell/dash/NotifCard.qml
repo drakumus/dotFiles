@@ -66,7 +66,7 @@ Rectangle {
                 visible: ic.status !== Image.Ready
                 text: "\uf0f3"
                 color: c.critical ? Theme.critical : Theme.gold
-                font { family: Theme.font; pixelSize: c.compact ? 15 : 18 }
+                font { family: Theme.font; pixelSize: Theme.iconM }
             }
         }
 
@@ -76,45 +76,42 @@ Rectangle {
             spacing: 2
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                T {
+                    role: "title3"
                     text: (c.notif?.appName || "notification").toUpperCase()
                     color: c.critical ? Theme.critical : Theme.gold
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-                    font { family: Theme.font; pixelSize: 9; bold: true; letterSpacing: 1.4 }
                 }
-                Text {
+                T {
+                    role: "caption"
                     text: c.ago(c.arrived)
-                    color: Theme.dim
-                    font { family: Theme.font; pixelSize: 9 }
                 }
                 Text {
                     text: "\uf00d"
-                    color: xh.hovered ? Theme.goldSoft : Theme.dim
-                    font { family: Theme.font; pixelSize: 11 }
+                    color: xh.hovered ? Theme.title : Theme.textDim
+                    font { family: Theme.font; pixelSize: Theme.iconS }
                     HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { c.notif.dismiss(); c.closed() } }
                 }
             }
-            Text {
+            T {
+                role: "title2"
                 Layout.fillWidth: true
                 text: c.notif?.summary ?? ""
-                color: Theme.goldSoft
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                font { family: Theme.font; pixelSize: 12; bold: true }
             }
-            Text {
+            T {
+                role: "body"
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: c.notif?.body ?? ""
                 textFormat: Text.StyledText
-                color: "#c8c8c8"
                 wrapMode: Text.Wrap
                 maximumLineCount: c.compact ? 2 : 4
                 elide: Text.ElideRight
-                font { family: Theme.font; pixelSize: 11 }
             }
             Flow {
                 Layout.fillWidth: true
@@ -132,12 +129,11 @@ Rectangle {
                         border.color: Theme.accent
                         border.width: 1
                         HoverHandler { id: ah; cursorShape: Qt.PointingHandCursor }
-                        Text {
+                        T {
+                            role: "bodyAccent"
                             id: at
                             anchors.centerIn: parent
                             text: parent.modelData.text
-                            color: Qt.lighter(Theme.accent, 1.3)
-                            font { family: Theme.font; pixelSize: 11 }
                         }
                         TapHandler { onTapped: { parent.modelData.invoke(); c.notif.dismiss(); c.closed() } }
                     }

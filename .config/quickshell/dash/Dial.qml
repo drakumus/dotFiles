@@ -133,7 +133,7 @@ Item {
         radius: width / 2
         x: d.cx + d.r * Math.cos(a) - width / 2
         y: d.cy + d.r * Math.sin(a) - height / 2
-        color: d.dimmed ? Theme.dim : Theme.goldSoft
+        color: d.dimmed ? Theme.textDim : Theme.title
         border.color: d.dimmed ? Theme.gray : Theme.amber
         border.width: 2
         scale: ma.pressed ? 1.2 : (ma.containsMouse ? 1.08 : 1)
@@ -146,25 +146,24 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: d.centerText
-            color: d.dimmed ? Theme.dim : Theme.goldSoft
+            color: d.dimmed ? Theme.textDim : Theme.title
             font { family: Theme.font; pixelSize: Math.round(d.size * 0.19); bold: true }
         }
-        Text {
+        T {
+            role: "caption"
             anchors.horizontalCenter: parent.horizontalCenter
             visible: d.sublabel !== ""
             text: d.sublabel
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: Math.max(9, Math.round(d.size * 0.085)) }
         }
     }
 
-    Text {
+    T {
+        role: "title3"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: d.size * 0.02
         text: d.label
-        color: d.dimmed ? Theme.dim : Theme.gold
-        font { family: Theme.font; pixelSize: Math.max(9, Math.round(d.size * 0.09)); bold: true; letterSpacing: 1.5 }
+        color: d.dimmed ? Theme.textDim : Theme.gold
     }
 
     MouseArea {

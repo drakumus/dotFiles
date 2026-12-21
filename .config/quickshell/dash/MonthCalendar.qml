@@ -39,12 +39,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         NavArrow { text: "\uf053"; onClicked: cal.shift(-1) }
-        Text {
+        T {
+            role: "title2"
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             text: new Date(cal.year, cal.month, 1).toLocaleDateString(Qt.locale(), "MMMM yyyy")
-            color: Theme.goldSoft
-            font { family: Theme.font; pixelSize: 12; bold: true; letterSpacing: 1 }
             TapHandler { onTapped: cal.reset() }
         }
         NavArrow { text: "\uf054"; onClicked: cal.shift(1) }
@@ -61,14 +60,13 @@ ColumnLayout {
 
         Repeater {
             model: ["S", "M", "T", "W", "T", "F", "S"]
-            Text {
+            T {
+                role: "label"
                 required property string modelData
                 width: cal.cellW; height: 18
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: modelData
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10; bold: true }
             }
         }
         Repeater {
@@ -85,13 +83,14 @@ ColumnLayout {
                     border.color: Theme.accent
                     border.width: 1
                 }
-                Text {
+                T {
+                    role: "body"
                     anchors.centerIn: parent
                     text: parent.modelData.day
-                    color: parent.modelData.isToday ? Qt.lighter(Theme.accent, 1.3)
+                    color: parent.modelData.isToday ? Theme.accentText
                          : !parent.modelData.inMonth ? Qt.rgba(1, 1, 1, 0.18)
-                         : parent.modelData.weekend ? Theme.gold : Theme.text
-                    font { family: Theme.font; pixelSize: 12; bold: parent.modelData.isToday }
+                         : parent.modelData.weekend ? Theme.gold : Theme.textMain
+                    font.bold: parent.modelData.isToday
                 }
             }
         }

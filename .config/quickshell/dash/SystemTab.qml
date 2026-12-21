@@ -169,18 +169,16 @@ ColumnLayout {
                 Layout.columnSpan: modelData[0] === "KERNEL" ? 4 : 2
                 Layout.fillWidth: true
                 spacing: 8
-                Text {
+                T {
+                    role: "label"
                     text: modelData[0]
-                    color: Theme.dim
-                    font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 1.5 }
-                    Layout.preferredWidth: 60
+                    Layout.preferredWidth: Theme.sp(60)
                 }
-                Text {
+                T {
+                    role: "body"
                     Layout.fillWidth: true
                     text: modelData[1]
-                    color: Theme.text
                     elide: Text.ElideRight
-                    font { family: Theme.font; pixelSize: 12 }
                 }
             }
         }
@@ -196,11 +194,10 @@ ColumnLayout {
         columnSpacing: 10
         rowSpacing: 10
 
-        Text {
+        T {
+            role: "title3"
             text: "SCREEN"
-            color: Theme.goldSoft
-            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
-            Layout.preferredWidth: 64
+            Layout.preferredWidth: Theme.sp(64)
         }
         GoldSlider {
             Layout.fillWidth: true
@@ -208,19 +205,18 @@ ColumnLayout {
             onMoved: v => Hardware.setBrightness(v)
         }
         RowLayout {
-            Layout.preferredWidth: 96
+            Layout.preferredWidth: Theme.sp(96)
             spacing: 6
-            Text {
-                Layout.preferredWidth: 34
+            T {
+                role: "title2"
+                Layout.preferredWidth: Theme.sp(34)
                 horizontalAlignment: Text.AlignRight
                 text: Math.round(Hardware.brightness * 100) + "%"
-                color: Theme.text
-                font { family: Theme.font; pixelSize: 12; bold: true }
             }
             // auto: follows the sun (no light sensor), learns day/night levels
             Pill {
-                implicitHeight: 24
-                implicitWidth: 56
+                implicitHeight: Theme.sp(24)
+                implicitWidth: Theme.sp(56)
                 on: Hardware.autoBrightness
                 text: "auto"
                 onClicked: Hardware.setAuto(!Hardware.autoBrightness)
@@ -228,23 +224,22 @@ ColumnLayout {
         }
 
         // what auto is doing (only while it's on)
-        Item { visible: Hardware.autoBrightness; Layout.preferredWidth: 64; implicitHeight: 1 }
-        Text {
+        Item { visible: Hardware.autoBrightness; Layout.preferredWidth: Theme.sp(64); implicitHeight: Theme.sp(1) }
+        T {
+            role: "caption"
             visible: Hardware.autoBrightness
             Layout.fillWidth: true
             Layout.columnSpan: 2
             Layout.topMargin: -6
             text: "\uf185  " + Hardware.autoStatus + "  ·  your changes set the level"
-            color: Qt.lighter(Theme.accent, 1.15)
+            color: Theme.accentText
             elide: Text.ElideRight
-            font { family: Theme.font; pixelSize: 10 }
         }
 
-        Text {
+        T {
+            role: "title3"
             text: "KEYBOARD"
-            color: Theme.goldSoft
-            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
-            Layout.preferredWidth: 64
+            Layout.preferredWidth: Theme.sp(64)
         }
         SteppedSlider {
             Layout.fillWidth: true
@@ -252,13 +247,12 @@ ColumnLayout {
             index: Hardware.kbd
             onPicked: i => Hardware.setKbd(i)
         }
-        Item { Layout.preferredWidth: 96 }
+        Item { Layout.preferredWidth: Theme.sp(96) }
 
-        Text {
+        T {
+            role: "title3"
             text: "WARMTH"
-            color: Theme.goldSoft
-            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
-            Layout.preferredWidth: 64
+            Layout.preferredWidth: Theme.sp(64)
         }
         // warmth of the state in effect (left = neutral 6500K, right = warm 3000K)
         GoldSlider {
@@ -272,8 +266,8 @@ ColumnLayout {
         // ☾/☀ switch: flips day/night now (until the next sunrise/sunset);
         // shows the state in effect and its kelvin
         Pill {
-            Layout.preferredWidth: 96
-            implicitHeight: 26
+            Layout.preferredWidth: Theme.sp(96)
+            implicitHeight: Theme.sp(26)
             on: tab.warmNight
             text: (tab.warmNight ? "\uf186" : "\uf185") + "  " + (tab.warmK >= 6500 ? "neutral" : tab.warmK + "K")
             onClicked: NightLight.toggle()
@@ -286,11 +280,10 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
-        Text {
+        T {
+            role: "title3"
             text: "PROFILE"
-            color: Theme.goldSoft
-            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
-            Layout.preferredWidth: 64
+            Layout.preferredWidth: Theme.sp(64)
         }
         Repeater {
             model: [["power-saver", "\uf06c  saver"], ["balanced", "\uf24e  balanced"], ["performance", "\uf0e7  perf"]]
@@ -299,18 +292,19 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool selected: tab.s.profile === modelData[0]
                 Layout.fillWidth: true
-                implicitHeight: 28
+                implicitHeight: Theme.sp(28)
                 radius: 14
                 color: selected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : (hov.hovered ? Theme.hover : Theme.surface)
                 border.color: selected ? Theme.accent : "transparent"
                 border.width: 1
                 Behavior on color { ColorAnimation { duration: 120 } }
                 HoverHandler { id: hov }
-                Text {
+                T {
+                    role: "body"
                     anchors.centerIn: parent
                     text: chip.modelData[1]
-                    color: chip.selected ? Qt.lighter(Theme.accent, 1.25) : Theme.dim
-                    font { family: Theme.font; pixelSize: 12; bold: chip.selected }
+                    color: chip.selected ? Theme.accentText : Theme.textDim
+                    font.bold: chip.selected
                 }
                 MouseArea {
                     anchors.fill: parent

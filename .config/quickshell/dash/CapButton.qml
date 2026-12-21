@@ -13,7 +13,7 @@ Rectangle {
     readonly property color tint: live ? Theme.critical : Theme.accent
     signal clicked()
 
-    implicitHeight: 64
+    implicitHeight: Theme.sp(64)
     radius: 14
     color: Qt.rgba(tint.r, tint.g, tint.b, live ? 0.22 : (hov.hovered ? 0.2 : 0.1))
     border.color: hov.hovered || live ? tint : Qt.rgba(tint.r, tint.g, tint.b, 0.4)
@@ -31,7 +31,7 @@ Rectangle {
             id: glyphText
             text: b.glyph
             color: Qt.lighter(b.tint, 1.3)
-            font { family: Theme.font; pixelSize: 22 }
+            font { family: Theme.font; pixelSize: Theme.iconL }
             SequentialAnimation on opacity {      // pulsing while recording
                 running: b.live
                 loops: Animation.Infinite
@@ -42,16 +42,15 @@ Rectangle {
         }
         ColumnLayout {
             spacing: 0
-            Text {
+            T {
+                role: "title2"
                 text: b.label
-                color: Theme.text
-                font { family: Theme.font; pixelSize: 14; bold: true }
             }
-            Text {
+            T {
+                role: "caption"
                 visible: b.sub !== ""
                 text: b.sub
-                color: b.live ? Qt.lighter(Theme.critical, 1.3) : Theme.dim
-                font { family: Theme.font; pixelSize: 10 }
+                color: b.live ? Theme.criticalText : Theme.textDim
             }
         }
     }

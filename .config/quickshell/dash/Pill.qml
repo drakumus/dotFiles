@@ -8,7 +8,7 @@ Rectangle {
     property bool spinning: false
     signal clicked()
 
-    implicitHeight: 30
+    implicitHeight: Theme.sp(30)
     implicitWidth: label.implicitWidth + 24
     radius: 15
     // "on" = a live state, so it wears the accent colour
@@ -18,15 +18,16 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 120 } }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
 
-    Text {
+    T {
+        role: "body"
         id: label
         anchors.centerIn: parent
         text: p.text
-        color: p.on ? Qt.lighter(Theme.accent, 1.25) : Theme.dim
+        color: p.on ? Theme.accentText : Theme.textDim
         elide: Text.ElideRight
         width: Math.min(implicitWidth, p.width - 16)
         horizontalAlignment: Text.AlignHCenter
-        font { family: Theme.font; pixelSize: 12; bold: p.on }
+        font.bold: p.on
         RotationAnimation on rotation {
             running: p.spinning
             from: 0; to: 360; duration: 900; loops: Animation.Infinite

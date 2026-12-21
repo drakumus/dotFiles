@@ -15,12 +15,13 @@ Rectangle {
         height: 2; radius: 1
         color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
     }
-    Text {
+    T {
+        role: "caption"
         id: t
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1
         text: k.text
-        color: Theme.goldSoft
-        font { family: Theme.font; pixelSize: 10; bold: true }
+        color: Theme.title
+        font.bold: true
     }
 }

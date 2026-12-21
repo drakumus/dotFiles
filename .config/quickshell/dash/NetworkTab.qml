@@ -56,8 +56,8 @@ ColumnLayout {
             if (hist.lastRx >= 0 && dt > 0 && dt < 6 && rx >= hist.lastRx && tx >= hist.lastTx) {
                 hist.rxRate = (rx - hist.lastRx) / dt
                 hist.txRate = (tx - hist.lastTx) / dt
-                hist.rxHist = hist.rxHist.concat([hist.rxRate]).slice(-tab.histLen)
-                hist.txHist = hist.txHist.concat([hist.txRate]).slice(-tab.histLen)
+                hist.rxHist = (hist.rxHist ?? []).concat([hist.rxRate]).slice(-tab.histLen)
+                hist.txHist = (hist.txHist ?? []).concat([hist.txRate]).slice(-tab.histLen)
             }
             hist.lastRx = rx; hist.lastTx = tx; hist.lastT = now
             histStore.setText(JSON.stringify({ rxRate: hist.rxRate, txRate: hist.txRate, lastRx: rx, lastTx: tx,
@@ -165,8 +165,8 @@ ColumnLayout {
         spacing: 18
 
         Dial {
-            Layout.preferredWidth: 140
-            Layout.preferredHeight: 140
+            Layout.preferredWidth: Theme.sp(140)
+            Layout.preferredHeight: Theme.sp(140)
             Layout.alignment: Qt.AlignTop
             ticks: 25
             dimmed: !tab.act
@@ -182,18 +182,17 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             spacing: 3
 
-            Text {
+            T {
+                role: "title3"
                 text: "CONNECTED"
                 visible: !!tab.act
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 2 }
             }
-            Text {
+            T {
+                role: "title1"
                 Layout.fillWidth: true
                 text: tab.act ? (Theme.demo ? Theme.demoSsids[0] : tab.act.ssid) : (tab.n.wifiEnabled === false ? "Wi-Fi is off" : "Not connected")
                 elide: Text.ElideRight
-                color: tab.act ? Theme.goldSoft : Theme.dim
-                font { family: Theme.font; pixelSize: 17; bold: true }
+                color: tab.act ? Theme.title : Theme.textDim
                 Layout.bottomMargin: 4
             }
             Repeater {
@@ -206,16 +205,14 @@ ColumnLayout {
                 RowLayout {
                     required property var modelData
                     spacing: 8
-                    Text {
+                    T {
+                        role: "label"
                         text: modelData[0]
-                        color: Theme.dim
-                        font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 1.5 }
-                        Layout.preferredWidth: 66
+                        Layout.preferredWidth: Theme.sp(66)
                     }
-                    Text {
+                    T {
+                        role: "body"
                         text: modelData[1]
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: 12 }
                     }
                 }
             }
@@ -228,8 +225,8 @@ ColumnLayout {
                 visible: !!tab.act
                 ColumnLayout {
                     spacing: 0
-                    Text { text: "↓ " + tab.human(tab.rxRate); color: Theme.goldSoft; font { family: Theme.font; pixelSize: 12; bold: true } }
-                    Text { text: "↑ " + tab.human(tab.txRate); color: Theme.dim; font { family: Theme.font; pixelSize: 12 } }
+                    T { role: "title2"; text: "↓ " + tab.human(tab.rxRate) }
+                    T { role: "body"; text: "↑ " + tab.human(tab.txRate); color: Theme.textDim }
                 }
                 Canvas {
                     id: spark
@@ -310,19 +307,18 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
-            Text {
+            T {
+                role: "title3"
                 text: "NETWORKS"
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 2 }
             }
             Item { Layout.fillWidth: true }
-            Text {
+            T {
+                role: "body"
                 visible: tab.message !== ""
                 text: tab.message
-                color: tab.messageIsError ? Theme.critical : Theme.goldSoft
+                color: tab.messageIsError ? Theme.critical : Theme.title
                 elide: Text.ElideRight
                 Layout.maximumWidth: 280
-                font { family: Theme.font; pixelSize: 11 }
             }
         }
 
@@ -351,7 +347,7 @@ ColumnLayout {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 30
+                            implicitHeight: Theme.sp(30)
                             radius: 6
                             color: netRow.prompting ? Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.10)
                                                     : (rowHov.hovered ? Theme.hover : "transparent")
@@ -363,53 +359,54 @@ ColumnLayout {
                                 spacing: 8
                                 Text {
                                     text: netRow.modelData.inUse ? "◆" : "◇"
-                                    color: netRow.modelData.inUse ? Theme.accent : Theme.goldSoft
-                                    font { family: Theme.font; pixelSize: 12 }
+                                    color: netRow.modelData.inUse ? Theme.accent : Theme.title
+                                    font { family: Theme.font; pixelSize: Theme.iconS }
                                 }
-                                Text {
+                                T {
+                                    role: "body"
                                     Layout.fillWidth: true
                                     text: Theme.demo ? Theme.demoSsids[netRow.index % Theme.demoSsids.length] : netRow.modelData.ssid
                                     elide: Text.ElideRight
-                                    color: netRow.modelData.inUse ? Theme.text : (netRow.modelData.saved ? "#d0d0d0" : Theme.dim)
-                                    font { family: Theme.font; pixelSize: 12; bold: netRow.modelData.inUse }
+                                    color: netRow.modelData.inUse ? Theme.textBright : (netRow.modelData.saved ? Theme.textMain : Theme.textDim)
+                                    font.bold: netRow.modelData.inUse
                                 }
                                 // forget confirmation
                                 Row {
                                     visible: tab.confirmForget === netRow.modelData.ssid
                                     spacing: 6
-                                    Text { text: "forget?"; color: "#f08a6a"; font { family: Theme.font; pixelSize: 11 } }
-                                    Text {
-                                        text: "yes"; color: Theme.goldSoft; font { family: Theme.font; pixelSize: 11; bold: true; underline: true }
+                                    T { role: "body"; text: "forget?"; color: Theme.criticalText }
+                                    T {
+                                        role: "body"
+                                        text: "yes"; color: Theme.title; font.bold: true; font.underline: true
                                         TapHandler { onTapped: { tab.confirmForget = ""; tab.runAction(["forget", netRow.modelData.connName]) } }
                                     }
-                                    Text {
-                                        text: "no"; color: Theme.dim; font { family: Theme.font; pixelSize: 11; underline: true }
+                                    T {
+                                        role: "body"
+                                        text: "no"; color: Theme.textDim; font.underline: true
                                         TapHandler { onTapped: tab.confirmForget = "" }
                                     }
                                 }
-                                Text {
+                                T {
+                                    role: "caption"
                                     visible: tab.busySsid === netRow.modelData.ssid
                                     text: "connecting…"
-                                    color: Theme.goldSoft
-                                    font { family: Theme.font; pixelSize: 10 }
+                                    color: Theme.title
                                 }
-                                Text {
+                                T {
+                                    role: "caption"
                                     visible: netRow.modelData.saved && !netRow.modelData.inUse && tab.confirmForget !== netRow.modelData.ssid
                                     text: "saved"
-                                    color: Theme.dim
-                                    font { family: Theme.font; pixelSize: 10; letterSpacing: 1 }
                                 }
-                                Text {
+                                T {
+                                    role: "caption"
                                     text: netRow.modelData.band
-                                    color: Theme.dim
-                                    font { family: Theme.font; pixelSize: 10 }
-                                    Layout.preferredWidth: 30
+                                    Layout.preferredWidth: Theme.sp(30)
                                     horizontalAlignment: Text.AlignRight
                                 }
                                 Text {
                                     text: netRow.modelData.security ? "\uf023" : " "
-                                    color: Theme.dim
-                                    font { family: Theme.font; pixelSize: 11 }
+                                    color: Theme.textDim
+                                    font { family: Theme.font; pixelSize: Theme.iconS }
                                     Layout.preferredWidth: 12
                                 }
                                 SignalBars {
@@ -437,7 +434,7 @@ ColumnLayout {
                             Layout.topMargin: 4
                             Layout.bottomMargin: 6
                             visible: netRow.prompting
-                            implicitHeight: 34
+                            implicitHeight: Theme.sp(34)
                             radius: 8
                             color: Qt.rgba(0, 0, 0, 0.25)
                             border.color: pw.activeFocus ? Theme.gold : Theme.gray
@@ -446,12 +443,12 @@ ColumnLayout {
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 6 }
                                 spacing: 6
-                                Text { text: "\uf084"; color: Theme.gold; font { family: Theme.font; pixelSize: 12 } }
+                                Text { text: "\uf084"; color: Theme.gold; font { family: Theme.font; pixelSize: Theme.iconS } }
                                 TextInput {
                                     id: pw
                                     Layout.fillWidth: true
-                                    color: Theme.text
-                                    font { family: Theme.font; pixelSize: 13 }
+                                    color: Theme.textBright
+                                    font { family: Theme.font; pixelSize: Theme.body }
                                     echoMode: showPw.checked ? TextInput.Normal : TextInput.Password
                                     passwordCharacter: "◆"
                                     clip: true
@@ -460,7 +457,7 @@ ColumnLayout {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: pw.text === ""
                                         text: "password"
-                                        color: Theme.dim
+                                        color: Theme.textDim
                                         font: pw.font
                                     }
                                     Keys.onReturnPressed: submit()
@@ -476,18 +473,18 @@ ColumnLayout {
                                     id: showPw
                                     property bool checked: false
                                     text: checked ? "\uf070" : "\uf06e"
-                                    color: Theme.dim
-                                    font { family: Theme.font; pixelSize: 13 }
+                                    color: Theme.textDim
+                                    font { family: Theme.font; pixelSize: Theme.iconS }
                                     TapHandler { onTapped: showPw.checked = !showPw.checked }
                                 }
                                 Rectangle {
-                                    implicitWidth: 72
-                                    implicitHeight: 24
+                                    implicitWidth: Theme.sp(72)
+                                    implicitHeight: Theme.sp(24)
                                     radius: 12
                                     color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, goHov.hovered ? 0.35 : 0.22)
                                     border.color: Theme.gold
                                     HoverHandler { id: goHov; cursorShape: Qt.PointingHandCursor }
-                                    Text { anchors.centerIn: parent; text: "connect"; color: Theme.goldSoft; font { family: Theme.font; pixelSize: 11; bold: true } }
+                                    T { role: "title2"; anchors.centerIn: parent; text: "connect" }
                                     TapHandler { onTapped: pw.submit() }
                                 }
                             }
@@ -499,7 +496,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: -24
-            implicitHeight: 22
+            implicitHeight: Theme.sp(22)
             visible: flick.contentHeight > flick.height && !flick.atYEnd
             gradient: Gradient {
                 GradientStop { position: 0; color: "transparent" }
@@ -507,11 +504,11 @@ ColumnLayout {
             }
         }
 
-        Text {
+        T {
+            role: "body"
             visible: (tab.n.networks ?? []).length === 0
             text: tab.n.wifiEnabled === false ? "◇ Wi-Fi is off" : "◇ scanning…"
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 12 }
+            color: Theme.textDim
             Layout.leftMargin: 6
         }
     }

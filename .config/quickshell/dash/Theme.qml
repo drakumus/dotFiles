@@ -27,6 +27,45 @@ Singleton {
     readonly property var demoSsids: ["home-mesh", "Hearthstone 5G", "Lantern", "Willow-2G", "Driftwood", "Corner Cafe", "Starlight", "Maple Court"]
     readonly property string font:    "JetBrainsMono Nerd Font"
 
+    // ---- Type ------------------------------------------------------------
+    // Three text sizes, plus one display size for big numerals only (clock,
+    // temperature, OSD). Use the T component with a role rather than setting
+    // sizes or colours on Text directly.
+    readonly property int small:   14
+    readonly property int body:    16
+    readonly property int large:   20
+    readonly property int display: 44
+    // glyph sizes (icons aren't text)
+    readonly property int iconS:  16
+    readonly property int iconM:  20
+    readonly property int iconL:  26
+    readonly property int iconXL: 40
+    // Scale a layout size (row height, label column...) with the type:
+    // sizes were tuned for 12 px body text.
+    function sp(n) { return Math.round(n * body / 12) }
+
+    // Text colours. Overrides on a T should use these, nothing ad hoc.
+    readonly property color textMain:     "#d8d8de"   // body copy and values
+    readonly property color textBright:   "#ffffff"   // emphasis: selected, connected, typed input
+    readonly property color textDim:      dim         // captions, metadata, empty states, muted
+    readonly property color title:        goldSoft    // headings and readouts
+    readonly property color accentText:   Qt.lighter(accent, 1.25)   // live / on, as text
+    readonly property color criticalText: Qt.lighter(critical, 1.3)  // errors, warnings, as text
+
+    // Roles: size, weight, colour, small caps + tracking.
+    readonly property var roles: ({
+        display:      { size: display, bold: true,  color: title,        caps: false, spacing: 0 },
+        title1:       { size: large,   bold: true,  color: title,        caps: false, spacing: 0 },
+        accentTitle1: { size: large,   bold: true,  color: accentText,   caps: false, spacing: 0 },
+        title2:       { size: body,    bold: true,  color: title,        caps: false, spacing: 0 },
+        title3:       { size: small,   bold: true,  color: gold,         caps: true,  spacing: 1.5 },  // section headings
+        label:        { size: small,   bold: true,  color: textDim,      caps: true,  spacing: 1.5 },  // keys of key/value rows
+        body:         { size: body,    bold: false, color: textMain,     caps: false, spacing: 0 },
+        bodyBright:   { size: body,    bold: false, color: textBright,   caps: false, spacing: 0 },
+        bodyAccent:   { size: body,    bold: false, color: accentText,   caps: false, spacing: 0 },
+        caption:      { size: small,   bold: false, color: textDim,      caps: false, spacing: 0 }
+    })
+
     // Dial look: "ticked" (gauge ticks), "ring" (thick arc + glow),
     // "segments" (LED blocks). Switchable live over IPC: dash setStyle <name>.
     property string dialStyle: "ticked"

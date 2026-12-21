@@ -1,5 +1,5 @@
-// Time tab: clock + current weather, month calendar, sun arc, moon phase and a
-// three-day forecast. Weather/sun times come from weather.sh (wttr.in, by IP,
+// Time tab: clock and current weather, a three-day forecast row,
+// then month calendar, sun arc, night light and moon phase. Weather/sun times come from weather.sh (wttr.in, by IP,
 // cached 20 min); the moon is computed locally so it works offline.
 import QtQuick
 import QtQuick.Layouts
@@ -103,29 +103,26 @@ ColumnLayout {
         ColumnLayout {
             spacing: 0
             Row {
-                Text {
+                T {
+                    role: "display"
                     id: bigClock
                     text: tab.pad(tab.now.getHours()) + ":" + tab.pad(tab.now.getMinutes())
-                    color: Theme.goldSoft
-                    font { family: Theme.font; pixelSize: 50; bold: true }
                 }
-                Text {
+                T {
+                    role: "title1"
                     anchors.baseline: bigClock.baseline
                     leftPadding: 4
                     text: tab.pad(tab.now.getSeconds())
                     color: Theme.gold
-                    font { family: Theme.font; pixelSize: 16 }
                 }
             }
-            Text {
+            T {
+                role: "body"
                 text: tab.now.toLocaleDateString(Qt.locale(), "dddd · MMMM d")
-                color: Theme.text
-                font { family: Theme.font; pixelSize: 13 }
             }
-            Text {
+            T {
+                role: "caption"
                 text: "week " + tab.isoWeek(tab.now) + " · day " + Math.floor((tab.now - new Date(tab.now.getFullYear(), 0, 0)) / 86400000)
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10 }
             }
         }
 
@@ -140,39 +137,83 @@ ColumnLayout {
                 Text {
                     text: tab.glyph(tab.w.now?.code, tab.isDay)
                     color: Theme.accent
-                    font { family: Theme.font; pixelSize: 34 }
+                    font { family: Theme.font; pixelSize: Theme.iconXL }
                 }
-                Text {
+                T {
+                    role: "display"
                     text: (tab.w.now?.temp ?? "-") + "°"
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: 32; bold: true }
                 }
             }
-            Text {
+            T {
+                role: "body"
                 Layout.alignment: Qt.AlignRight
                 text: tab.w.now?.desc ?? ""
-                color: Theme.goldSoft
-                font { family: Theme.font; pixelSize: 12 }
+                color: Theme.title
             }
-            Text {
+            T {
+                role: "caption"
                 Layout.alignment: Qt.AlignRight
                 text: "feels " + (tab.w.now?.feels ?? "-") + "° · \ue373 " + (tab.w.now?.humidity ?? "-") + "%"
                       + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10 }
             }
-            Text {
+            T {
+                role: "caption"
                 Layout.alignment: Qt.AlignRight
                 text: (Theme.demo ? "Somewhere, Earth" : (tab.w.area ?? "")) + (tab.w.stale ? "  · offline, " + Math.round((tab.w.age ?? 0) / 3600) + "h old" : "")
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10; italic: true }
+                font.italic: true
             }
         }
-        Text {
+        T {
+            role: "body"
             visible: tab.w.now === undefined
             text: tab.w.error ? "\ue312  no weather yet" : "\ue312  …"
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 12 }
+            color: Theme.textDim
+        }
+    }
+
+    // --- three-day forecast ------------------------------------------
+    RowLayout {
+        Layout.fillWidth: true
+        visible: (tab.w.days ?? []).length > 0
+        spacing: 0
+        Repeater {
+            model: tab.w.days ?? []
+            Item {
+                id: day
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1        // equal thirds
+                implicitHeight: dayCol.implicitHeight
+            ColumnLayout {
+                id: dayCol
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 2
+                T {
+                    role: "label"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: day.index === 0 ? "TODAY"
+                        : new Date(day.modelData.date + "T12:00").toLocaleDateString(Qt.locale(), "ddd")
+                }
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: tab.glyph(day.modelData.code, true)
+                    color: Theme.gold
+                    font { family: Theme.font; pixelSize: Theme.iconL }
+                }
+                T {
+                    role: "title2"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: day.modelData.hi + "°/" + day.modelData.lo + "°"
+                    color: Theme.textMain
+                }
+                T {
+                    role: "caption"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "\ue371 " + day.modelData.rain + "%"
+                }
+            }
+            }
         }
     }
 
@@ -186,7 +227,7 @@ ColumnLayout {
         MonthCalendar {
             Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            Layout.preferredWidth: 7 * 36
+            Layout.preferredWidth: 7 * Theme.sp(32)
             today: tab.now
         }
 
@@ -194,38 +235,35 @@ ColumnLayout {
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredWidth: 180
+            Layout.preferredWidth: Theme.sp(180)
             Layout.alignment: Qt.AlignTop
             spacing: 6
 
             SectionLabel { text: "SUN" }
             SunArc {
                 Layout.fillWidth: true
-                implicitHeight: 62
+                implicitHeight: Theme.sp(62)
                 sunrise: isNaN(tab.sunriseMin) ? 480 : tab.sunriseMin
                 sunset: isNaN(tab.sunsetMin) ? 1000 : tab.sunsetMin
                 nowMin: tab.nowMin
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                T {
+                    role: "body"
                     text: "\ue34c " + tab.hhmm(tab.sunriseMin)
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: 11 }
                 }
                 Item { Layout.fillWidth: true }
-                Text {
+                T {
+                    role: "body"
                     text: "\ue34d " + tab.hhmm(tab.sunsetMin)
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: 11 }
                 }
             }
-            Text {
+            T {
+                role: "caption"
                 Layout.alignment: Qt.AlignHCenter
                 text: tab.isDay ? tab.dur(tab.sunsetMin - tab.nowMin) + " of light left"
                                 : tab.dur(tab.sunsetMin - tab.sunriseMin) + " of daylight"
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10 }
             }
 
             // night light (hyprsunset): auto = sunset to sunrise
@@ -234,11 +272,11 @@ ColumnLayout {
                 Layout.topMargin: 4
                 spacing: 8
                 SectionLabel { text: "NIGHT" }
-                Text {
+                T {
+                    role: "caption"
                     text: NightLight.active ? "\uf186  " + NightLight.temperature + "K"
                         : NightLight.mode === "auto" ? "from " + NightLight.hhmm(NightLight.sunset) : "off"
-                    color: NightLight.active ? Qt.lighter(Theme.accent, 1.25) : Theme.dim
-                    font { family: Theme.font; pixelSize: 10 }
+                    color: NightLight.active ? Theme.accentText : Theme.textDim
                 }
             }
             ChoiceChips {
@@ -265,64 +303,13 @@ ColumnLayout {
                 }
                 ColumnLayout {
                     spacing: 1
-                    Text {
+                    T {
+                        role: "title2"
                         text: tab.moonName
-                        color: Theme.goldSoft
-                        font { family: Theme.font; pixelSize: 12; bold: true }
                     }
-                    Text {
+                    T {
+                        role: "caption"
                         text: Math.round(tab.moonIllum * 100) + "% lit · " + tab.moonNext
-                        color: Theme.dim
-                        font { family: Theme.font; pixelSize: 10 }
-                    }
-                }
-            }
-        }
-    }
-
-    Divider {}
-
-    // --- forecast ---------------------------------------------------------
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-        Repeater {
-            model: tab.w.days ?? []
-            Rectangle {
-                id: day
-                required property var modelData
-                required property int index
-                Layout.fillWidth: true
-                implicitHeight: 52
-                radius: 8
-                color: Theme.surface
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 8
-                    Text {
-                        text: tab.glyph(day.modelData.code, true)
-                        color: Theme.gold
-                        font { family: Theme.font; pixelSize: 22 }
-                    }
-                    ColumnLayout {
-                        spacing: 0
-                        Text {
-                            text: day.index === 0 ? "TODAY"
-                                : new Date(day.modelData.date + "T12:00").toLocaleDateString(Qt.locale(), "ddd").toUpperCase()
-                            color: Theme.dim
-                            font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 1.2 }
-                        }
-                        Text {
-                            text: day.modelData.hi + "° / " + day.modelData.lo + "°"
-                            color: Theme.text
-                            font { family: Theme.font; pixelSize: 12; bold: true }
-                        }
-                        Text {
-                            text: "\ue371 " + day.modelData.rain + "%"
-                            color: Theme.dim
-                            font { family: Theme.font; pixelSize: 10 }
-                        }
                     }
                 }
             }

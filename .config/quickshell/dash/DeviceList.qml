@@ -21,10 +21,9 @@ ColumnLayout {
     }
     spacing: 2
 
-    Text {
+    T {
+        role: "title3"
         text: list.title
-        color: Theme.dim
-        font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 2 }
         Layout.bottomMargin: 2
     }
 
@@ -35,7 +34,7 @@ ColumnLayout {
             required property PwNode modelData
             readonly property bool selected: list.current !== null && modelData.id === list.current.id
             Layout.fillWidth: true
-            implicitHeight: 26
+            implicitHeight: Theme.sp(26)
             radius: 6
             color: hov.hovered ? Theme.hover : "transparent"
             Behavior on color { ColorAnimation { duration: 120 } }
@@ -46,15 +45,15 @@ ColumnLayout {
                 spacing: 8
                 Text {
                     text: item.selected ? "◆" : "◇"
-                    color: Theme.goldSoft
-                    font { family: Theme.font; pixelSize: 12 }
+                    color: Theme.title
+                    font { family: Theme.font; pixelSize: Theme.iconS }
                 }
-                Text {
+                T {
+                    role: "body"
                     Layout.fillWidth: true
                     text: list.shortName(item.modelData)
                     elide: Text.ElideRight
-                    color: item.selected ? Theme.text : Theme.dim
-                    font { family: Theme.font; pixelSize: 12 }
+                    color: item.selected ? Theme.textBright : Theme.textDim
                 }
             }
             MouseArea {
@@ -65,10 +64,10 @@ ColumnLayout {
         }
     }
 
-    Text {
+    T {
+        role: "body"
         visible: list.nodes.length === 0
         text: "◇ none"
-        color: Theme.dim
-        font { family: Theme.font; pixelSize: 12 }
+        color: Theme.textDim
     }
 }

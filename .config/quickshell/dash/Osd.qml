@@ -93,11 +93,12 @@ PanelWindow {
             spacing: 6
 
             // big title
-            Text {
+            T {
+                role: "title1"
                 Layout.alignment: Qt.AlignHCenter
                 text: ({ volume: "VOLUME", mic: "MICROPHONE", brightness: "BRIGHTNESS", caps: "CAPS LOCK" })[osd.kind]
                 color: Theme.gold
-                font { family: Theme.font; pixelSize: 22; bold: true; letterSpacing: 4 }
+                font.letterSpacing: 4
             }
 
             // dial with the percentage in the middle; the kind's glyph sits in the gap
@@ -129,29 +130,29 @@ PanelWindow {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "\uf062"
-                            color: Hardware.caps ? Qt.lighter(Theme.accent, 1.25) : Theme.dim
-                            font { family: Theme.font; pixelSize: 36; bold: true }
+                            color: Hardware.caps ? Theme.accentText : Theme.textDim
+                            font { family: Theme.font; pixelSize: Theme.iconXL; bold: true }
                         }
-                        Text {
+                        T {
+                            role: "display"
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Hardware.caps ? "on" : "off"
-                            color: Hardware.caps ? Theme.goldSoft : Theme.dim
-                            font { family: Theme.font; pixelSize: 36; bold: true }
+                            color: Hardware.caps ? Theme.title : Theme.textDim
                         }
                     }
                 }
             }
 
-            Text {
+            T {
+                role: "body"
                 Layout.alignment: Qt.AlignHCenter
                 Layout.maximumWidth: 290
                 text: osd.kind === "volume" ? (osd.sink?.description ?? "")
                     : osd.kind === "mic" ? (osd.source?.description ?? "")
                     : osd.kind === "brightness" ? "display" : ""
                 visible: text !== ""
-                color: Theme.dim
+                color: Theme.textDim
                 elide: Text.ElideRight
-                font { family: Theme.font; pixelSize: 12 }
             }
         }
     }

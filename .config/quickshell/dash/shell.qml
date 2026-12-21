@@ -165,7 +165,7 @@ ShellRoot {
     readonly property var geo: { try { return JSON.parse(geoFile.text()) } catch (e) { return null } }
     readonly property real barBottom: geo?.barBottom ?? 42
     readonly property real screenW: geo?.screenWidth ?? 2048
-    readonly property real panelW: 820       // every tab is laid out for this width
+    readonly property real panelW: 640       // every tab is laid out for this width
 
     PanelWindow {
         id: panel
@@ -370,14 +370,14 @@ ShellRoot {
                 RowLayout {
                     Layout.fillWidth: true
                     Item { Layout.fillWidth: true }
-                    Text {
+                    T {
+                        role: "caption"
                         visible: root.tab !== "tray"
                         readonly property var cmd: ({ tray: [], capture: ["xdg-open", Quickshell.env("HOME") + "/Videos/Recordings"], keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
                                                       audio: ["pavucontrol"], network: ["kitty", "-e", "nmtui"],
                                                       system: ["kitty", "-e", "htop"], time: ["xdg-open", "https://wttr.in"] })[root.tab]
                         text: ({ tray: "", capture: "recordings", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
-                        color: footHov.hovered ? Theme.goldSoft : Theme.dim
-                        font { family: Theme.font; pixelSize: 11 }
+                        color: footHov.hovered ? Theme.title : Theme.textDim
                         HoverHandler { id: footHov; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: {

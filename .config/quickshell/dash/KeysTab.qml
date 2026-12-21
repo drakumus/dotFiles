@@ -56,7 +56,7 @@ ColumnLayout {
     // column/row stretches; the ornate corners stay whole.
     Item {
         Layout.fillWidth: true
-        implicitHeight: 32
+        implicitHeight: Theme.sp(32)
         PixelBorder {
             anchors.fill: parent
             source: "assets/tab_selected.png"
@@ -67,28 +67,27 @@ ColumnLayout {
         RowLayout {
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
             spacing: 8
-            Text { text: "\uf002"; color: Theme.gold; font { family: Theme.font; pixelSize: 12 } }
+            Text { text: "\uf002"; color: Theme.gold; font { family: Theme.font; pixelSize: Theme.iconS } }
             TextInput {
                 id: filter
                 Layout.fillWidth: true
-                color: Theme.text
+                color: Theme.textBright
                 clip: true
-                font { family: Theme.font; pixelSize: 13 }
+                font { family: Theme.font; pixelSize: Theme.body }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: filter.text === ""
                     text: "filter binds…"
-                    color: Theme.dim
+                    color: Theme.textDim
                     font: filter.font
                 }
                 Keys.onEscapePressed: e => { if (text) text = ""; else tab.closeRequested() }
                 Keys.onTabPressed: tab.cycle(1)
                 Keys.onBacktabPressed: tab.cycle(-1)
             }
-            Text {
+            T {
+                role: "caption"
                 text: tab.shown.reduce((n, s) => n + s.rows.length, 0) + " binds"
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 10 }
             }
         }
     }
@@ -131,7 +130,7 @@ ColumnLayout {
 
                             // keycaps; lowercase words, "/" and (notes) stay plain text
                             Flow {
-                                Layout.preferredWidth: 160
+                                Layout.preferredWidth: Theme.sp(160)
                                 Layout.alignment: Qt.AlignTop
                                 spacing: 4
                                 Repeater {
@@ -141,7 +140,7 @@ ColumnLayout {
                                         required property string modelData
                                         readonly property bool cap: !/^[a-z(\/]/.test(modelData)
                                         implicitWidth: cap ? capText.implicitWidth + 12 : plain.implicitWidth
-                                        implicitHeight: 20
+                                        implicitHeight: Theme.sp(20)
                                         Rectangle {
                                             visible: tok.cap
                                             anchors.fill: parent
@@ -157,34 +156,33 @@ ColumnLayout {
                                                 color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
                                             }
                                         }
-                                        Text {
+                                        T {
+                                            role: "caption"
                                             id: capText
                                             visible: tok.cap
                                             anchors.centerIn: parent
                                             anchors.verticalCenterOffset: -1
                                             text: tok.modelData
-                                            color: Theme.goldSoft
-                                            font { family: Theme.font; pixelSize: 10; bold: true }
+                                            color: Theme.title
+                                            font.bold: true
                                         }
-                                        Text {
+                                        T {
+                                            role: "caption"
                                             id: plain
                                             visible: !tok.cap
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tok.modelData
-                                            color: Theme.dim
-                                            font { family: Theme.font; pixelSize: 11 }
                                         }
                                     }
                                 }
                             }
-                            Text {
+                            T {
+                                role: "body"
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignTop
                                 Layout.topMargin: 2
                                 text: row.modelData.desc
                                 wrapMode: Text.WordWrap
-                                color: Theme.text
-                                font { family: Theme.font; pixelSize: 12 }
                             }
                         }
                     }
@@ -195,7 +193,7 @@ ColumnLayout {
     Rectangle {                     // fade when there's more below
         Layout.fillWidth: true
         Layout.topMargin: -36
-        implicitHeight: 24
+        implicitHeight: Theme.sp(24)
         visible: flick.contentHeight > flick.height && !flick.atYEnd
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
@@ -203,10 +201,10 @@ ColumnLayout {
         }
     }
 
-    Text {
+    T {
+        role: "body"
         visible: tab.shown.length === 0
         text: tab.sections.length ? "◇ nothing matches" : "◇ keybinds.txt not found"
-        color: Theme.dim
-        font { family: Theme.font; pixelSize: 12 }
+        color: Theme.textDim
     }
 }

@@ -34,8 +34,8 @@ Rectangle {
 
             // Mute toggle: app icon if we can find one, otherwise a glyph.
             Item {
-                implicitWidth: 22
-                implicitHeight: 22
+                implicitWidth: Theme.sp(22)
+                implicitHeight: Theme.sp(22)
                 readonly property string iconPath: row.iconName !== "" ? Quickshell.iconPath(row.iconName, true) : ""
 
                 IconImage {
@@ -48,8 +48,8 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: parent.iconPath === "" || row.muted
                     text: row.muted ? row.mutedGlyph : row.glyph
-                    color: row.muted ? Theme.dim : Theme.gold
-                    font { family: Theme.font; pixelSize: 16 }
+                    color: row.muted ? Theme.textDim : Theme.gold
+                    font { family: Theme.font; pixelSize: Theme.iconM }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -61,29 +61,28 @@ Rectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Text {
+                T {
+                    role: "body"
                     Layout.fillWidth: true
                     text: row.label
                     elide: Text.ElideRight
-                    color: row.muted ? Theme.dim : Theme.text
-                    font { family: Theme.font; pixelSize: 13 }
+                    color: row.muted ? Theme.textDim : Theme.textBright
                 }
-                Text {
+                T {
+                    role: "caption"
                     Layout.fillWidth: true
                     visible: row.sublabel !== ""
                     text: row.sublabel
                     elide: Text.ElideRight
-                    color: Theme.dim
-                    font { family: Theme.font; pixelSize: 11 }
                 }
             }
 
-            Text {
+            T {
+                role: "title2"
                 text: row.muted ? "muted" : Math.round(row.volume * 100) + "%"
-                color: row.muted ? Theme.dim : Theme.goldSoft
-                font { family: Theme.font; pixelSize: 12; bold: true }
+                color: row.muted ? Theme.textDim : Theme.title
                 horizontalAlignment: Text.AlignRight
-                Layout.preferredWidth: 46
+                Layout.preferredWidth: Theme.sp(46)
             }
         }
 

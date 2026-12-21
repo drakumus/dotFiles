@@ -19,11 +19,10 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         SectionLabel { text: "NOTIFICATIONS" }
-        Text {
+        T {
+            role: "caption"
             text: Notifs.history.length
             visible: Notifs.history.length > 0
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 10 }
         }
         Item { Layout.fillWidth: true }
         // clear all: a pill like do-not-disturb, greyed out when empty
@@ -38,12 +37,12 @@ ColumnLayout {
             Behavior on opacity { NumberAnimation { duration: 150 } }
             Behavior on color { ColorAnimation { duration: 120 } }
             HoverHandler { id: clrHov; cursorShape: clearBtn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
-            Text {
+            T {
+                role: "body"
                 id: clearTxt
                 anchors.centerIn: parent
                 text: "\uf1f8  clear all"
-                color: clearBtn.enabled && clrHov.hovered ? Theme.goldSoft : Theme.dim
-                font { family: Theme.font; pixelSize: 12 }
+                color: clearBtn.enabled && clrHov.hovered ? Theme.title : Theme.textDim
             }
             TapHandler { onTapped: if (clearBtn.enabled) Notifs.clearAll() }
         }
@@ -78,11 +77,11 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    T {
+        role: "body"
         visible: Notifs.history.length === 0
         text: Notifs.dnd ? "◇ nothing new · alerts are paused" : "◇ nothing new"
-        color: Theme.dim
-        font { family: Theme.font; pixelSize: 12 }
+        color: Theme.textDim
         Layout.leftMargin: 6
     }
 
@@ -133,18 +132,18 @@ ColumnLayout {
         }
     }
     // name of the hovered tray app
-    Text {
+    T {
+        role: "body"
         Layout.fillWidth: true
         text: tab.hoverTitle
         visible: text !== ""
-        color: Theme.goldSoft
-        font { family: Theme.font; pixelSize: 11 }
+        color: Theme.title
     }
-    Text {
+    T {
+        role: "body"
         visible: SystemTray.items.values.length === 0
         text: "◇ no tray apps running"
-        color: Theme.dim
-        font { family: Theme.font; pixelSize: 12 }
+        color: Theme.textDim
         Layout.leftMargin: 6
     }
 }

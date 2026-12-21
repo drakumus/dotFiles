@@ -44,21 +44,19 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         SectionLabel { text: "NOW PLAYING" }
-        Text {
+        T {
+            role: "caption"
             text: card.player?.identity ?? ""
-            color: Theme.dim
             opacity: 0.7
-            font { family: Theme.font; pixelSize: 10 }
         }
         Item { Layout.fillWidth: true }
-        NavArrow { visible: card.players.length > 1; text: "\uf053"; font.pixelSize: 11; onClicked: card.cycle(-1) }
-        Text {
+        NavArrow { visible: card.players.length > 1; text: "\uf053"; onClicked: card.cycle(-1) }
+        T {
+            role: "caption"
             visible: card.players.length > 1
             text: (card.players.indexOf(card.player) + 1) + "/" + card.players.length
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 10 }
         }
-        NavArrow { visible: card.players.length > 1; text: "\uf054"; font.pixelSize: 11; onClicked: card.cycle(1) }
+        NavArrow { visible: card.players.length > 1; text: "\uf054"; onClicked: card.cycle(1) }
     }
 
     RowLayout {
@@ -87,27 +85,26 @@ ColumnLayout {
                 visible: art.status !== Image.Ready
                 text: "\uf001"
                 color: Theme.gold
-                font { family: Theme.font; pixelSize: 24 }
+                font { family: Theme.font; pixelSize: Theme.iconL }
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Text {
+            T {
+                role: "title2"
                 Layout.fillWidth: true
                 text: card.player?.trackTitle || "Unknown title"
                 elide: Text.ElideRight
-                color: Theme.goldSoft
-                font { family: Theme.font; pixelSize: 13; bold: true }
             }
-            Text {
+            T {
+                role: "body"
                 Layout.fillWidth: true
                 text: [card.player?.trackArtist, card.player?.trackAlbum].filter(x => x).join(" · ")
                 visible: text !== ""
                 elide: Text.ElideRight
-                color: Theme.dim
-                font { family: Theme.font; pixelSize: 11 }
+                color: Theme.textDim
             }
 
             // seek bar
@@ -116,20 +113,18 @@ ColumnLayout {
                 Layout.topMargin: 4
                 spacing: 8
                 visible: card.player?.lengthSupported ?? false
-                Text {
+                T {
+                    role: "caption"
                     text: card.fmt(card.player?.position ?? 0)
-                    color: Theme.dim
-                    font { family: Theme.font; pixelSize: 10 }
                 }
                 GoldSlider {
                     Layout.fillWidth: true
                     value: (card.player?.length ?? 0) > 0 ? (card.player.position / card.player.length) : 0
                     onMoved: v => { if (card.player?.canSeek) card.player.position = v * card.player.length }
                 }
-                Text {
+                T {
+                    role: "caption"
                     text: card.fmt(card.player?.length ?? 0)
-                    color: Theme.dim
-                    font { family: Theme.font; pixelSize: 10 }
                 }
             }
         }

@@ -21,7 +21,7 @@ Item {
     readonly property real clamped: Math.max(0, Math.min(1, value))
     readonly property color fillColor: clamped >= warnAt ? warnAccent : accent
 
-    implicitHeight: 36
+    implicitHeight: Theme.sp(36)
     Layout.fillWidth: true
     opacity: dimmed ? 0.55 : 1
 
@@ -30,23 +30,21 @@ Item {
         spacing: 12
 
         Column {
-            Layout.preferredWidth: 112
+            Layout.preferredWidth: Theme.sp(112)
             Layout.alignment: Qt.AlignVCenter
             spacing: 1
-            Text {
+            T {
+                role: "title3"
                 width: parent.width
                 text: g.label
-                color: Theme.goldSoft
                 elide: Text.ElideRight
-                font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
             }
-            Text {
+            T {
+                role: "caption"
                 width: parent.width
                 text: g.sublabel
                 visible: text !== ""
-                color: Theme.dim
                 elide: Text.ElideRight
-                font { family: Theme.font; pixelSize: 10 }
             }
         }
 
@@ -131,13 +129,13 @@ Item {
             }
         }
 
-        Text {
-            Layout.preferredWidth: 50
+        T {
+            role: "title2"
+            Layout.preferredWidth: Theme.sp(50)
             Layout.alignment: Qt.AlignVCenter
             horizontalAlignment: Text.AlignRight
             text: g.valueText
-            color: g.dimmed ? Theme.dim : (g.clamped >= g.warnAt ? g.warnAccent : Theme.text)
-            font { family: Theme.font; pixelSize: 14; bold: true }
+            color: g.dimmed ? Theme.textDim : (g.clamped >= g.warnAt ? g.warnAccent : Theme.textMain)
         }
     }
 }

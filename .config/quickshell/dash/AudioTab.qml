@@ -134,10 +134,10 @@ ColumnLayout {
                             NumberAnimation { to: 1; duration: 700 }
                         }
                     }
-                    Text {
+                    T {
+                        role: "body"
                         text: parent.parent.modelData[0] + "  " + parent.parent.modelData[1]
-                        color: Qt.lighter(Theme.critical, 1.3)
-                        font { family: Theme.font; pixelSize: 11 }
+                        color: Theme.criticalText
                     }
                 }
             }
@@ -160,10 +160,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 2
 
-        Text {
+        T {
+            role: "title3"
             text: "APPLICATIONS"
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 2 }
             Layout.bottomMargin: 4
         }
 
@@ -180,11 +179,11 @@ ColumnLayout {
             }
         }
 
-        Text {
+        T {
+            role: "body"
             visible: tab.streams.length === 0
             text: "◇ nothing playing"
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 12 }
+            color: Theme.textDim
             Layout.leftMargin: 6
         }
     }

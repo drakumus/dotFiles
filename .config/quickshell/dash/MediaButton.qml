@@ -25,7 +25,7 @@ Rectangle {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: b.glyph === "\uf04b" ? 1 : 0
         text: b.glyph
-        color: b.big ? Qt.lighter(Theme.accent, 1.3) : Theme.goldSoft
-        font { family: Theme.font; pixelSize: b.big ? 16 : 12 }
+        color: b.big ? Theme.accentText : Theme.title
+        font { family: Theme.font; pixelSize: b.big ? Theme.iconM : Theme.iconS }
     }
 }
