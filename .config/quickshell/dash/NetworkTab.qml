@@ -18,14 +18,74 @@ ColumnLayout {
     property string message: ""           // inline status/error
     property bool messageIsError: false
 
-    // throughput
-    property real rxRate: 0
-    property real txRate: 0
-    property real lastRx: -1
-    property real lastTx: -1
-    property double lastT: 0
-    property var rxHist: []
-    property var txHist: []
+    // Throughput: sampled every 2 s in the background (tab open or not) from
+    // /proc/net/dev, summing the physical links (wl*/en*/ww*; tailscale rides
+    // on top of them, so it isn't counted twice). The history is mirrored to
+    // $XDG_RUNTIME_DIR/dash-net.json (RAM, cleared at logout), so it survives
+    // config reloads.
+    readonly property int histLen: 90            // 90 x 2 s = 3 minutes
+    readonly property alias rxRate: hist.rxRate
+    readonly property alias txRate: hist.txRate
+    readonly property alias rxHist: hist.rxHist
+    readonly property alias txHist: hist.txHist
+    QtObject {
+        id: hist
+        property real rxRate: 0
+        property real txRate: 0
+        property real lastRx: -1
+        property real lastTx: -1
+        property double lastT: 0
+        property var rxHist: []
+        property var txHist: []
+    }
+    FileView {
+        id: netDev
+        path: "/proc/net/dev"
+        printErrors: false
+        onLoaded: {
+            let rx = 0, tx = 0
+            for (const line of text().split("\n")) {
+                const m = line.match(/^\s*((?:wl|en|ww)\S*):\s*(.*)$/)
+                if (!m) continue
+                const f = m[2].trim().split(/\s+/)
+                rx += Number(f[0]); tx += Number(f[8])
+            }
+            const now = Date.now(), dt = (now - hist.lastT) / 1000
+            // only diff back-to-back samples: after a suspend/long gap, or a
+            // counter reset (link down), just restart the diff
+            if (hist.lastRx >= 0 && dt > 0 && dt < 6 && rx >= hist.lastRx && tx >= hist.lastTx) {
+                hist.rxRate = (rx - hist.lastRx) / dt
+                hist.txRate = (tx - hist.lastTx) / dt
+                hist.rxHist = hist.rxHist.concat([hist.rxRate]).slice(-tab.histLen)
+                hist.txHist = hist.txHist.concat([hist.txRate]).slice(-tab.histLen)
+            }
+            hist.lastRx = rx; hist.lastTx = tx; hist.lastT = now
+            histStore.setText(JSON.stringify({ rxRate: hist.rxRate, txRate: hist.txRate, lastRx: rx, lastTx: tx,
+                                               lastT: now, rx: hist.rxHist, tx: hist.txHist }))
+        }
+    }
+    FileView {
+        id: histStore
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/dash-net.json"
+        blockLoading: true
+        printErrors: false
+    }
+    Component.onCompleted: {
+        try {
+            const j = JSON.parse(histStore.text())
+            if (Array.isArray(j.rx) && Array.isArray(j.tx)) {
+                hist.rxHist = j.rx; hist.txHist = j.tx
+                hist.rxRate = j.rxRate ?? 0; hist.txRate = j.txRate ?? 0
+                hist.lastRx = j.lastRx ?? -1; hist.lastTx = j.lastTx ?? -1; hist.lastT = j.lastT ?? 0
+            }
+        } catch (e) {}
+    }
+    Timer {
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: netDev.reload()
+    }
 
     function human(bps) {
         if (bps >= 1048576) return (bps / 1048576).toFixed(1) + " MB/s"
@@ -50,17 +110,6 @@ ColumnLayout {
             onStreamFinished: {
                 let j
                 try { j = JSON.parse(text) } catch (e) { return }
-                const now = Date.now()
-                if (tab.lastRx >= 0 && j.rx !== undefined && now > tab.lastT) {
-                    const dt = (now - tab.lastT) / 1000
-                    tab.rxRate = Math.max(0, (j.rx - tab.lastRx) / dt)
-                    tab.txRate = Math.max(0, (j.tx - tab.lastTx) / dt)
-                    tab.rxHist = tab.rxHist.concat([tab.rxRate]).slice(-40)
-                    tab.txHist = tab.txHist.concat([tab.txRate]).slice(-40)
-                }
-                tab.lastRx = j.rx ?? -1
-                tab.lastTx = j.tx ?? -1
-                tab.lastT = now
                 tab.n = j
             }
         }
@@ -202,7 +251,7 @@ ColumnLayout {
                         const max = Math.max(1024, ...all)
                         const draw = (arr, color, fill) => {
                             if (arr.length < 2) return
-                            const stepX = width / 39
+                            const stepX = width / (tab.histLen - 1)
                             const x0 = width - (arr.length - 1) * stepX
                             ctx.beginPath()
                             arr.forEach((v, i) => {

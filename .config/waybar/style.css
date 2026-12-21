@@ -178,3 +178,24 @@ window#waybar #custom-capture.recording {
     text-shadow: 0 0 4px rgba(192, 97, 107, 0.9);
     animation: smooth-blink 1.6s ease-in-out infinite;
 }
+
+/* System glyph (CPU + memory + dGPU in one): white at rest, gold glow when
+   busy or the dGPU is awake, garnet when hot. Numbers live in the System tab. */
+window#waybar #custom-sysload {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 22px; color: #ffffff;
+    min-width: 0; padding: 0 16px 0 13px; margin: 0;
+}
+#custom-sysload.busy {
+    color: #f1e5ac;
+    text-shadow: 0 0 3px rgba(241, 229, 172, 0.8), 0 0 6px rgba(222, 195, 139, 0.5);
+}
+#custom-sysload.hot {
+    color: #c0616b;
+    text-shadow: 0 0 4px rgba(192, 97, 107, 0.9);
+}
+
+/* Left side: bell (dash Tray tab, notification popups drop under it), then
+   keys, then the workspace name, so nothing to its left changes width. */
+window#waybar #custom-notif { padding-left: 14px; }   /* touches the left edge like the clock does the right */
+window#waybar #custom-workspace-name { padding-left: 10px; }

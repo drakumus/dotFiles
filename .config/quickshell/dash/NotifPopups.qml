@@ -1,5 +1,5 @@
-// Notification popups: cards that slide down under the bar's tray (bell)
-// group, newest on top. They time out after 5 s (or the app's timeout);
+// Notification popups: cards that drop under the bar's tray (bell) group,
+// newest on top, sliding in from that side of the screen. They time out after 5 s (or the app's timeout);
 // critical ones stay until dismissed. Timing out only hides the popup, the
 // notification stays in the Tray tab history. Fixed-size, click-through
 // except over the cards.
@@ -17,16 +17,17 @@ PanelWindow {
     readonly property real barBottom: geo?.barBottom ?? 42
     readonly property real screenW: geo?.screenWidth ?? 2048
     readonly property var group: geo?.groups?.tray ?? null
-    readonly property real centerX: group ? group.x + group.w / 2 : screenW - 200
+    readonly property real centerX: group ? group.x + group.w / 2 : 200
+    readonly property bool onLeft: centerX < screenW / 2
+    // centred under the bell, kept 6 px off the screen edge
+    readonly property real left: Math.max(6, Math.min(centerX - implicitWidth / 2, screenW - implicitWidth - 6))
+    readonly property real from: onLeft ? -30 : 30      // slide in from the bell's side
 
     visible: Notifs.popups.length > 0 && !suppressed
     color: "transparent"
-    anchors { top: true; right: true }
+    anchors { top: true; left: true }
     exclusionMode: ExclusionMode.Ignore
-    margins {
-        top: 0
-        right: Math.round(Math.max(6, Math.min(win.screenW - win.centerX - implicitWidth / 2, win.screenW - implicitWidth - 6)))
-    }
+    margins { top: 0; left: Math.round(win.left) }
     implicitWidth: 380
     implicitHeight: 760
     mask: Region { item: stack }
@@ -49,7 +50,7 @@ PanelWindow {
                 width: stack.width
                 height: card.implicitHeight
                 opacity: 0
-                property real dx: 30
+                property real dx: win.from
                 Component.onCompleted: enter.start()
                 ParallelAnimation {
                     id: enter
@@ -60,7 +61,7 @@ PanelWindow {
                     id: leave
                     ParallelAnimation {
                         NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 180 }
-                        NumberAnimation { target: slot; property: "dx"; to: 30; duration: 180; easing.type: Easing.InCubic }
+                        NumberAnimation { target: slot; property: "dx"; to: win.from; duration: 180; easing.type: Easing.InCubic }
                     }
                     ScriptAction { script: Notifs.dropPopup(slot.modelData) }
                 }

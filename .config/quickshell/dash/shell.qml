@@ -3,8 +3,8 @@
 //
 // Driven over IPC from waybar (see ~/.config/waybar/config):
 //   qs -c dash ipc call dash toggle <tab>
-// Always hangs from the top-right corner, under the module groups it belongs
-// to. Clicking the group whose tab is showing closes the panel; another group
+// Hangs from the top corner on the side of the bar its group sits on: the
+// bell (Tray) and Keys are on the left, the rest on the right. Clicking the group whose tab is showing closes the panel; another group
 // switches tabs in one click. Esc or a click anywhere off the bar closes it
 // (a transparent catcher covers the screen below waybar's reserved zone; a
 // Hyprland focus grab would swallow the first click on the bar instead).
@@ -26,10 +26,25 @@ ShellRoot {
     readonly property bool nightLightActive: NightLight.active
     property string tab: "audio"
     // same order as the groups on the bar
-    readonly property var tabs: [["keys", "\uf11c  Keys"], ["capture", "\uf030  Capture"], ["audio", "\uf028  Audio"], ["network", "\uf1eb  Network"],
-                                 ["system", "\uf2db  System"], ["tray", "\uf0f3  Tray"], ["time", "\uf017  Time"]]
+    readonly property var tabs: [["tray", "\uf0f3  Tray"], ["keys", "\uf11c  Keys"], ["capture", "\uf030  Capture"], ["audio", "\uf028  Audio"],
+                                 ["network", "\uf1eb  Network"], ["system", "\uf2db  System"], ["time", "\uf017  Time"]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === tab))
-    function cycleTab(dir) { tab = tabs[(tabIndex + dir + tabs.length) % tabs.length][0] }
+    function cycleTab(dir) { setTab(tabs[(tabIndex + dir + tabs.length) % tabs.length][0]) }
+    // Switching to a tab on the other side of the bar (or opening) moves the
+    // panel: skip the tab-outline slide and fade in instead.
+    property bool jump: false
+    function sideOf(t) {
+        const g = geo?.groups?.[t]
+        return g && g.x + g.w / 2 < screenW / 2 ? "left" : "right"
+    }
+    function setTab(t) {
+        if (!open || sideOf(t) !== sideOf(tab)) {
+            jump = true
+            Qt.callLater(() => jump = false)
+            if (open) panel.refade()
+        }
+        tab = t
+    }
 
     function close() { open = false }
 
@@ -37,13 +52,13 @@ ShellRoot {
         target: "dash"
         function toggle(tab: string): void {
             if (root.open && root.tab === tab) { root.close(); return }
-            root.tab = tab
+            root.setTab(tab)
             root.open = true
         }
         function close(): void { root.close() }
         // Capture tab with the clipboard search focused (SUPER+SHIFT+V)
         function clipboard(): void {
-            root.tab = "capture"
+            root.setTab("capture")
             root.open = true
             captureTab.focusSearch()
         }
@@ -150,24 +165,20 @@ ShellRoot {
     readonly property var geo: { try { return JSON.parse(geoFile.text()) } catch (e) { return null } }
     readonly property real barBottom: geo?.barBottom ?? 42
     readonly property real screenW: geo?.screenWidth ?? 2048
-    readonly property real groupsLeft: {
-        const g = geo?.groups ?? {}
-        return Math.min(...Object.values(g).map(v => v.x), screenW - 500)
-    }
+    readonly property real panelW: 820       // every tab is laid out for this width
 
     PanelWindow {
         id: panel
         visible: root.open
         color: "transparent"
 
-        // Flush with the top-right corner and drawn over the bar strip, so the
-        // outline can rise around the active group. Only the body takes input
-        // (see mask): clicks on the bar still reach waybar.
-        anchors { top: true; right: true }
+        // A full-width strip over the bar; the panel (frame) sits flush with
+        // the left or right corner, on the side of the active group, so the
+        // outline can rise around it. Only the body takes input (see mask):
+        // clicks on the bar still reach waybar.
+        anchors { top: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
-        margins { top: 0; right: 0 }
-        // left edge lines up with the leftmost group, so that tab merges into it
-        implicitWidth: Math.max(500, Math.ceil(root.screenW - root.groupsLeft))
+        margins { top: 0 }
         // The window is a fixed full-screen-height surface while open and the
         // panel is drawn inside it, so switching tabs never resizes the layer
         // surface (resizes mid-animation flashed stale strips below the
@@ -191,11 +202,13 @@ ShellRoot {
 
         property int lastIndex: 0
         readonly property var group: root.geo?.groups?.[root.tab] ?? null
-        readonly property real panelX: root.screenW - width
-        property real tabL: group ? group.x - panelX : width - 90
-        property real tabR: group ? group.x + group.w - panelX : width
-        Behavior on tabL { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on tabR { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        readonly property bool onLeft: root.sideOf(root.tab) === "left"
+        readonly property real panelX: onLeft ? 0 : width - root.panelW
+        property real tabL: group ? group.x - panelX : root.panelW - 90
+        property real tabR: group ? group.x + group.w - panelX : root.panelW
+        Behavior on tabL { enabled: !root.jump; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on tabR { enabled: !root.jump; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        function refade() { fadeIn.restart() }
 
         onVisibleChanged: if (visible) fadeIn.restart()
         // the Keys tab focuses its filter box; other tabs give focus back to
@@ -217,7 +230,8 @@ ShellRoot {
 
         Item {
             id: frame
-            width: parent.width
+            x: panel.panelX
+            width: root.panelW
             height: root.barBottom + panel.bodyH
             clip: true
             NumberAnimation { id: fadeIn; target: frame; property: "opacity"; from: 0; to: 1; duration: 140 }
@@ -240,7 +254,7 @@ ShellRoot {
                 Keys.onTabPressed: root.cycleTab(1)
                 Keys.onBacktabPressed: root.cycleTab(-1)
                 Keys.onPressed: e => {
-                    if (e.key >= Qt.Key_1 && e.key < Qt.Key_1 + root.tabs.length) root.tab = root.tabs[e.key - Qt.Key_1][0]
+                    if (e.key >= Qt.Key_1 && e.key < Qt.Key_1 + root.tabs.length) root.setTab(root.tabs[e.key - Qt.Key_1][0])
                 }
             }
             Rectangle {

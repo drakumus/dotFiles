@@ -3,9 +3,9 @@
     "position": "top",
     "height": 34,
     "spacing": 8,
-    "modules-left": ["custom/workspace-name", "hyprland/submap"],
+    "modules-left": ["group/g-tray", "group/g-keys", "custom/workspace-name", "hyprland/submap"],
     "modules-center": ["hyprland/workspaces"],
-    "modules-right": ["group/g-keys", "group/g-capture", "group/g-audio", "group/g-network", "group/g-system", "group/g-tray", "group/g-time"],
+    "modules-right": ["group/g-capture", "group/g-audio", "group/g-network", "group/g-system", "group/g-time"],
     // Highlight for the open dash tab: the dash rewrites dash-active.css,
     // which style.css imports; waybar picks it up live.
     "reload_style_on_change": true,
@@ -13,8 +13,8 @@
     "group/g-keys":    { "orientation": "inherit", "modules": ["custom/keybinds"] },
     "group/g-capture": { "orientation": "inherit", "modules": ["custom/capture"] },
     "group/g-audio":   { "orientation": "inherit", "modules": ["pulseaudio"] },
-    "group/g-network": { "orientation": "inherit", "modules": ["network", "bluetooth"] },
-    "group/g-system":  { "orientation": "inherit", "modules": ["cpu", "memory", "custom/gpu-status", "battery"] },
+    "group/g-network": { "orientation": "inherit", "modules": ["network"] },
+    "group/g-system":  { "orientation": "inherit", "modules": ["custom/sysload", "battery"] },
     "group/g-time":    { "orientation": "inherit", "modules": ["clock"] },
     "hyprland/workspaces": {
         "tooltip": false,
@@ -119,6 +119,16 @@
         "format": "{}",
         "tooltip": false,
         "on-click": "~/.config/quickshell/dash/toggle.sh keys"
+    },
+    "custom/sysload": {
+        // CPU + memory + dGPU as one glyph: white, gold when busy or the
+        // dGPU is awake, garnet when hot. Numbers are in the System tab.
+        "tooltip": false,
+        "exec": "~/.config/waybar/sysload.sh",
+        "return-type": "json",
+        "restart-interval": 5,
+        "format": "{}",
+        "on-click": "~/.config/quickshell/dash/toggle.sh system"
     },
     "custom/gpu-status": {
         "tooltip": false,
