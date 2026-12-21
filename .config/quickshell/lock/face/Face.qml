@@ -30,6 +30,7 @@ Item {
     property var ringGeom: null
     property var spiralGeom: null
     property int replayN: 0
+    property bool forceGrid: false
     property real timeOverride: -1           // minutes after midnight (preview time-lapse)
     // extra controls (SDDM: session + power), bottom-left
     default property alias tools: toolsRow.data
@@ -172,7 +173,8 @@ Item {
     // ---- top left: mirrors the clock on the right ----
     // big: where the spiral is heading (sunset by day in gold, sunrise by
     // night in silver) -- the right side is "now", the left is "next";
-    // small caps line: what it is and how long until; then the other one.
+    // small caps line: what it is and how long until. The spiral's tip (its
+    // sunset end) sits just below this block.
     ColumnLayout {
         id: sunCol
         visible: !face.ringOnly && face.stats?.sunrise !== undefined && face.stats?.sunset !== undefined
@@ -212,23 +214,6 @@ Item {
             text: (sunCol.day ? "SUNSET" : "SUNRISE") + "  ·  IN " + sunCol.dur(sunCol.until)
             color: sunCol.day ? face.goldSoft : sunCol.silver
             font { family: face.font; pixelSize: 17 * face.u; bold: true; letterSpacing: 5 * face.u }
-        }
-        RowLayout {
-            Layout.topMargin: 18 * face.u
-            Layout.leftMargin: 6 * face.u
-            spacing: 12 * face.u
-            Text {
-                text: (sunCol.day ? "\udb81\udd9c  " + sunCol.hhmm(sunCol.rise) : "\udb81\udd9b  " + sunCol.hhmm(sunCol.set))
-                color: face.goldSoft
-                font { family: face.font; pixelSize: 32 * face.u; bold: true }
-            }
-            Text {
-                Layout.alignment: Qt.AlignBottom
-                Layout.bottomMargin: 6 * face.u
-                text: sunCol.day ? "sunrise" : "sunset"
-                color: face.dim
-                font { family: face.font; pixelSize: 18 * face.u }
-            }
         }
     }
 
@@ -339,6 +324,7 @@ Item {
         spiralGeom: face.spiralGeom
         replayN: face.replayN
         timeOverride: face.timeOverride
+        forceGrid: face.forceGrid
     }
 
     // host extras (SDDM session + power), bottom-left under the column

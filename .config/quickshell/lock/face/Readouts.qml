@@ -2,7 +2,8 @@
 //
 //  * The golden spiral (constant): fitted to the figure's curl -- wave tail
 //    -> under him -> up the cape -> over his head -> into the eye at his
-//    shoulder. r = r0 * phi^(-t/90), 8 quarter-turn steps.
+//    shoulder. r = r0 * phi^(-t/90), 8 quarter-turn steps; it starts exactly
+//    on the first whirling square's corner, so step k = square k.
 //    It's also the day: the sun runs the full length from the eye (sunrise)
 //    out to the wave tip (sunset), lighting it gold; at night the silver moon
 //    winds back in, dimming it, to reach the eye at sunrise.
@@ -26,6 +27,7 @@ Item {
     property bool spiralOnly: false         // layout work: hide the gauges
     property var spiralGeom: null           // {ex, ey, r0, start, sweep} override (layout work)
     property int replayN: 0                 // bump to fire a streak now
+    property bool forceGrid: false          // preview: show the geometry grid without hovering
     onReplayNChanged: spiral.fireOne()
 
     readonly property var s: stats ?? {}
@@ -67,8 +69,8 @@ Item {
             readonly property var sg: ro.spiralGeom ?? {}
             readonly property real ex: sg.ex ?? 1030
             readonly property real ey: sg.ey ?? 470
-            readonly property real r0: sg.r0 ?? 790
-            readonly property real start: sg.start ?? 169
+            readonly property real r0: sg.r0 ?? 899.5
+            readonly property real start: sg.start ?? 193.28
             readonly property real sweep: sg.sweep ?? 720
             // t runs from the wave tip (0, sunset) to the eye (sweep, sunrise)
             function at(t) {
@@ -88,19 +90,78 @@ Item {
             // ---- whirling-square construction lines (invisible rails) ----
             // A golden spiral's turn and scale are the same thing, so its
             // square corners can sit where every line is exactly horizontal or
-            // vertical: corner k at 180 - atan(1/phi) - 90k deg from the eye.
+            // vertical: corner k at 180 + atan(phi^-3) - 90k deg from the eye.
             // k%4: 0 left side, 1 bottom, 2 right side, 3 top -- and the
             // spiral runs down, right, up, left past them, so dir = [+,+,-,-].
-            readonly property real cornerA: Math.atan(1 / phi) * 180 / Math.PI
-            readonly property real lineR0: r0 * Math.pow(phi, (180 - cornerA - start) / 90) * Math.cos(cornerA * Math.PI / 180)
+            // Square corners (where the spiral passes from one square into the
+            // next, corner to corner) sit at atan(phi^-3) = 13.3 deg off the
+            // horizontal from the eye: corner 0 at 180 + 13.3 deg.
+            readonly property real cornerTh: 180 + Math.atan(Math.pow(phi, -3)) * 180 / Math.PI
+            readonly property real lineR0: r0 * Math.pow(phi, (cornerTh - start) / 90) / Math.sqrt(1 + Math.pow(phi, -6))
             readonly property var lines: {
                 const out = [], sgn = [1, 1, -1, -1]
-                for (let k = 0; k < 10; k++) {
+                for (let k = 0; k < 14; k++) {
                     const rk = lineR0 / Math.pow(phi, k), sign = sgn[k % 4]
                     out.push({ vertical: k % 2 === 0, pos: k % 2 === 0 ? ex - sign * rk : ey + sign * rk, dir: sign })
                 }
                 return out
             }
+            // ---- hover: the perfect-geometry grid ----
+            // Pointer near the spiral -> fade in the whirling squares: each
+            // golden rectangle minus its square leaves a smaller golden
+            // rectangle, and so on in. Square k is bounded by lines k and k+4
+            // on one axis, k+1 and k+3 on the other; the spiral crosses it
+            // corner to corner, so the numbers follow the spiral inward.
+            // Display only: hover never acts.
+            readonly property var squares: {
+                const out = []
+                for (let k = 0; k + 4 < lines.length; k++) {
+                    const a = lines[k], b = lines[k + 4], c = lines[k + 1], d = lines[k + 3]
+                    const xs = a.vertical ? [a.pos, b.pos] : [c.pos, d.pos]
+                    const ys = a.vertical ? [c.pos, d.pos] : [a.pos, b.pos]
+                    out.push({ n: k + 1, x: Math.min(...xs), y: Math.min(...ys),
+                               w: Math.abs(xs[1] - xs[0]), h: Math.abs(ys[1] - ys[0]) })
+                }
+                return out
+            }
+            HoverHandler { id: geoHover }
+            readonly property bool nearSpiral: {
+                if (!geoHover.hovered) return false
+                const q = geoHover.point.position
+                for (let i = 0; i < allPts.length; i += 3) {
+                    const p = allPts[i]
+                    if (Math.abs(p.x - q.x) < 70 && Math.abs(p.y - q.y) < 70) return true
+                }
+                return false
+            }
+            Item {
+                id: geoGrid
+                anchors.fill: parent
+                opacity: spiral.nearSpiral || ro.forceGrid ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: spiral.nearSpiral || ro.forceGrid ? 260 : 700; easing.type: Easing.OutCubic } }
+                Repeater {
+                    model: spiral.squares
+                    Rectangle {
+                        id: sq
+                        required property var modelData
+                        x: modelData.x; y: modelData.y
+                        width: modelData.w; height: modelData.h
+                        // alternate a faint wash so neighbouring squares read apart
+                        color: Qt.rgba(241 / 255, 229 / 255, 172 / 255, modelData.n % 2 ? 0.07 : 0.025)
+                        border.color: Qt.rgba(241 / 255, 229 / 255, 172 / 255, 0.6)
+                        border.width: 1.2
+                        Text {
+                            visible: sq.width > 26
+                            anchors.centerIn: parent
+                            text: sq.modelData.n
+                            color: Qt.rgba(241 / 255, 229 / 255, 172 / 255, 0.55)
+                            font { family: Theme.font; pixelSize: Math.max(10, Math.min(64, sq.width * 0.22)); bold: true }
+                        }
+                    }
+                }
+            }
+
             Repeater { id: streaks; model: 5; Streak { } }
             function fireOne() {
                 const n = lines.length

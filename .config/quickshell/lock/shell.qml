@@ -94,6 +94,7 @@ ShellRoot {
     // aggregates + cached weather; no names/content, no network) ----
     property var stats: ({})
     property bool fakeDay: false
+    property bool forceGrid: false
     property real fakeMin: -1                  // preview: pretend time (minutes after midnight)
     NumberAnimation { id: lapse; target: root; property: "fakeMin"; from: 0; to: 1439.9 }
     property var ringGeom: null
@@ -169,6 +170,8 @@ ShellRoot {
         // preview only: replay the construction animation
         function replay(): void { if (root.preview) root.replayN++ }
         // preview only: show a given time (minutes after midnight; -1 = real)
+        // preview only: show the spiral's geometry grid as if hovered
+        function grid(on: string): void { if (root.preview) root.forceGrid = on === "true" }
         function fakeTime(min: string): void { if (root.preview) root.fakeMin = +min }
         // preview only: run a whole day, midnight to midnight, in N seconds
         function timelapse(seconds: string): void {
