@@ -12,9 +12,9 @@
     "group/g-tray":    { "orientation": "inherit", "modules": ["custom/notif"] },
     "group/g-keys":    { "orientation": "inherit", "modules": ["custom/keybinds"] },
     "group/g-capture": { "orientation": "inherit", "modules": ["custom/capture"] },
-    "group/g-audio":   { "orientation": "inherit", "modules": ["pulseaudio"] },
+    "group/g-audio":   { "orientation": "inherit", "modules": ["image#volume"] },
     "group/g-network": { "orientation": "inherit", "modules": ["network"] },
-    "group/g-system":  { "orientation": "inherit", "modules": ["custom/sysload", "battery"] },
+    "group/g-system":  { "orientation": "inherit", "modules": ["image#battery"] },
     "group/g-time":    { "orientation": "inherit", "modules": ["clock"] },
     "hyprland/workspaces": {
         "tooltip": false,
@@ -120,14 +120,26 @@
         "tooltip": false,
         "on-click": "~/.config/quickshell/dash/toggle.sh keys"
     },
-    "custom/sysload": {
-        // CPU + memory + dGPU as one glyph: white, gold when busy or the
-        // dGPU is awake, garnet when hot. Numbers are in the System tab.
+    "image#volume": {
+        // speaker + 3 waves (waybar/volume/*.svg, picked by volume.sh): waves
+        // fill white, then recolour accent = 6 levels; the dash sends
+        // SIGRTMIN+11 on every volume/mute change
+        "exec": "~/.config/waybar/volume.sh",
+        "signal": 11,
+        "interval": 30,
+        "size": 22,
         "tooltip": false,
-        "exec": "~/.config/waybar/sysload.sh",
-        "return-type": "json",
-        "restart-interval": 5,
-        "format": "{}",
+        "on-click": "~/.config/quickshell/dash/toggle.sh audio",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "image#battery": {
+        // horizontal bar filled to the exact charge (battery.sh draws it):
+        // green fill on AC, garnet <=15%, blue ring around it while the dGPU is awake
+        "exec": "~/.config/waybar/battery.sh",
+        "interval": 3,
+        "signal": 12,
+        "size": 29,
+        "tooltip": false,
         "on-click": "~/.config/quickshell/dash/toggle.sh system"
     },
     "custom/gpu-status": {

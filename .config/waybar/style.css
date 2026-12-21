@@ -155,24 +155,24 @@ window#waybar #network, window#waybar #bluetooth, window#waybar #custom-gpu-stat
 window#waybar #custom-keybinds, window#waybar #clock {
     min-width: 0; padding: 0 13px; margin: 0;
 }
-window#waybar #custom-notif { min-width: 46px; padding: 0 8px; margin: 0; }   /* room for "bell 12" */
+window#waybar #custom-notif { min-width: 30px; padding: 0 8px; margin: 0; }   /* room for bell + "9+" badge */
 window#waybar #g-tray, window#waybar #g-keys, window#waybar #g-capture, window#waybar #g-audio,
 window#waybar #g-network, window#waybar #g-system, window#waybar #g-time { padding: 0 3px; }
 /* Optical corrections: Nerd Font icons draw wider than their advance (they
    spill right), so padding is nudged per module to centre what you see.
    Measured from screenshots; targets ~16px to the group edge, ~26px between
    neighbours (two-digit readouts). */
-window#waybar #custom-keybinds   { padding: 0 23px 0 14px; }
-window#waybar #network           { padding: 0 17px 0 13px; }
+window#waybar #custom-keybinds   { padding: 0 17px 0 8px; }
+window#waybar #network           { padding: 0 18px 0 11px; }
 window#waybar #bluetooth         { padding: 0 16px 0 17px; }
 window#waybar #custom-gpu-status { padding: 0 14px; }
-window#waybar #pulseaudio        { padding: 0 9px 0 6px; }
+window#waybar #pulseaudio        { padding: 0 14px 0 2px; }
 window#waybar #cpu               { padding: 0 8px 0 5px; }
 window#waybar #battery           { padding: 0 14px 0 8px; }
 
 /* Capture (dash Capture tab): camera; garnet pulsing dot while recording.
    Fixed width so the glyph swap never moves the groups. */
-window#waybar #custom-capture { font-size: 19px; color: #ffffff; min-width: 46px; padding: 0 8px; margin: 0; }
+window#waybar #custom-capture { font-size: 19px; color: #ffffff; min-width: 20px; padding: 0 11px 0 5px; margin: 0; }   /* the camera glyph draws ~3px right of its box: padding offsets it so it sits centred in the tab */
 window#waybar #custom-capture.recording {
     color: #c0616b;
     text-shadow: 0 0 4px rgba(192, 97, 107, 0.9);
@@ -197,5 +197,11 @@ window#waybar #custom-sysload {
 
 /* Left side: bell (dash Tray tab, notification popups drop under it), then
    keys, then the workspace name, so nothing to its left changes width. */
-window#waybar #custom-notif { padding-left: 14px; }   /* touches the left edge like the clock does the right */
-window#waybar #custom-workspace-name { padding-left: 10px; }
+window#waybar #custom-notif { padding: 0 11px 0 5px; }   /* touches the left edge like the clock does the right; uneven padding centres the bell in its tab (calibrate.sh checks) */
+window#waybar #custom-workspace-name { padding-left: 14px; }
+
+/* Volume + battery are SVG icons (image modules); no readouts on the bar. */
+window#waybar #image.volume, window#waybar #image.battery { padding: 0 13px; margin: 0; }
+/* Even 38px gaps: battery and clock each give up 2px on the side they share. */
+window#waybar #image.battery { padding: 0 9px 0 11px; }
+window#waybar #clock { padding: 0 13px 0 11px; }

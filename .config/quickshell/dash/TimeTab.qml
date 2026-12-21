@@ -1,5 +1,5 @@
 // Time tab: clock and current weather, a three-day forecast row,
-// then month calendar, sun arc, night light and moon phase. Weather/sun times come from weather.sh (wttr.in, by IP,
+// then month calendar with the moon phase, and the sun arc with night light. Weather/sun times come from weather.sh (wttr.in, by IP,
 // cached 20 min); the moon is computed locally so it works offline.
 import QtQuick
 import QtQuick.Layouts
@@ -127,19 +127,31 @@ ColumnLayout {
         }
 
         Item { Layout.fillWidth: true }
+        AnalogClock {
+            Layout.alignment: Qt.AlignVCenter
+            // as tall as the three header lines
+            implicitWidth: Theme.sp(74); implicitHeight: Theme.sp(74)
+            now: tab.now
+        }
+        Item { Layout.fillWidth: true }
 
+        // mirrors the clock column: big line, body line, caption line
         ColumnLayout {
-            spacing: 1
+            spacing: 0
             visible: tab.w.now !== undefined
-            RowLayout {
+            Row {
                 Layout.alignment: Qt.AlignRight
                 spacing: 10
                 Text {
+                    // same height as the temperature, so line 1 matches the clock's
+                    height: bigTemp.height
+                    verticalAlignment: Text.AlignVCenter
                     text: tab.glyph(tab.w.now?.code, tab.isDay)
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.iconXL }
                 }
                 T {
+                    id: bigTemp
                     role: "display"
                     text: (tab.w.now?.temp ?? "-") + "°"
                 }
@@ -148,19 +160,13 @@ ColumnLayout {
                 role: "body"
                 Layout.alignment: Qt.AlignRight
                 text: tab.w.now?.desc ?? ""
-                color: Theme.title
             }
             T {
                 role: "caption"
                 Layout.alignment: Qt.AlignRight
                 text: "feels " + (tab.w.now?.feels ?? "-") + "° · \ue373 " + (tab.w.now?.humidity ?? "-") + "%"
                       + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
-            }
-            T {
-                role: "caption"
-                Layout.alignment: Qt.AlignRight
-                text: (Theme.demo ? "Somewhere, Earth" : (tab.w.area ?? "")) + (tab.w.stale ? "  · offline, " + Math.round((tab.w.age ?? 0) / 3600) + "h old" : "")
-                font.italic: true
+                      + (tab.w.stale ? " · offline " + Math.round((tab.w.age ?? 0) / 3600) + "h" : "")
             }
         }
         T {
@@ -185,32 +191,35 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1        // equal thirds
                 implicitHeight: dayCol.implicitHeight
-            ColumnLayout {
+            RowLayout {
                 id: dayCol
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 2
-                T {
-                    role: "label"
-                    Layout.alignment: Qt.AlignHCenter
-                    text: day.index === 0 ? "TODAY"
-                        : new Date(day.modelData.date + "T12:00").toLocaleDateString(Qt.locale(), "ddd")
-                }
+                spacing: 10
                 Text {
-                    Layout.alignment: Qt.AlignHCenter
                     text: tab.glyph(day.modelData.code, true)
                     color: Theme.gold
                     font { family: Theme.font; pixelSize: Theme.iconL }
                 }
-                T {
-                    role: "title2"
-                    Layout.alignment: Qt.AlignHCenter
-                    text: day.modelData.hi + "°/" + day.modelData.lo + "°"
-                    color: Theme.textMain
-                }
-                T {
-                    role: "caption"
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "\ue371 " + day.modelData.rain + "%"
+                ColumnLayout {
+                    spacing: 0
+                    T {
+                        role: "label"
+                        text: day.index === 0 ? "TODAY"
+                            : new Date(day.modelData.date + "T12:00").toLocaleDateString(Qt.locale(), "ddd")
+                    }
+                    Row {
+                        spacing: 8
+                        T {
+                            role: "title2"
+                            text: day.modelData.hi + "°/" + day.modelData.lo + "°"
+                            color: Theme.textMain
+                        }
+                        T {
+                            role: "caption"
+                            anchors.baseline: parent.children[0].baseline
+                            text: "\ue371 " + day.modelData.rain + "%"
+                        }
+                    }
                 }
             }
             }
@@ -219,16 +228,41 @@ ColumnLayout {
 
     Divider {}
 
-    // --- calendar | sun + moon -------------------------------------------
+    // --- calendar + moon | sun + night light -------------------------------------------
     RowLayout {
         Layout.fillWidth: true
         spacing: 16
 
-        MonthCalendar {
+        // calendar, with the moon under it
+        ColumnLayout {
             Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
             Layout.preferredWidth: 7 * Theme.sp(32)
-            today: tab.now
+            spacing: 6
+            MonthCalendar {
+                Layout.fillWidth: true
+                today: tab.now
+            }
+            Item { implicitHeight: 6 }
+                SectionLabel { text: "MOON" }
+                RowLayout {
+                    spacing: 12
+                    MoonPhase {
+                        implicitWidth: 46; implicitHeight: 46
+                        phase: tab.moonAge / tab.synodic
+                    }
+                    ColumnLayout {
+                        spacing: 1
+                        T {
+                            role: "title2"
+                            text: tab.moonName
+                        }
+                        T {
+                            role: "caption"
+                            text: Math.round(tab.moonIllum * 100) + "% lit · " + tab.moonNext
+                        }
+                    }
+                }
         }
 
         Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
@@ -293,26 +327,6 @@ ColumnLayout {
                 onPicked: v => NightLight.temperature = v
             }
 
-            Item { implicitHeight: 4 }
-            SectionLabel { text: "MOON" }
-            RowLayout {
-                spacing: 12
-                MoonPhase {
-                    implicitWidth: 46; implicitHeight: 46
-                    phase: tab.moonAge / tab.synodic
-                }
-                ColumnLayout {
-                    spacing: 1
-                    T {
-                        role: "title2"
-                        text: tab.moonName
-                    }
-                    T {
-                        role: "caption"
-                        text: Math.round(tab.moonIllum * 100) + "% lit · " + tab.moonNext
-                    }
-                }
-            }
         }
     }
 }

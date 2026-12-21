@@ -199,7 +199,7 @@ Singleton {
         onTriggered: capsFile.reload()
     }
 
-    // ---- AC + keyboard-follows-charger ----
+    // ---- AC + keyboard-follows-charger (+ the bar battery outline) ----
     property bool onAC: true
     property bool acKnown: false
     // charge limit: fixed at 80% with asusctl, deliberately no UI
@@ -218,12 +218,24 @@ Singleton {
                     hw.setKbd(0)
                 }
             }
+            if (hw.acKnown && now !== hw.onAC) Quickshell.execDetached(["pkill", "-RTMIN+12", "-x", "waybar"])  // bar battery outline
             hw.onAC = now
             hw.acKnown = true
         }
     }
+    // Instant: udev announces plug/unplug (power_supply events); re-read then.
+    // The slow poll below is only a fallback in case the monitor dies.
+    Process {
+        id: acEvents
+        running: true
+        command: ["udevadm", "monitor", "--udev", "--subsystem-match=power_supply"]
+        stdout: SplitParser { onRead: line => { if (line.indexOf("power_supply") >= 0) acDebounce.restart() } }
+        onExited: acRestart.start()
+    }
+    Timer { id: acDebounce; interval: 150; onTriggered: { acFile.reload(); Quickshell.execDetached(["pkill", "-RTMIN+12", "-x", "waybar"]) } }
+    Timer { id: acRestart; interval: 5000; onTriggered: acEvents.running = true }
     Timer {
-        interval: 4000
+        interval: 15000
         repeat: true
         running: true
         triggeredOnStart: true

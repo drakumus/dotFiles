@@ -4,7 +4,8 @@
 #
 # Paints each group a solid colour via dash-active.css for about a second,
 # screenshots the bar, finds each colour's box and writes bar-groups.json
-# (logical px). Re-run after changing waybar's modules, fonts or padding:
+# (logical px), then checks every group's content is centred in its tab.
+# Re-run after changing waybar's modules, fonts or padding:
 #   ~/.config/quickshell/dash/calibrate.sh
 set -euo pipefail
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -56,3 +57,29 @@ for k, (x0, x1, y0, y1) in box.items():
 print(json.dumps({'screenWidth': bw, 'barBottom': by + bh, 'groups': groups}, indent=2))
 EOF
 cat "$dir/bar-groups.json"
+
+# Rule: every group's content must sit centred in its tab. With the bar back
+# to normal, measure where each group's icons/text actually draw (ink) and
+# compare with the group's box. Nerd Font glyphs often draw off their advance
+# box, so fix any offset with uneven padding in waybar/style.css.
+sleep 1.2
+plain=$(mktemp --suffix=.png)
+grim -g "$bx,$by ${bw}x$bh" "$plain"
+python3 - "$plain" "$scale" "$bx" "$dir/bar-groups.json" <<'EOF'
+import json, subprocess, sys
+shot, scale, bx, gfile = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', shot]))
+w, h = probe['streams'][0]['width'], probe['streams'][0]['height']
+raw = subprocess.check_output(['ffmpeg', '-loglevel', 'error', '-i', shot, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'])
+bad = 0
+for name, g in sorted(json.load(open(gfile))['groups'].items(), key=lambda kv: kv[1]['x']):
+    x0 = int(round((g['x'] - bx) * scale)); x1 = int(round((g['x'] + g['w'] - bx) * scale))
+    ink = [x for x in range(x0, min(x1, w)) if any(raw[y * w + x] > 100 for y in range(int(h * .15), int(h * .85)))]
+    if not ink: continue
+    off = ((min(ink) + max(ink) + 1) / 2 - (x0 + x1) / 2) / scale
+    flag = 'OFF-CENTRE' if abs(off) > 1.5 else 'ok'
+    bad += flag != 'ok'
+    print(f"centre {name:8s} {off:+5.1f}px  {flag}")
+print("all groups centred" if not bad else f"{bad} group(s) off-centre: adjust padding in waybar/style.css")
+EOF
+rm -f "$plain"

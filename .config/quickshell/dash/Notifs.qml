@@ -40,7 +40,9 @@ Singleton {
 
     // bell for waybar
     readonly property string barJson: JSON.stringify({
-        text: (dnd ? "\uf1f6" : "\uf0f3") + (unread > 0 ? " " + unread : ""),
+        // count as a small superscript badge, so the bar slot stays narrow
+        text: (dnd ? "\uf1f6" : "\uf0f3")
+              + (unread > 0 ? "<span size='68%' rise='7pt' weight='bold'>" + (unread > 9 ? "9+" : unread) + "</span>" : ""),
         class: dnd ? "dnd" : (unread > 0 ? "unread" : "idle"),
         tooltip: false
     })
