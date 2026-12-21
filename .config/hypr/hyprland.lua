@@ -44,7 +44,7 @@ hl.on("hyprland.start", function()
     -- hl.exec_cmd("nm-applet --indicator")
     -- Bluetooth tray icon (pairing wizard lives in blueman-manager).
     hl.exec_cmd("blueman-applet")
-    hl.exec_cmd("dunst")
+    -- Notifications: handled by the quickshell dash (Notifs.qml), not dunst.
     -- Polkit agent: draws the password prompt when a GUI app asks for root
     -- (Dolphin admin actions, rog-control-center, etc.). Started directly, not
     -- via its systemd user unit, because graphical-session.target never activates.
@@ -53,6 +53,11 @@ hl.on("hyprland.start", function()
     -- opened from the waybar module groups.
     -- Config: ~/.config/quickshell/dash/
     hl.exec_cmd("qs -c dash")
+    -- Clipboard history for SUPER+SHIFT+V (cliphist; text and images).
+    hl.exec_cmd("wl-paste --watch cliphist store")
+    -- Night light daemon; the dash turns it on between sunset and sunrise
+    -- (Time tab) via `hyprctl hyprsunset temperature ...`.
+    hl.exec_cmd("hyprsunset")
     -- Locks the session before suspend (incl. lid close). See hypridle.conf.
     hl.exec_cmd("hypridle")
     hl.exec_cmd(rog)
@@ -245,6 +250,22 @@ hl.bind(mainMod .. " + P",     hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J",     hl.dsp.layout("togglesplit")) -- dwindle only
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))        -- Launcher
 
+-- Window state
+hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" }))   -- floating windows: show on every workspace
+-- Tabbed groups
+hl.bind(mainMod .. " + G",            hl.dsp.group.toggle())
+hl.bind(mainMod .. " + bracketright", hl.dsp.group.next())
+hl.bind(mainMod .. " + bracketleft",  hl.dsp.group.prev())
+
+-- Clipboard history (cliphist) through the themed fuzzel
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd([[cliphist list | fuzzel --dmenu --prompt '  ' --placeholder 'clipboard…' | cliphist decode | wl-copy]]))
+-- Colour picker: copies the hex under the cursor
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
+-- Notifications / tray (dash Tray tab)
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/quickshell/dash/toggle.sh tray"))
+
 -- Move focus with mainMod + arrow keys, raising the newly focused window.
 -- The original bound movefocus and bringactivetotop to the same key; in Lua
 -- that is one bind running both dispatchers.
@@ -294,8 +315,11 @@ hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
 hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+-- Brightness keys also pop the dash OSD (volume/mic pop it on their own).
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -q -e4 -n2 set 5%+ && qs -c dash ipc call dash osd brightness"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -e4 -n2 set 5%- && qs -c dash ipc call dash osd brightness"), { locked = true, repeating = true })
+-- Caps lock OSD; non_consuming so the key still does its job.
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("sleep 0.08; qs -c dash ipc call dash osd caps"), { non_consuming = true })
 
 -- Requires playerctl (was: bindl)
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
@@ -328,6 +352,8 @@ hl.bind(mainMod .. " + E", hl.dsp.submap("execProgram"))
 -- Screenshot
 -- NOTE: was `$mainMod Ctrl` in hyprlang; the Lua key parser wants CTRL.
 hl.bind(mainMod .. " + CTRL + 4", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
+-- Region -> satty to annotate; it copies on save and keeps a PNG.
+hl.bind(mainMod .. " + CTRL + SHIFT + 4", hl.dsp.exec_cmd([[mkdir -p ~/Pictures/Screenshots && grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/Screenshots/$(date +%F_%H-%M-%S).png --copy-command wl-copy --early-exit]]))
 
 
 --------------------------------
@@ -437,4 +463,12 @@ hl.layer_rule({
     match        = { namespace = "quickshell:dash" },
     blur         = true,
     ignore_alpha = 0.3,
+})
+
+-- Dash OSD (centred volume/brightness/caps card): frosted, not see-through.
+hl.layer_rule({
+    name         = "dash-osd-blur",
+    match        = { namespace = "quickshell:osd" },
+    blur         = true,
+    ignore_alpha = 0.05,
 })

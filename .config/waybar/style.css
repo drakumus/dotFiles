@@ -123,14 +123,49 @@ window#waybar #custom-gpu-status {
 /* Fixed widths so readouts like 1% -> 100% never move the groups: the dash
    draws its tab outline from measured positions (quickshell/dash/calibrate.sh).
    Re-run calibrate.sh after changing these. */
-#pulseaudio, #cpu, #memory, #battery { min-width: 64px; }
 
 /* Bluetooth sits in the network group (details live in the dash's Network tab). */
-#bluetooth { padding: 0 10px; margin: 0 4px; color: #ffffff; min-width: 34px; }
+#bluetooth { color: #ffffff; }
 #bluetooth.off, #bluetooth.disabled { color: #888888; }
 
 /* Icon sizing: readout glyphs are ~21px (16pt pango spans in config) next to
    17px numbers; icon-only modules match that here. 30px is the ceiling before
    the 34px bar grows. Re-run quickshell/dash/calibrate.sh after changing. */
 window#waybar #network, window#waybar #bluetooth, window#waybar #custom-keybinds { font-size: 21px; }
-window#waybar #custom-keybinds { min-width: 36px; }
+
+/* Bell (dash Tray tab): gold with a count when unread, dim when do-not-disturb. */
+window#waybar #custom-notif { font-size: 19px; color: #ffffff; }
+#custom-notif.unread { color: #f1e5ac; }
+#custom-notif.dnd { color: #888888; }
+
+/* ---- Right side: one spacing rhythm (tabs are drawn around these groups) ----
+   Every visible element gets ~13px of air on each side:
+   - readouts sit centred ("align": 0.5 in config) in a fixed slot wide enough
+     for "100%" + icon, so a typical two-digit value has ~5px of slack per side
+     plus 8px padding; icon-only modules get 13px padding to match;
+   - each group adds 3px inside its edge (where the dash's tab outline runs);
+   - groups are 8px apart (config "spacing"), so neighbours in a group sit
+     ~26px apart and neighbouring groups ~40px apart.
+   Fixed slots keep group widths stable; re-run quickshell/dash/calibrate.sh
+   after changing anything here. */
+window#waybar #pulseaudio, window#waybar #cpu, window#waybar #memory, window#waybar #battery {
+    min-width: 70px; padding: 0 8px; margin: 0;
+}
+window#waybar #network, window#waybar #bluetooth, window#waybar #custom-gpu-status,
+window#waybar #custom-keybinds, window#waybar #clock {
+    min-width: 0; padding: 0 13px; margin: 0;
+}
+window#waybar #custom-notif { min-width: 46px; padding: 0 8px; margin: 0; }   /* room for "bell 12" */
+window#waybar #g-tray, window#waybar #g-keys, window#waybar #g-audio,
+window#waybar #g-network, window#waybar #g-system, window#waybar #g-time { padding: 0 3px; }
+/* Optical corrections: Nerd Font icons draw wider than their advance (they
+   spill right), so padding is nudged per module to centre what you see.
+   Measured from screenshots; targets ~16px to the group edge, ~26px between
+   neighbours (two-digit readouts). */
+window#waybar #custom-keybinds   { padding: 0 23px 0 14px; }
+window#waybar #network           { padding: 0 17px 0 13px; }
+window#waybar #bluetooth         { padding: 0 16px 0 17px; }
+window#waybar #custom-gpu-status { padding: 0 14px; }
+window#waybar #pulseaudio        { padding: 0 9px 0 6px; }
+window#waybar #cpu               { padding: 0 8px 0 5px; }
+window#waybar #battery           { padding: 0 14px 0 8px; }

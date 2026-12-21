@@ -2,13 +2,14 @@
     "layer": "top",
     "position": "top",
     "height": 34,
-    "spacing": 4,
+    "spacing": 8,
     "modules-left": ["custom/workspace-name", "hyprland/submap"],
     "modules-center": ["hyprland/workspaces"],
-    "modules-right": ["tray", "group/g-keys", "group/g-audio", "group/g-network", "group/g-system", "group/g-time"],
+    "modules-right": ["group/g-tray", "group/g-keys", "group/g-audio", "group/g-network", "group/g-system", "group/g-time"],
     // Highlight for the open dash tab: the dash rewrites dash-active.css,
     // which style.css imports; waybar picks it up live.
     "reload_style_on_change": true,
+    "group/g-tray":    { "orientation": "inherit", "modules": ["custom/notif"] },
     "group/g-keys":    { "orientation": "inherit", "modules": ["custom/keybinds"] },
     "group/g-audio":   { "orientation": "inherit", "modules": ["pulseaudio"] },
     "group/g-network": { "orientation": "inherit", "modules": ["network", "bluetooth"] },
@@ -33,15 +34,18 @@
         "on-click": "~/.config/quickshell/dash/toggle.sh time"
     },
     "cpu": {
+        "align": 0.5,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "format": "{usage}% <span size='16pt' rise='-1pt'></span>",
         "tooltip": false
     },
     "memory": {
+        "align": 0.5,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "format": "{}% <span size='16pt' rise='-1pt'></span>"
     },
     "battery": {
+        "align": 0.5,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "states": {
             "warning": 30,
@@ -64,7 +68,8 @@
         "format": "\uf293",
         "format-off": "\udb80\udcb2",
         "format-disabled": "\udb80\udcb2",
-        "format-connected": "<span size='16pt' rise='-1pt'>\uf293</span> {num_connections}",
+        // no count: it would change the group's width (connected devices are in the dash)
+        "format-connected": "\uf293",
         "tooltip-format": "{controller_alias}: {status}",
         "tooltip-format-connected": "{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}",
@@ -72,12 +77,25 @@
         "on-click": "~/.config/quickshell/dash/toggle.sh network"
     },
     "pulseaudio": {
+        "align": 0.5,
         "format": "{volume}% <span size='16pt' rise='-1pt'>{icon}</span>",
         "on-click": "~/.config/quickshell/dash/toggle.sh audio",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "format-icons": {
             "default": ["", "", ""]
         }
+    },
+    "custom/notif": {
+        "align": 0.5,
+        // bell + unread count, written by the quickshell dash (Notifs.qml),
+        // which sends SIGRTMIN+9 when it changes. Tray icons live in the
+        // dash's Tray tab.
+        "exec": "cat ~/.cache/dash/notif.json 2>/dev/null || echo '{\"text\":\"\\uf0f3\"}'",
+        "return-type": "json",
+        "signal": 9,
+        "interval": "once",
+        "format": "{}",
+        "on-click": "~/.config/quickshell/dash/toggle.sh tray"
     },
     "custom/keybinds": {
         // cheat sheet lives in the dash's Keys tab (reads keybinds.txt)

@@ -10,6 +10,11 @@ SUPER C              Close window
 SUPER V              Toggle floating
 SUPER P              Pseudo-tile
 SUPER J              Toggle split direction
+SUPER F              Fullscreen
+SUPER SHIFT F        Maximize
+SUPER SHIFT P        Pin floating window to every workspace
+SUPER G              Group windows (tabs)
+SUPER [ / ]          Previous / next tab in group
 SUPER ←→↑↓           Move focus
 ALT Tab              Cycle windows
 SUPER drag (L)       Move window
@@ -23,6 +28,12 @@ SUPER scroll         Next / previous workspace
 SUPER S              Toggle scratchpad
 SUPER SHIFT S        Move window to scratchpad
 
-<b>Other</b>
+<b>Clipboard & screen</b>
+SUPER SHIFT V        Clipboard history
 SUPER CTRL 4         Screenshot region → clipboard
+SUPER CTRL SHIFT 4   Screenshot region → annotate (satty)
+SUPER SHIFT C        Pick colour → clipboard
+
+<b>Other</b>
+SUPER N              Notifications & tray
 SUPER M              Exit Hyprland

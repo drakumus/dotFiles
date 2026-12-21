@@ -1,5 +1,5 @@
 #!/bin/bash
-# Measure where waybar's dash groups (#g-keys, #g-audio, #g-network, #g-system, #g-time)
+# Measure where waybar's dash groups (#g-tray, #g-keys, #g-audio, #g-network, #g-system, #g-time)
 # sit on screen, so the dash can draw its tab outline around them.
 #
 # Paints each group a solid colour via dash-active.css for about a second,
@@ -21,6 +21,7 @@ window#waybar #g-network { background-color: #00ff00; }
 window#waybar #g-system  { background-color: #0000ff; }
 window#waybar #g-time    { background-color: #ff00ff; }
 window#waybar #g-keys    { background-color: #ffff00; }
+window#waybar #g-tray    { background-color: #00ffff; }
 EOF
 sleep 1.2
 
@@ -35,7 +36,7 @@ shot, scale, bx, by, bw, bh = sys.argv[1], float(sys.argv[2]), *map(int, sys.arg
 probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', shot]))
 w, h = probe['streams'][0]['width'], probe['streams'][0]['height']
 raw = subprocess.check_output(['ffmpeg', '-loglevel', 'error', '-i', shot, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
-colors = {'keys': (255, 255, 0), 'audio': (255, 0, 0), 'network': (0, 255, 0), 'system': (0, 0, 255), 'time': (255, 0, 255)}
+colors = {'tray': (0, 255, 255), 'keys': (255, 255, 0), 'audio': (255, 0, 0), 'network': (0, 255, 0), 'system': (0, 0, 255), 'time': (255, 0, 255)}
 box = {k: [w, 0, h, 0] for k in colors}
 for y in range(h):
     row = raw[y * w * 3:(y + 1) * w * 3]

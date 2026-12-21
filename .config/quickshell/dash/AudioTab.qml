@@ -10,12 +10,23 @@ ColumnLayout {
     spacing: 14
 
     // Bind every node so .audio and .properties are populated.
+    property bool active: false
     PwObjectTracker { objects: Pipewire.nodes.values }
 
     function mediaClass(n) { return n?.properties?.["media.class"] ?? "" }
     readonly property var sinks:   Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Sink")
     readonly property var sources: Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Source")
     readonly property var streams: Pipewire.nodes.values.filter(n => mediaClass(n) === "Stream/Output/Audio")
+
+    // Privacy: apps recording the mic or capturing the screen. Level-meter
+    // streams (pavucontrol's peak detect etc.) are monitors, not recording.
+    function appName(n) { return n.properties["application.name"] ?? n.properties["node.name"] ?? n.name }
+    readonly property var micUsers: [...new Set(Pipewire.nodes.values
+        .filter(n => mediaClass(n) === "Stream/Input/Audio" && n.properties["stream.monitor"] !== "true"
+                     && !/peak detect/i.test(n.properties["media.name"] ?? ""))
+        .map(appName))]
+    readonly property var screenUsers: [...new Set(Pipewire.nodes.values
+        .filter(n => mediaClass(n) === "Stream/Input/Video").map(appName))]
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property PwNode source: Pipewire.defaultAudioSource
@@ -85,6 +96,55 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // privacy pills (only while something is listening / capturing)
+    Flow {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: tab.micUsers.length + tab.screenUsers.length > 0
+        Repeater {
+            model: tab.micUsers.map(a => ["\uf130", a]).concat(tab.screenUsers.map(a => ["\uf108", a]))
+            Rectangle {
+                required property var modelData
+                implicitHeight: 24
+                implicitWidth: pr.implicitWidth + 20
+                radius: 12
+                color: Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.16)
+                border.color: Theme.critical
+                border.width: 1
+                Row {
+                    id: pr
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Rectangle {   // live dot
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 6; height: 6; radius: 3
+                        color: Theme.critical
+                        SequentialAnimation on opacity {
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.3; duration: 700 }
+                            NumberAnimation { to: 1; duration: 700 }
+                        }
+                    }
+                    Text {
+                        text: parent.parent.modelData[0] + "  " + parent.parent.modelData[1]
+                        color: Qt.lighter(Theme.critical, 1.3)
+                        font { family: Theme.font; pixelSize: 11 }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+        visible: media.visible
+    }
+    MediaCard {
+        id: media
+        Layout.fillWidth: true
+        active: tab.active
     }
 
     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }

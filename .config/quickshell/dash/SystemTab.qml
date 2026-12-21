@@ -42,7 +42,11 @@ ColumnLayout {
         repeat: true
         triggeredOnStart: true
         running: tab.active
-        onTriggered: if (!poll.running) poll.running = true
+        onTriggered: {
+            if (!poll.running) poll.running = true
+            Hardware.refreshBrightness()
+            Hardware.refreshKbd()
+        }
     }
 
     readonly property real mem: s.memTotal ? 1 - s.memAvail / s.memTotal : 0
@@ -158,15 +162,83 @@ ColumnLayout {
 
     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
 
+    // Display + keyboard + battery controls.
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 3
+        columnSpacing: 10
+        rowSpacing: 10
+
+        Text {
+            text: "SCREEN"
+            color: Theme.goldSoft
+            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
+            Layout.preferredWidth: 64
+        }
+        GoldSlider {
+            Layout.fillWidth: true
+            value: Hardware.brightness
+            onMoved: v => Hardware.setBrightness(v)
+        }
+        RowLayout {
+            Layout.preferredWidth: 96
+            spacing: 6
+            Text {
+                Layout.preferredWidth: 34
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(Hardware.brightness * 100) + "%"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: 12; bold: true }
+            }
+            // auto: follows the sun (no light sensor), learns day/night levels
+            Pill {
+                implicitHeight: 24
+                implicitWidth: 56
+                on: Hardware.autoBrightness
+                text: "auto"
+                onClicked: Hardware.setAuto(!Hardware.autoBrightness)
+            }
+        }
+
+        // what auto is doing (only while it's on)
+        Item { visible: Hardware.autoBrightness; Layout.preferredWidth: 64; implicitHeight: 1 }
+        Text {
+            visible: Hardware.autoBrightness
+            Layout.fillWidth: true
+            Layout.columnSpan: 2
+            Layout.topMargin: -6
+            text: "\uf185  " + Hardware.autoStatus + "  ·  your changes set the level"
+            color: Qt.lighter(Theme.accent, 1.15)
+            elide: Text.ElideRight
+            font { family: Theme.font; pixelSize: 10 }
+        }
+
+        Text {
+            text: "KEYBOARD"
+            color: Theme.goldSoft
+            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
+            Layout.preferredWidth: 64
+        }
+        SteppedSlider {
+            Layout.fillWidth: true
+            steps: 4
+            index: Hardware.kbd
+            onPicked: i => Hardware.setKbd(i)
+        }
+        Item { Layout.preferredWidth: 96 }
+    }
+
+    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+
     // Power profile chips (power-profiles-daemon; asusd follows it).
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: 10
         Text {
             text: "PROFILE"
-            color: Theme.dim
-            font { family: Theme.font; pixelSize: 10; bold: true; letterSpacing: 1.5 }
-            Layout.preferredWidth: 52
+            color: Theme.goldSoft
+            font { family: Theme.font; pixelSize: 11; bold: true; letterSpacing: 1.2 }
+            Layout.preferredWidth: 64
         }
         Repeater {
             model: [["power-saver", "\uf06c  saver"], ["balanced", "\uf24e  balanced"], ["performance", "\uf0e7  perf"]]

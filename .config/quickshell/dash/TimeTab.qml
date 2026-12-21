@@ -228,6 +228,33 @@ ColumnLayout {
                 font { family: Theme.font; pixelSize: 10 }
             }
 
+            // night light (hyprsunset): auto = sunset to sunrise
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                spacing: 8
+                SectionLabel { text: "NIGHT" }
+                Text {
+                    text: NightLight.active ? "\uf186  " + NightLight.temperature + "K"
+                        : NightLight.mode === "auto" ? "from " + NightLight.hhmm(NightLight.sunset) : "off"
+                    color: NightLight.active ? Qt.lighter(Theme.accent, 1.25) : Theme.dim
+                    font { family: Theme.font; pixelSize: 10 }
+                }
+            }
+            ChoiceChips {
+                Layout.fillWidth: true
+                model: [["auto", "auto"], ["on", "on"], ["off", "off"]]
+                current: NightLight.mode
+                onPicked: v => NightLight.mode = v
+            }
+            ChoiceChips {
+                Layout.fillWidth: true
+                visible: NightLight.mode !== "off"
+                model: [[3400, "warm"], [4000, "soft"], [4800, "mild"]]
+                current: NightLight.temperature
+                onPicked: v => NightLight.temperature = v
+            }
+
             Item { implicitHeight: 4 }
             SectionLabel { text: "MOON" }
             RowLayout {

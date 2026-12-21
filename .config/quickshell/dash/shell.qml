@@ -22,9 +22,11 @@ ShellRoot {
     id: root
 
     property bool open: false
+    // always-on services (singletons are created on first use)
+    readonly property bool nightLightActive: NightLight.active
     property string tab: "audio"
     // same order as the groups on the bar
-    readonly property var tabs: [["keys", "\uf11c  Keys"], ["audio", "\uf028  Audio"], ["network", "\uf1eb  Network"],
+    readonly property var tabs: [["tray", "\uf0f3  Tray"], ["keys", "\uf11c  Keys"], ["audio", "\uf028  Audio"], ["network", "\uf1eb  Network"],
                                  ["system", "\uf2db  System"], ["time", "\uf017  Time"]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === tab))
     function cycleTab(dir) { tab = tabs[(tabIndex + dir + tabs.length) % tabs.length][0] }
@@ -39,6 +41,18 @@ ShellRoot {
             root.open = true
         }
         function close(): void { root.close() }
+        // notifications: clear history / toggle do-not-disturb
+        function clearNotifications(): void { Notifs.clearAll() }
+        function dnd(): void { Notifs.dnd = !Notifs.dnd }
+        // OSD popup: volume | mic | brightness | caps (brightness/caps are
+        // sent by the Hyprland binds; volume/mic are detected automatically)
+        function osd(kind: string): void {
+            if (kind === "caps") Hardware.refreshCaps(() => osdPopup.show("caps"))
+            else {
+                if (kind === "brightness") Hardware.brightnessKeyed()   // teaches auto brightness
+                osdPopup.show(kind)
+            }
+        }
         // Accent colour, live (demo/preview): dash setAccent "#6fb7a8"
         function setAccent(c: string): void { Theme.accent = c }
         // Dial look, live: ticked | ring | segments
@@ -68,6 +82,18 @@ ShellRoot {
         printErrors: false
     }
     Component.onCompleted: highlightFile.setText(highlightCss)
+
+    NotifPopups {
+        geo: root.geo
+        suppressed: root.open && root.tab === "tray"
+    }
+
+    Osd {
+        id: osdPopup
+        geo: root.geo
+        dashOpen: root.open
+        dashTab: root.tab
+    }
 
     // Click-outside catcher: everything below the bar's reserved zone.
     PanelWindow {
@@ -220,6 +246,11 @@ ShellRoot {
                 }
                 spacing: 16
 
+                TrayTab {
+                    Layout.fillWidth: true
+                    visible: root.tab === "tray"
+                    active: root.open && root.tab === "tray"
+                }
                 KeysTab {
                     Layout.fillWidth: true
                     visible: root.tab === "keys"
@@ -230,6 +261,7 @@ ShellRoot {
                 AudioTab {
                     Layout.fillWidth: true
                     visible: root.tab === "audio"
+                    active: root.open && root.tab === "audio"
                 }
                 NetworkTab {
                     id: networkTab
@@ -253,10 +285,11 @@ ShellRoot {
                     Layout.fillWidth: true
                     Item { Layout.fillWidth: true }
                     Text {
-                        readonly property var cmd: ({ keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
+                        visible: root.tab !== "tray"
+                        readonly property var cmd: ({ tray: [], keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
                                                       audio: ["pavucontrol"], network: ["kitty", "-e", "nmtui"],
                                                       system: ["kitty", "-e", "htop"], time: ["xdg-open", "https://wttr.in"] })[root.tab]
-                        text: ({ keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
+                        text: ({ tray: "", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
                         color: footHov.hovered ? Theme.goldSoft : Theme.dim
                         font { family: Theme.font; pixelSize: 11 }
                         HoverHandler { id: footHov; cursorShape: Qt.PointingHandCursor }

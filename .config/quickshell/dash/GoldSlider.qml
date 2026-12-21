@@ -1,4 +1,5 @@
-// Thin themed slider: drag, click or scroll. value is 0..1.
+// Thin themed slider: drag, click or scroll. value is 0..1. Fill uses the
+// accent like every gauge/dial bar; the knob stays gold.
 import QtQuick
 
 Item {
@@ -24,8 +25,8 @@ Item {
             radius: 3
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: s.muted ? Theme.gray : Theme.amber }
-                GradientStop { position: 1.0; color: s.muted ? Theme.gray : Theme.gold }
+                GradientStop { position: 0.0; color: s.muted ? Theme.gray : Qt.darker(Theme.accent, 1.45) }
+                GradientStop { position: 1.0; color: s.muted ? Theme.gray : Theme.accent }
             }
             Behavior on width { enabled: !ma.pressed; NumberAnimation { duration: 90 } }
         }
