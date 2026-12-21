@@ -14,8 +14,10 @@ ColumnLayout {
     PwObjectTracker { objects: Pipewire.nodes.values }
 
     function mediaClass(n) { return n?.properties?.["media.class"] ?? "" }
-    readonly property var sinks:   Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Sink")
-    readonly property var sources: Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Source")
+    // sorted by name so the lists don't reshuffle as devices come and go
+    function byName(a, b) { return (a.description || a.name).localeCompare(b.description || b.name) }
+    readonly property var sinks:   Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Sink").sort(byName)
+    readonly property var sources: Pipewire.nodes.values.filter(n => mediaClass(n) === "Audio/Source").sort(byName)
     readonly property var streams: Pipewire.nodes.values.filter(n => mediaClass(n) === "Stream/Output/Audio")
 
     // Privacy: apps recording the mic or capturing the screen. Level-meter
@@ -38,6 +40,9 @@ ColumnLayout {
     }
     function toggleMute(node) { if (node?.audio) node.audio.muted = !node.audio.muted }
 
+    // Two matching rows, output then microphone: dial in a fixed left
+    // column, device list on the right. Each list grows on its own (e.g.
+    // Bluetooth headphones add an entry to both) without shifting the other.
     RowLayout {
         Layout.fillWidth: true
         spacing: 18
@@ -58,43 +63,45 @@ ColumnLayout {
             onMoved: v => tab.setVol(tab.sink, v)
             onCenterClicked: tab.toggleMute(tab.sink)
         }
-
-        ColumnLayout {
+        DeviceList {
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            title: "OUTPUT DEVICE"
+            nodes: tab.sinks
+            current: tab.sink
+            onPicked: n => Pipewire.preferredDefaultAudioSink = n
+        }
+    }
+
+    Divider {}
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 18
+
+        Item {
+            Layout.preferredWidth: 168
+            Layout.preferredHeight: 96
             Layout.alignment: Qt.AlignTop
-            spacing: 12
-
-            DeviceList {
-                Layout.fillWidth: true
-                title: "OUTPUT DEVICE"
-                nodes: tab.sinks
-                current: tab.sink
-                onPicked: n => Pipewire.preferredDefaultAudioSink = n
+            Dial {
+                anchors.centerIn: parent
+                width: 96; height: 96
+                interactive: true
+                value: tab.source?.audio?.volume ?? 0
+                dimmed: tab.source?.audio?.muted ?? false
+                centerText: dimmed ? "\uf131" : "\uf130"
+                label: Math.round(clamped * 100) + "%"
+                onMoved: v => tab.setVol(tab.source, v)
+                onCenterClicked: tab.toggleMute(tab.source)
             }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Dial {
-                    Layout.preferredWidth: 76
-                    Layout.preferredHeight: 76
-                    interactive: true
-                    value: tab.source?.audio?.volume ?? 0
-                    dimmed: tab.source?.audio?.muted ?? false
-                    centerText: dimmed ? "\uf131" : "\uf130"
-                    label: Math.round(clamped * 100) + "%"
-                    onMoved: v => tab.setVol(tab.source, v)
-                    onCenterClicked: tab.toggleMute(tab.source)
-                }
-                DeviceList {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    title: "MICROPHONE"
-                    nodes: tab.sources
-                    current: tab.source
-                    onPicked: n => Pipewire.preferredDefaultAudioSource = n
-                }
-            }
+        }
+        DeviceList {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            title: "MICROPHONE"
+            nodes: tab.sources
+            current: tab.source
+            onPicked: n => Pipewire.preferredDefaultAudioSource = n
         }
     }
 

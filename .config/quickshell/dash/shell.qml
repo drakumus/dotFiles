@@ -1,5 +1,5 @@
 //@ pragma IconTheme Papirus-Dark
-// Gold dropdown dash for waybar. Tabs: Audio, Network, System, Time.
+// Gold dropdown dash for waybar. Tabs: Keys, Capture, Audio, Network, System, Tray, Time.
 //
 // Driven over IPC from waybar (see ~/.config/waybar/config):
 //   qs -c dash ipc call dash toggle <tab>
@@ -26,8 +26,8 @@ ShellRoot {
     readonly property bool nightLightActive: NightLight.active
     property string tab: "audio"
     // same order as the groups on the bar
-    readonly property var tabs: [["tray", "\uf0f3  Tray"], ["keys", "\uf11c  Keys"], ["audio", "\uf028  Audio"], ["network", "\uf1eb  Network"],
-                                 ["system", "\uf2db  System"], ["time", "\uf017  Time"]]
+    readonly property var tabs: [["keys", "\uf11c  Keys"], ["capture", "\uf030  Capture"], ["audio", "\uf028  Audio"], ["network", "\uf1eb  Network"],
+                                 ["system", "\uf2db  System"], ["tray", "\uf0f3  Tray"], ["time", "\uf017  Time"]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === tab))
     function cycleTab(dir) { tab = tabs[(tabIndex + dir + tabs.length) % tabs.length][0] }
 
@@ -41,9 +41,32 @@ ShellRoot {
             root.open = true
         }
         function close(): void { root.close() }
+        // Capture tab with the clipboard search focused (SUPER+SHIFT+V)
+        function clipboard(): void {
+            root.tab = "capture"
+            root.open = true
+            captureTab.focusSearch()
+        }
+        // start/stop recording with the Capture tab's area + audio (SUPER+CTRL+R)
+        function record(): void {
+            const wasOpen = root.open
+            root.close()
+            Capture.toggleRecording(wasOpen ? 0.35 : 0)
+        }
+        // recording mode: masks IPs / network names / location / hostname
+        function setDemo(on: string): void { Theme.demo = on === "true" }
         // notifications: clear history / toggle do-not-disturb
         function clearNotifications(): void { Notifs.clearAll() }
         function dnd(): void { Notifs.dnd = !Notifs.dnd }
+        // flip day/night warmth now (until the next sunrise/sunset)
+        function nightToggle(): void { NightLight.toggle() }
+        // debug: caps watcher state; capsWatch("<file>") points it elsewhere ("" = LED)
+        function capsState(): string { return JSON.stringify({ path: Hardware.capsPath, caps: Hardware.caps, known: Hardware.capsKnown }) }
+        function capsWatch(path: string): void { Hardware.capsKnown = false; Hardware.capsPath = path }
+        function nightState(): string {
+            return JSON.stringify({ mode: NightLight.mode, override: NightLight.override, night: NightLight.night,
+                                    active: NightLight.active, current: NightLight.current })
+        }
         // OSD popup: volume | mic | brightness | caps (brightness/caps are
         // sent by the Hyprland binds; volume/mic are detected automatically)
         function osd(kind: string): void {
@@ -86,6 +109,12 @@ ShellRoot {
     NotifPopups {
         geo: root.geo
         suppressed: root.open && root.tab === "tray"
+    }
+
+    // caps lock popup: the dash watches the LED itself (Hardware.capsToggled)
+    Connections {
+        target: Hardware
+        function onCapsToggled() { osdPopup.show("caps") }
     }
 
     Osd {
@@ -144,6 +173,9 @@ ShellRoot {
         // surface (resizes mid-animation flashed stale strips below the
         // panel). The transparent area is outside the input mask, so clicks
         // there fall through to the click-outside catcher.
+        // tallest the tab area may get: screen minus bar, the content's top
+        // margin (16), footer (~16 + 16 spacing), bottom margin (34) and air
+        readonly property real maxTabsH: (screen?.height ?? 1152) - root.barBottom - 120
         readonly property real targetBodyH: content.implicitHeight + 34
         property real bodyH: targetBodyH
         Behavior on bodyH {
@@ -246,38 +278,78 @@ ShellRoot {
                 }
                 spacing: 16
 
-                TrayTab {
+                // Every tab lives in one scroll area capped to the screen:
+                // below the cap it's inert; past it the tab scrolls (fade at
+                // the bottom) and the footer stays put. Any tab, any size.
+                Flickable {
+                    id: scroller
                     Layout.fillWidth: true
-                    visible: root.tab === "tray"
-                    active: root.open && root.tab === "tray"
+                    Layout.preferredHeight: Math.min(tabsCol.implicitHeight, panel.maxTabsH)
+                    contentHeight: tabsCol.implicitHeight
+                    clip: contentHeight > height
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    Connections { target: root; function onTabChanged() { scroller.contentY = 0 } }
+
+                    ColumnLayout {
+                        id: tabsCol
+                        width: scroller.width
+                        spacing: 16
+
+                        TrayTab {
+                            Layout.fillWidth: true
+                            visible: root.tab === "tray"
+                            active: root.open && root.tab === "tray"
+                        }
+                        KeysTab {
+                            Layout.fillWidth: true
+                            visible: root.tab === "keys"
+                            active: root.open && root.tab === "keys"
+                            // room below the bar minus filter box, footer and margins
+                            maxListHeight: (panel.screen?.height ?? 1152) - root.barBottom - 200
+                            onCloseRequested: root.close()
+                            onCycle: dir => root.cycleTab(dir)
+                        }
+                        CaptureTab {
+                            id: captureTab
+                            Layout.fillWidth: true
+                            visible: root.tab === "capture"
+                            active: root.open && root.tab === "capture"
+                            onCloseRequested: root.close()
+                            onCycle: dir => root.cycleTab(dir)
+                        }
+                        AudioTab {
+                            Layout.fillWidth: true
+                            visible: root.tab === "audio"
+                            active: root.open && root.tab === "audio"
+                        }
+                        NetworkTab {
+                            id: networkTab
+                            Layout.fillWidth: true
+                            visible: root.tab === "network"
+                            active: root.open && root.tab === "network"
+                        }
+                        SystemTab {
+                            Layout.fillWidth: true
+                            visible: root.tab === "system"
+                            active: root.open && root.tab === "system"
+                        }
+                        TimeTab {
+                            Layout.fillWidth: true
+                            visible: root.tab === "time"
+                            active: root.open && root.tab === "time"
+                        }
+                    }
                 }
-                KeysTab {
+                Rectangle {
                     Layout.fillWidth: true
-                    visible: root.tab === "keys"
-                    active: root.open && root.tab === "keys"
-                    onCloseRequested: root.close()
-                    onCycle: dir => root.cycleTab(dir)
-                }
-                AudioTab {
-                    Layout.fillWidth: true
-                    visible: root.tab === "audio"
-                    active: root.open && root.tab === "audio"
-                }
-                NetworkTab {
-                    id: networkTab
-                    Layout.fillWidth: true
-                    visible: root.tab === "network"
-                    active: root.open && root.tab === "network"
-                }
-                SystemTab {
-                    Layout.fillWidth: true
-                    visible: root.tab === "system"
-                    active: root.open && root.tab === "system"
-                }
-                TimeTab {
-                    Layout.fillWidth: true
-                    visible: root.tab === "time"
-                    active: root.open && root.tab === "time"
+                    Layout.topMargin: -40
+                    implicitHeight: 24
+                    visible: scroller.contentHeight > scroller.height && !scroller.atYEnd
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "transparent" }
+                        GradientStop { position: 1; color: Theme.bg }
+                    }
                 }
 
                 // Footer: hand-off to the full tools.
@@ -286,10 +358,10 @@ ShellRoot {
                     Item { Layout.fillWidth: true }
                     Text {
                         visible: root.tab !== "tray"
-                        readonly property var cmd: ({ tray: [], keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
+                        readonly property var cmd: ({ tray: [], capture: ["xdg-open", Quickshell.env("HOME") + "/Videos/Recordings"], keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
                                                       audio: ["pavucontrol"], network: ["kitty", "-e", "nmtui"],
                                                       system: ["kitty", "-e", "htop"], time: ["xdg-open", "https://wttr.in"] })[root.tab]
-                        text: ({ tray: "", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
+                        text: ({ tray: "", capture: "recordings", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
                         color: footHov.hovered ? Theme.goldSoft : Theme.dim
                         font { family: Theme.font; pixelSize: 11 }
                         HoverHandler { id: footHov; cursorShape: Qt.PointingHandCursor }

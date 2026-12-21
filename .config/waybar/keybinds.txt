@@ -28,12 +28,15 @@ SUPER scroll         Next / previous workspace
 SUPER S              Toggle scratchpad
 SUPER SHIFT S        Move window to scratchpad
 
-<b>Clipboard & screen</b>
-SUPER SHIFT V        Clipboard history
-SUPER CTRL 4         Screenshot region → clipboard
+<b>Capture & clipboard</b>
+SUPER CTRL 5         Capture tab (screenshot / record / clipboard)
+SUPER CTRL 4         Screenshot region → clipboard + file
+SUPER CTRL 3         Screenshot screen → clipboard + file
 SUPER CTRL SHIFT 4   Screenshot region → annotate (satty)
+SUPER CTRL R         Start / stop recording (Capture tab's area + audio)
+SUPER SHIFT V        Clipboard history (search, Enter copies)
 SUPER SHIFT C        Pick colour → clipboard
 
 <b>Other</b>
 SUPER N              Notifications & tray
-SUPER M              Exit Hyprland
+SUPER L              Lock screen

@@ -12,6 +12,7 @@ ColumnLayout {
     spacing: 12
 
     property bool active: false
+    property real maxListHeight: 640
     signal closeRequested()
     signal cycle(int dir)
 
@@ -45,6 +46,7 @@ ColumnLayout {
         return out
     }
     readonly property string q: filter.text.trim().toLowerCase()
+    onQChanged: flick.contentY = 0
     readonly property var shown: sections
         .map(s => ({ title: s.title, rows: s.rows.filter(r => !q || (r.keys + " " + r.desc + " " + s.title).toLowerCase().includes(q)) }))
         .filter(s => s.rows.length)
@@ -91,86 +93,113 @@ ColumnLayout {
         }
     }
 
-    Repeater {
-        model: tab.shown
-        ColumnLayout {
-            id: sec
-            required property var modelData
-            Layout.fillWidth: true
-            spacing: 3
+    // the bind list scrolls past maxListHeight (set by the shell from the
+    // screen height) so the panel never runs off screen; the filter stays put
+    Flickable {
+        id: flick
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(list.implicitHeight, tab.maxListHeight)
+        contentHeight: list.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        onVisibleChanged: contentY = 0
 
-            SectionLabel {
-                text: sec.modelData.title.toUpperCase()
-                color: Theme.gold
-                Layout.bottomMargin: 2
-            }
+        ColumnLayout {
+            id: list
+            width: flick.width
+            spacing: 12
             Repeater {
-                model: sec.modelData.rows
-                RowLayout {
-                    id: row
+                model: tab.shown
+                ColumnLayout {
+                    id: sec
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: 12
+                    spacing: 3
 
-                    // keycaps; lowercase words, "/" and (notes) stay plain text
-                    Flow {
-                        Layout.preferredWidth: 160
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 4
-                        Repeater {
-                            model: row.modelData.keys.split(" ").filter(t => t)
-                            Item {
-                                id: tok
-                                required property string modelData
-                                readonly property bool cap: !/^[a-z(\/]/.test(modelData)
-                                implicitWidth: cap ? capText.implicitWidth + 12 : plain.implicitWidth
-                                implicitHeight: 20
-                                Rectangle {
-                                    visible: tok.cap
-                                    anchors.fill: parent
-                                    radius: 4
-                                    color: Theme.surface
-                                    border.color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45)
-                                    border.width: 1
-                                    // keycap lip
-                                    Rectangle {
-                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
-                                        height: 2
-                                        radius: 1
-                                        color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+                    SectionLabel {
+                        text: sec.modelData.title.toUpperCase()
+                        color: Theme.gold
+                        Layout.bottomMargin: 2
+                    }
+                    Repeater {
+                        model: sec.modelData.rows
+                        RowLayout {
+                            id: row
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            // keycaps; lowercase words, "/" and (notes) stay plain text
+                            Flow {
+                                Layout.preferredWidth: 160
+                                Layout.alignment: Qt.AlignTop
+                                spacing: 4
+                                Repeater {
+                                    model: row.modelData.keys.split(" ").filter(t => t)
+                                    Item {
+                                        id: tok
+                                        required property string modelData
+                                        readonly property bool cap: !/^[a-z(\/]/.test(modelData)
+                                        implicitWidth: cap ? capText.implicitWidth + 12 : plain.implicitWidth
+                                        implicitHeight: 20
+                                        Rectangle {
+                                            visible: tok.cap
+                                            anchors.fill: parent
+                                            radius: 4
+                                            color: Theme.surface
+                                            border.color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45)
+                                            border.width: 1
+                                            // keycap lip
+                                            Rectangle {
+                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                                                height: 2
+                                                radius: 1
+                                                color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+                                            }
+                                        }
+                                        Text {
+                                            id: capText
+                                            visible: tok.cap
+                                            anchors.centerIn: parent
+                                            anchors.verticalCenterOffset: -1
+                                            text: tok.modelData
+                                            color: Theme.goldSoft
+                                            font { family: Theme.font; pixelSize: 10; bold: true }
+                                        }
+                                        Text {
+                                            id: plain
+                                            visible: !tok.cap
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: tok.modelData
+                                            color: Theme.dim
+                                            font { family: Theme.font; pixelSize: 11 }
+                                        }
                                     }
                                 }
-                                Text {
-                                    id: capText
-                                    visible: tok.cap
-                                    anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: -1
-                                    text: tok.modelData
-                                    color: Theme.goldSoft
-                                    font { family: Theme.font; pixelSize: 10; bold: true }
-                                }
-                                Text {
-                                    id: plain
-                                    visible: !tok.cap
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: tok.modelData
-                                    color: Theme.dim
-                                    font { family: Theme.font; pixelSize: 11 }
-                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: 2
+                                text: row.modelData.desc
+                                wrapMode: Text.WordWrap
+                                color: Theme.text
+                                font { family: Theme.font; pixelSize: 12 }
                             }
                         }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: 2
-                        text: row.modelData.desc
-                        wrapMode: Text.WordWrap
-                        color: Theme.text
-                        font { family: Theme.font; pixelSize: 12 }
-                    }
                 }
             }
+        }
+    }
+    Rectangle {                     // fade when there's more below
+        Layout.fillWidth: true
+        Layout.topMargin: -36
+        implicitHeight: 24
+        visible: flick.contentHeight > flick.height && !flick.atYEnd
+        gradient: Gradient {
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 1; color: Theme.bg }
         }
     }
 

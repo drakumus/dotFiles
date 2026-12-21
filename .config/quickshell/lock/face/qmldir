@@ -1,0 +1,11 @@
+singleton Theme 1.0 Theme.qml
+Face 1.0 Face.qml
+ArtImage 1.0 ArtImage.qml
+ArtBorder 1.0 ArtBorder.qml
+ToolButton 1.0 ToolButton.qml
+Gauge 1.0 Gauge.qml
+Dial 1.0 Dial.qml
+SunArc 1.0 SunArc.qml
+MoonPhase 1.0 MoonPhase.qml
+Readouts 1.0 Readouts.qml
+Streak 1.0 Streak.qml

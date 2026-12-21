@@ -5,17 +5,19 @@
     "spacing": 8,
     "modules-left": ["custom/workspace-name", "hyprland/submap"],
     "modules-center": ["hyprland/workspaces"],
-    "modules-right": ["group/g-tray", "group/g-keys", "group/g-audio", "group/g-network", "group/g-system", "group/g-time"],
+    "modules-right": ["group/g-keys", "group/g-capture", "group/g-audio", "group/g-network", "group/g-system", "group/g-tray", "group/g-time"],
     // Highlight for the open dash tab: the dash rewrites dash-active.css,
     // which style.css imports; waybar picks it up live.
     "reload_style_on_change": true,
     "group/g-tray":    { "orientation": "inherit", "modules": ["custom/notif"] },
     "group/g-keys":    { "orientation": "inherit", "modules": ["custom/keybinds"] },
+    "group/g-capture": { "orientation": "inherit", "modules": ["custom/capture"] },
     "group/g-audio":   { "orientation": "inherit", "modules": ["pulseaudio"] },
     "group/g-network": { "orientation": "inherit", "modules": ["network", "bluetooth"] },
     "group/g-system":  { "orientation": "inherit", "modules": ["cpu", "memory", "custom/gpu-status", "battery"] },
     "group/g-time":    { "orientation": "inherit", "modules": ["clock"] },
     "hyprland/workspaces": {
+        "tooltip": false,
         "format": "{icon}",
         "on-click": "activate",
         "format-icons": {
@@ -40,11 +42,13 @@
         "tooltip": false
     },
     "memory": {
+        "tooltip": false,
         "align": 0.5,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
-        "format": "{}% <span size='16pt' rise='-1pt'></span>"
+        "format": "{}% <span size='16pt' rise='-1pt'></span>"
     },
     "battery": {
+        "tooltip": false,
         "align": 0.5,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "states": {
@@ -55,28 +59,24 @@
         "format-icons": ["", "", "", "", ""]
     },
     "network": {
+        "tooltip": false,
         "format-wifi": "{icon}",
         "format-ethernet": "\uf796",
         "format-disconnected": "\udb81\uddaa",
         "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
-        "tooltip-format-wifi": "{essid}  ({signalStrength}%)\n{ipaddr}",
-        "tooltip-format-ethernet": "{ifname}  (wired)\n{ipaddr}",
-        "tooltip-format-disconnected": "Disconnected",
         "on-click": "~/.config/quickshell/dash/toggle.sh network"
     },
     "bluetooth": {
+        "tooltip": false,
         "format": "\uf293",
         "format-off": "\udb80\udcb2",
         "format-disabled": "\udb80\udcb2",
         // no count: it would change the group's width (connected devices are in the dash)
         "format-connected": "\uf293",
-        "tooltip-format": "{controller_alias}: {status}",
-        "tooltip-format-connected": "{device_enumerate}",
-        "tooltip-format-enumerate-connected": "{device_alias}",
-        "tooltip-format-enumerate-connected-battery": "{device_alias}  {device_battery_percentage}%",
         "on-click": "~/.config/quickshell/dash/toggle.sh network"
     },
     "pulseaudio": {
+        "tooltip": false,
         "align": 0.5,
         "format": "{volume}% <span size='16pt' rise='-1pt'>{icon}</span>",
         "on-click": "~/.config/quickshell/dash/toggle.sh audio",
@@ -86,6 +86,7 @@
         }
     },
     "custom/notif": {
+        "tooltip": false,
         "align": 0.5,
         // bell + unread count, written by the quickshell dash (Notifs.qml),
         // which sends SIGRTMIN+9 when it changes. Tray icons live in the
@@ -97,6 +98,19 @@
         "format": "{}",
         "on-click": "~/.config/quickshell/dash/toggle.sh tray"
     },
+    "custom/capture": {
+        "tooltip": false,
+        "align": 0.5,
+        // camera; a pulsing record dot while recording. State is written by
+        // ~/.config/quickshell/dash/capture.sh, which sends SIGRTMIN+10.
+        "exec": "~/.config/quickshell/dash/capture.sh state",
+        "return-type": "json",
+        "signal": 10,
+        "interval": "once",
+        "format": "{}",
+        "on-click": "~/.config/quickshell/dash/toggle.sh capture",
+        "on-click-right": "~/.config/quickshell/dash/capture.sh stop"
+    },
     "custom/keybinds": {
         // cheat sheet lives in the dash's Keys tab (reads keybinds.txt)
         "exec": "~/.config/waybar/keybinds.sh",
@@ -107,6 +121,7 @@
         "on-click": "~/.config/quickshell/dash/toggle.sh keys"
     },
     "custom/gpu-status": {
+        "tooltip": false,
         "on-click": "~/.config/quickshell/dash/toggle.sh system",
         "exec": "~/.config/waybar/gpu_status.sh",
         "return-type": "json",

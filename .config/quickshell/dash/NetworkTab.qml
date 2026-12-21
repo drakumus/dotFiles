@@ -141,7 +141,7 @@ ColumnLayout {
             }
             Text {
                 Layout.fillWidth: true
-                text: tab.act ? tab.act.ssid : (tab.n.wifiEnabled === false ? "Wi-Fi is off" : "Not connected")
+                text: tab.act ? (Theme.demo ? Theme.demoSsids[0] : tab.act.ssid) : (tab.n.wifiEnabled === false ? "Wi-Fi is off" : "Not connected")
                 elide: Text.ElideRight
                 color: tab.act ? Theme.goldSoft : Theme.dim
                 font { family: Theme.font; pixelSize: 17; bold: true }
@@ -149,8 +149,8 @@ ColumnLayout {
             }
             Repeater {
                 model: tab.act ? [
-                    ["IP", (tab.act.ip ?? "").split("/")[0]],
-                    ["GATEWAY", tab.act.gateway ?? ""],
+                    ["IP", Theme.demo ? "192.168.1.42" : (tab.act.ip ?? "").split("/")[0]],
+                    ["GATEWAY", Theme.demo ? "192.168.1.1" : (tab.act.gateway ?? "")],
                     ["LINK", tab.act.wired ? (tab.act.device ?? "") : (tab.act.rate ?? "") + " · ch " + (tab.act.chan ?? "")],
                     ["SECURITY", tab.act.wired ? "—" : (tab.act.security || "open")]
                 ] : []
@@ -240,7 +240,7 @@ ColumnLayout {
         Pill {
             Layout.fillWidth: true
             on: tab.ts.state === "Running"
-            text: "\uf0c1  Tailscale " + (on ? (tab.ts.ip ?? "") : (tab.ts.state === "absent" ? "n/a" : "off"))
+            text: "\uf0c1  Tailscale " + (on ? (Theme.demo ? "100.64.0.7" : (tab.ts.ip ?? "")) : (tab.ts.state === "absent" ? "n/a" : "off"))
             onClicked: tab.runAction(["tailscale", on ? "down" : "up"])
         }
         Pill {
@@ -295,6 +295,7 @@ ColumnLayout {
                     ColumnLayout {
                         id: netRow
                         required property var modelData
+                        required property int index
                         Layout.fillWidth: true
                         spacing: 0
                         readonly property bool prompting: tab.promptSsid === modelData.ssid
@@ -318,7 +319,7 @@ ColumnLayout {
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: netRow.modelData.ssid
+                                    text: Theme.demo ? Theme.demoSsids[netRow.index % Theme.demoSsids.length] : netRow.modelData.ssid
                                     elide: Text.ElideRight
                                     color: netRow.modelData.inUse ? Theme.text : (netRow.modelData.saved ? "#d0d0d0" : Theme.dim)
                                     font { family: Theme.font; pixelSize: 12; bold: netRow.modelData.inUse }

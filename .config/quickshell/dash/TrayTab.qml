@@ -26,13 +26,26 @@ ColumnLayout {
             font { family: Theme.font; pixelSize: 10 }
         }
         Item { Layout.fillWidth: true }
-        Text {
-            visible: Notifs.history.length > 0
-            text: "clear all"
-            color: clrHov.hovered ? Theme.goldSoft : Theme.dim
-            font { family: Theme.font; pixelSize: 11; underline: clrHov.hovered }
-            HoverHandler { id: clrHov; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: Notifs.clearAll() }
+        // clear all: a pill like do-not-disturb, greyed out when empty
+        Rectangle {
+            id: clearBtn
+            readonly property bool enabled: Notifs.history.length > 0
+            implicitHeight: 24
+            implicitWidth: clearTxt.implicitWidth + 24
+            radius: 12
+            color: enabled && clrHov.hovered ? Theme.hover : Theme.surface
+            opacity: enabled ? 1 : 0.4
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: 120 } }
+            HoverHandler { id: clrHov; cursorShape: clearBtn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
+            Text {
+                id: clearTxt
+                anchors.centerIn: parent
+                text: "\uf1f8  clear all"
+                color: clearBtn.enabled && clrHov.hovered ? Theme.goldSoft : Theme.dim
+                font { family: Theme.font; pixelSize: 12 }
+            }
+            TapHandler { onTapped: if (clearBtn.enabled) Notifs.clearAll() }
         }
         Pill {
             implicitHeight: 24

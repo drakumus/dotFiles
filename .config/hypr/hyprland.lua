@@ -73,6 +73,9 @@ end)
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+-- Qt apps use KDE's platform theme: Breeze style + the "Dash" colour scheme
+-- in kdeglobals (see apply-theme.sh), KDE file dialogs.
+hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
 
 
@@ -190,6 +193,12 @@ hl.config({
 
 hl.config({
     misc = {
+        -- if the lock screen process dies, a new locker may take over (the
+        -- session stays locked either way; see quickshell/lock/rescue.sh)
+        allow_session_lock_restore = true,
+        -- variable refresh rate for fullscreen apps only (games/video);
+        -- 1 (always) can flicker on the desktop at low refresh
+        vrr = 2,
         force_default_wallpaper = -1,
         disable_hyprland_logo   = false,
     },
@@ -243,7 +252,8 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 hl.bind(mainMod .. " + Q",     hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + C",     hl.dsp.window.close())
-hl.bind(mainMod .. " + M",     hl.dsp.exit())
+-- SUPER+M (exit Hyprland, no confirmation) removed 2026-12-20.
+hl.bind(mainMod .. " + L",     hl.dsp.exec_cmd("loginctl lock-session"))  -- hyprlock via hypridle
 hl.bind(mainMod .. " + V",     hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R",     hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P",     hl.dsp.window.pseudo())
@@ -259,8 +269,8 @@ hl.bind(mainMod .. " + G",            hl.dsp.group.toggle())
 hl.bind(mainMod .. " + bracketright", hl.dsp.group.next())
 hl.bind(mainMod .. " + bracketleft",  hl.dsp.group.prev())
 
--- Clipboard history (cliphist) through the themed fuzzel
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd([[cliphist list | fuzzel --dmenu --prompt '  ' --placeholder 'clipboard…' | cliphist decode | wl-copy]]))
+-- Clipboard history (cliphist): the dash's Capture tab, search focused
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c dash ipc call dash clipboard"))
 -- Colour picker: copies the hex under the cursor
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 -- Notifications / tray (dash Tray tab)
@@ -318,8 +328,7 @@ hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 -- Brightness keys also pop the dash OSD (volume/mic pop it on their own).
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -q -e4 -n2 set 5%+ && qs -c dash ipc call dash osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -e4 -n2 set 5%- && qs -c dash ipc call dash osd brightness"), { locked = true, repeating = true })
--- Caps lock OSD; non_consuming so the key still does its job.
-hl.bind("Caps_Lock", hl.dsp.exec_cmd("sleep 0.08; qs -c dash ipc call dash osd caps"), { non_consuming = true })
+-- Caps lock OSD: the dash watches the caps LED itself (no bind needed).
 
 -- Requires playerctl (was: bindl)
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
@@ -349,11 +358,15 @@ end)
 
 hl.bind(mainMod .. " + E", hl.dsp.submap("execProgram"))
 
--- Screenshot
--- NOTE: was `$mainMod Ctrl` in hyprlang; the Lua key parser wants CTRL.
-hl.bind(mainMod .. " + CTRL + 4", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
--- Region -> satty to annotate; it copies on save and keeps a PNG.
-hl.bind(mainMod .. " + CTRL + SHIFT + 4", hl.dsp.exec_cmd([[mkdir -p ~/Pictures/Screenshots && grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/Screenshots/$(date +%F_%H-%M-%S).png --copy-command wl-copy --early-exit]]))
+-- Screen capture: ~/.config/quickshell/dash/capture.sh (also the dash's
+-- Capture tab). Screenshots save to ~/Pictures/Screenshots + clipboard.
+local capture = "~/.config/quickshell/dash/capture.sh"
+hl.bind(mainMod .. " + CTRL + 3",         hl.dsp.exec_cmd(capture .. " shot screen"))
+hl.bind(mainMod .. " + CTRL + 4",         hl.dsp.exec_cmd(capture .. " shot region"))
+hl.bind(mainMod .. " + CTRL + SHIFT + 4", hl.dsp.exec_cmd(capture .. " shot region annotate"))  -- satty
+hl.bind(mainMod .. " + CTRL + 5",         hl.dsp.exec_cmd("~/.config/quickshell/dash/toggle.sh capture"))
+-- start/stop recording (area + audio as picked in the Capture tab)
+hl.bind(mainMod .. " + CTRL + R",         hl.dsp.exec_cmd("qs -c dash ipc call dash record"))
 
 
 --------------------------------
@@ -366,6 +379,35 @@ hl.window_rule({
     match = { class = ".*" },
 
     suppress_event = "maximize",
+})
+
+-- "Smart gaps": a lone tiled window (or a fullscreen-1 workspace) fills the
+-- screen edge to edge with no border or rounding.
+hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
+hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
+hl.window_rule({
+    name  = "no-gaps-wtv1",
+    match = { float = false, workspace = "w[tv1]" },
+    border_size = 0,
+    rounding    = 0,
+})
+hl.window_rule({
+    name  = "no-gaps-f1",
+    match = { float = false, workspace = "f[1]" },
+    border_size = 0,
+    rounding    = 0,
+})
+
+-- Picture-in-picture (Firefox/Chromium video popouts): float, pin to every
+-- workspace, keep the video's shape, park it bottom-right.
+hl.window_rule({
+    name  = "pip",
+    match = { title = [[^(Picture-in-Picture|Picture in picture)$]] },
+    float = true,
+    pin   = true,
+    keep_aspect_ratio = true,
+    size  = "640 360",
+    move  = "monitor_w-660 monitor_h-380",
 })
 
 -- Fix some dragging issues with XWayland

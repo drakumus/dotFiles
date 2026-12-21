@@ -156,7 +156,7 @@ window#waybar #custom-keybinds, window#waybar #clock {
     min-width: 0; padding: 0 13px; margin: 0;
 }
 window#waybar #custom-notif { min-width: 46px; padding: 0 8px; margin: 0; }   /* room for "bell 12" */
-window#waybar #g-tray, window#waybar #g-keys, window#waybar #g-audio,
+window#waybar #g-tray, window#waybar #g-keys, window#waybar #g-capture, window#waybar #g-audio,
 window#waybar #g-network, window#waybar #g-system, window#waybar #g-time { padding: 0 3px; }
 /* Optical corrections: Nerd Font icons draw wider than their advance (they
    spill right), so padding is nudged per module to centre what you see.
@@ -169,3 +169,12 @@ window#waybar #custom-gpu-status { padding: 0 14px; }
 window#waybar #pulseaudio        { padding: 0 9px 0 6px; }
 window#waybar #cpu               { padding: 0 8px 0 5px; }
 window#waybar #battery           { padding: 0 14px 0 8px; }
+
+/* Capture (dash Capture tab): camera; garnet pulsing dot while recording.
+   Fixed width so the glyph swap never moves the groups. */
+window#waybar #custom-capture { font-size: 19px; color: #ffffff; min-width: 46px; padding: 0 8px; margin: 0; }
+window#waybar #custom-capture.recording {
+    color: #c0616b;
+    text-shadow: 0 0 4px rgba(192, 97, 107, 0.9);
+    animation: smooth-blink 1.6s ease-in-out infinite;
+}

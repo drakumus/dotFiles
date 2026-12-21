@@ -163,7 +163,7 @@ ColumnLayout {
             }
             Text {
                 Layout.alignment: Qt.AlignRight
-                text: (tab.w.area ?? "") + (tab.w.stale ? "  · offline, " + Math.round((tab.w.age ?? 0) / 3600) + "h old" : "")
+                text: (Theme.demo ? "Somewhere, Earth" : (tab.w.area ?? "")) + (tab.w.stale ? "  · offline, " + Math.round((tab.w.age ?? 0) / 3600) + "h old" : "")
                 color: Theme.dim
                 font { family: Theme.font; pixelSize: 10; italic: true }
             }
@@ -250,7 +250,7 @@ ColumnLayout {
             ChoiceChips {
                 Layout.fillWidth: true
                 visible: NightLight.mode !== "off"
-                model: [[3400, "warm"], [4000, "soft"], [4800, "mild"]]
+                model: [[4300, "warm"], [4800, "soft"], [5300, "mild"]]
                 current: NightLight.temperature
                 onPicked: v => NightLight.temperature = v
             }

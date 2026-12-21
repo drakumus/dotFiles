@@ -142,3 +142,63 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/sddm-astronaut-theme
 
 Backups left in place: `metadata.desktop.orig`, `theme.conf.orig` (eucalyptus-drop),
 `hyprland.conf.pre-lua-20260809`.
+
+---
+
+## 2026-12-21: one face for lock and login
+
+Lock screen and login screen are now the same QML screen:
+`~/.config/quickshell/lock/face/Face.qml` (sharp wallpaper, gold filigree
+frame + knotwork password ring from the zoci-ui pack, clock/password on the
+left of the art).
+
+- **Lock**: `~/.config/quickshell/lock/shell.qml` (Quickshell WlSessionLock +
+  PAM via `/etc/pam.d/hyprlock`). hypridle `lock_cmd` runs `qs -c lock`;
+  `inhibit_sleep = 3` holds suspend until the lock sets logind's LockedHint.
+  hyprlock.conf is kept as the fallback locker.
+- **Login**: SDDM theme `dash` = `sddm/Main.qml` + a copy of `face/`, installed
+  to `/usr/share/sddm/themes/dash` by `sudo ~/.config/quickshell/lock/install-sddm.sh`
+  (unowned dir: pacman never resets it, unlike the astronaut theme). Re-run
+  the installer after changing the face. Preview: `preview-sddm.sh`.
+  Undo: restore `/etc/sddm.conf.d/theme.conf.bak-dash`.
+- **Preview the lock without locking**: `LOCK_PREVIEW=1 qs -c lock`
+  (`qs -c lock ipc call lock quit` closes it).
+- **Wallpaper** is a copy at `face/assets/wallpaper.png` (SDDM can't read ~);
+  re-copy + re-run the installer if you change it.
+
+Fails closed: if the qs lock dies, Hyprland keeps the session locked
+(`misc.allow_session_lock_restore = true`). Rescue from a TTY:
+`~/.config/quickshell/lock/rescue.sh` (swaps in hyprlock).
+
+### Right-side readouts (added 2026-12-21)
+Layout: bar gauges top-left; clock, date, weather top-right; password in the
+hollow of the wave, inside the spiral's outer arm.
+`face/Readouts.qml` draws a golden spiral (r = r0 * phi^(-t/90), 8 steps)
+fitted to the figure's curl, constant. It's also the day: sunrise at the wave
+tail, sunset over his head (outer sweep, gold); night is the inner coil to the
+eye (silver); the passed part is lit and the sun / moon sits at "now".
+Streaks of light run along the spiral's whirling-square construction lines
+(exactly horizontal/vertical, invisible) in the spiral's turning direction,
+at random. Preview: `LOCK_PREVIEW=1 qs -c lock` (Esc closes; add
+LOCK_RING_ONLY=1 for the spiral alone; `ipc call lock fakeDay` for a daytime
+look; `ipc call lock spiral ex ey r0 start sweep` to move it).
+- Lock: data from `lockstats.sh` (dash `sysinfo.sh` + `wpctl get-volume` +
+  backlight + the dash's weather CACHE; no network, never wakes the dGPU).
+- Login: Main.qml reads world-readable /proc and /sys itself (XHR, enabled by
+  `QML_XHR_ALLOW_FILE_READ=1` in GreeterEnvironment, set by install-sddm.sh).
+  No disk/volume/weather at login (no session yet).
+- Never shown: notifications, media titles, window titles, network names/IPs,
+  Bluetooth/audio device names, clipboard, apps using mic/screen.
+- Lock IPC helpers (setMessage/setCaps/shake/testAuth/state/quit) only act in
+  LOCK_PREVIEW mode; nothing over IPC can unlock.
+
+### Fallback (2026-12-21)
+hypridle's `lock_cmd` is `~/.config/quickshell/lock/lock.sh`: it starts the
+qs lock and waits up to 3 s for logind's LockedHint; if the qs lock didn't come
+up (e.g. a QML error while editing the face), it kills it and runs hyprlock.
+A broken lock screen never means an unlocked session.
+
+Note: `face/assets/wallpaper.png` (a copy of ~/Pictures/lower-abyss.png) is NOT
+in the dotfiles repo (third-party art). On a fresh checkout:
+`cp ~/Pictures/lower-abyss.png ~/.config/quickshell/lock/face/assets/wallpaper.png`
+(without it the lock/login face falls back to plain navy).

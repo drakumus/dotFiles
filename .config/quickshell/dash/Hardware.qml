@@ -168,15 +168,35 @@ Singleton {
     }
 
     // ---- caps lock ----
+    // Watched, not announced: the dash reads the caps lock LED every 120 ms
+    // (an in-process sysfs read) and emits capsToggled on a change. A
+    // Hyprland Caps_Lock bind was unreliable (caps lock changes the very
+    // modifier state the bind is matched against).
     property bool caps: false
-    function refreshCaps(then) { capsProc.then = then ?? null; if (!capsProc.running) capsProc.running = true }
+    property bool capsKnown: false
+    signal capsToggled()
+    function refreshCaps(then) { if (then) then() }      // kept for the old IPC path
+    property string capsPath: ""
     Process {
-        id: capsProc
-        property var then: null
-        command: ["sh", "-c", "cat /sys/class/leds/*::capslock/brightness | head -1"]
-        stdout: StdioCollector {
-            onStreamFinished: { hw.caps = text.trim() === "1"; if (capsProc.then) capsProc.then() }
+        running: true
+        command: ["sh", "-c", "ls -d /sys/class/leds/*::capslock | head -1"]
+        stdout: StdioCollector { onStreamFinished: hw.capsPath = text.trim() ? text.trim() + "/brightness" : "" }
+    }
+    FileView {
+        id: capsFile
+        path: hw.capsPath
+        printErrors: false
+        onLoaded: {
+            const on = text().trim() !== "0" && text().trim() !== ""
+            if (!hw.capsKnown) { hw.caps = on; hw.capsKnown = true; return }
+            if (on !== hw.caps) { hw.caps = on; hw.capsToggled() }
         }
+    }
+    Timer {
+        interval: 120
+        repeat: true
+        running: hw.capsPath !== ""
+        onTriggered: capsFile.reload()
     }
 
     // ---- AC + keyboard-follows-charger ----

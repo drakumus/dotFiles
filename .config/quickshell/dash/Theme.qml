@@ -21,6 +21,10 @@ Singleton {
     // structure (outline, labels, gauge fills). Live: dash setAccent <hex>
     property color accent:            "#7fa6cf"   // steel blue (picked over verdigris / violet / red)
     readonly property color critical: "#c0616b"   // garnet: low battery, errors
+    // Demo/recording mode: masks IPs, network names, location and hostname
+    // in the UI (dash setDemo true|false). Display only, nothing else changes.
+    property bool demo: false
+    readonly property var demoSsids: ["home-mesh", "Hearthstone 5G", "Lantern", "Willow-2G", "Driftwood", "Corner Cafe", "Starlight", "Maple Court"]
     readonly property string font:    "JetBrainsMono Nerd Font"
 
     // Dial look: "ticked" (gauge ticks), "ring" (thick arc + glow),

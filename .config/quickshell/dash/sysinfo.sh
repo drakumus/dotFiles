@@ -42,6 +42,10 @@ fi
 bat_cap=$(rd /sys/class/power_supply/BAT0/capacity)
 bat_status=$(rd /sys/class/power_supply/BAT0/status)
 bat_power=$(rd /sys/class/power_supply/BAT0/power_now)
+bat_now=$(rd /sys/class/power_supply/BAT0/energy_now)
+bat_full=$(rd /sys/class/power_supply/BAT0/energy_full)
+bat_design=$(rd /sys/class/power_supply/BAT0/energy_full_design)
+bat_limit=$(rd /sys/class/power_supply/BAT0/charge_control_end_threshold)
 
 read -r load1 load5 load15 _ < /proc/loadavg
 read -r uptime _ < /proc/uptime
@@ -56,4 +60,5 @@ printf '"igpuBusy":%s,"igpuTemp":%s,"dgpuState":"%s","dgpuUtil":%s,"dgpuTemp":%s
     "$igpu_busy" "$igpu_temp" "$dgpu_state" "${dgpu_util:-0}" "${dgpu_temp:-0}" "${dgpu_power:-0}"
 printf '"fanCpu":%s,"fanGpu":%s,' "$fan_cpu" "$fan_gpu"
 printf '"batCap":%s,"batStatus":"%s","batPower":%s,' "$bat_cap" "$bat_status" "$bat_power"
+printf '"batNow":%s,"batFull":%s,"batDesign":%s,"batLimit":%s,' "$bat_now" "$bat_full" "$bat_design" "$bat_limit"
 printf '"load":[%s,%s,%s],"uptime":%s,"profile":"%s","kernel":"%s"}\n' "$load1" "$load5" "$load15" "$uptime" "$profile" "$(uname -r)"

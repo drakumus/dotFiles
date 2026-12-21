@@ -12,14 +12,21 @@ Singleton {
     id: nl
 
     property string mode: "auto"
-    property int temperature: 4000
+    property int temperature: 4800             // night warmth (K)
+    property int dayTemperature: 6500          // day warmth (K); 6500 = no tint
     property real sunrise: 480                 // minutes after midnight (fallbacks)
     property real sunset: 1000
     property bool loaded: false
 
     property real nowMin: 0
     readonly property bool night: nowMin < sunrise || nowMin > sunset
-    readonly property bool active: mode === "on" || (mode === "auto" && night)
+    // manual day/night flip (System tab toggle); lasts until the next
+    // sunrise/sunset, then the schedule takes over again
+    property string override: ""               // "" | "day" | "night"
+    onNightChanged: override = ""
+    function toggle() { override = active ? "day" : "night" }
+    readonly property bool active: override ? override === "night"
+                                            : (mode === "on" || (mode === "auto" && night))
 
     function parseT(s) {
         const m = /(\d+):(\d+)\s*(AM|PM)/.exec(s ?? "")
@@ -27,13 +34,19 @@ Singleton {
     }
     function hhmm(min) { const h = Math.floor(min / 60), m = Math.round(min % 60); return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m }
 
+    // the tint in effect now: night level while active, day level in auto's
+    // daytime, none when off
+    readonly property int current: active ? temperature : (mode === "off" && !override ? 6500 : dayTemperature)
     function apply() {
-        Quickshell.execDetached(active ? ["hyprctl", "hyprsunset", "temperature", String(temperature)]
-                                       : ["hyprctl", "hyprsunset", "identity"])
+        Quickshell.execDetached(current < 6500 ? ["hyprctl", "hyprsunset", "temperature", String(current)]
+                                               : ["hyprctl", "hyprsunset", "identity"])
     }
-    onActiveChanged: if (loaded) apply()
-    onTemperatureChanged: if (loaded) { save(); if (active) apply() }
-    onModeChanged: if (loaded) save()
+    // coalesce slider drags into ~8 applies a second
+    Timer { id: applySoon; interval: 120; onTriggered: nl.apply() }
+    onCurrentChanged: if (loaded) applySoon.restart()
+    onTemperatureChanged: if (loaded) save()
+    onDayTemperatureChanged: if (loaded) save()
+    onModeChanged: { override = ""; if (loaded) save() }
 
     // persistence
     FileView {
@@ -42,12 +55,13 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
-    function save() { store.setText(JSON.stringify({ mode: mode, temperature: temperature }) + "\n") }
+    function save() { store.setText(JSON.stringify({ mode: mode, temperature: temperature, day: dayTemperature }) + "\n") }
     Component.onCompleted: {
         try {
             const j = JSON.parse(store.text())
             if (j.mode) mode = j.mode
             if (j.temperature) temperature = j.temperature
+            if (j.day) dayTemperature = j.day
         } catch (e) {}
         tick()
         loaded = true

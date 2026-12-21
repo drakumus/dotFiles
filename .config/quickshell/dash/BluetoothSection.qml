@@ -53,7 +53,7 @@ ColumnLayout {
         }
         Text {
             visible: bt.adapter !== null
-            text: bt.adapter?.name ?? ""
+            text: Theme.demo ? "laptop" : (bt.adapter?.name ?? "")
             color: Theme.dim
             opacity: 0.6
             font { family: Theme.font; pixelSize: 10 }
