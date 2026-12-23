@@ -83,7 +83,7 @@ PanelWindow {
                     notif: slot.modelData
                     color: Theme.bg
                     onClosed: leave.start()
-                    // gold frame like the dash / OSD
+                    // framed in the structure metal, like the OSD
                     border.color: critical ? Theme.critical : Theme.gold
                     border.width: 2
                     radius: 12

@@ -5,7 +5,7 @@
 #   capture.sh record <region|window|screen> [none|desktop|mic]
 #   capture.sh toggle <region|window|screen> [none|desktop|mic]   # record, or stop if recording
 #   capture.sh stop
-#   capture.sh state          # print the waybar JSON (also the dash's state file)
+#   capture.sh state          # print the state JSON (the dash's state file)
 #
 # Screenshots go to ~/Pictures/Screenshots and the clipboard (or satty with
 # "annotate"). Recordings go to ~/Videos/Recordings; when one stops its file is

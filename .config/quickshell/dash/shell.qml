@@ -184,10 +184,8 @@ ShellRoot {
         visible: !BarInfo.barHidden || root.open
         color: "transparent"
 
-        // A full-width strip over the bar; the panel (frame) sits flush with
-        // the left or right corner, on the side of the active group, so the
-        // outline can rise around it. Only the body takes input (see mask):
-        // clicks on the bar still reach waybar.
+        // A full-width, full-height surface; the panel (frame) hangs near the left or right corner, on the side
+        // of the open tab's crystal. Input is limited by `mask`: clicks on the bar still reach the bar.
         anchors { top: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         margins { top: 0 }

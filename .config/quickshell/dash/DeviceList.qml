@@ -1,4 +1,4 @@
-// ◆ selected / ◇ other devices, same markers as the waybar workspaces.
+// ◆ selected / ◇ other devices, the same markers as the bar's workspaces.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Pipewire

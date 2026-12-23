@@ -94,7 +94,7 @@ Item {
         px: bar.workspaceName.length > 2 ? 13 : 23 }
     Text { x: Dims.leftW + 10; y: Dims.crystalY - height / 2; visible: bar.submap !== ""; text: bar.submap; color: "#d07a6e"
         font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true } }
-    // workspaces in the centre: the gold pips and the selected frame, unchanged
+    // workspaces in the centre: the pips and the selected one's frame
     Row { anchors.horizontalCenter: parent.horizontalCenter; y: 0; height: 46
         Repeater { model: bar.workspaces
             Item { width: sel ? 38 : 34; height: 46

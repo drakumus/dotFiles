@@ -1,28 +1,25 @@
-// Palette lifted from hyprland.lua / waybar style.css / hyprlock.conf so the
-// panel reads as the same system.
+// The dash's tokens: colours, type, and the trim metal's palette. (Layout is in Dims.qml, the arrival's timing
+// in Arrival.qml, the crystal light in Light.qml.)
 pragma Singleton
 import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property color gold:     "#c3cad6"   // structure metal (forged steel): outlines, fills, rules
+    readonly property color gold:     "#c3cad6"   // the structure metal: outlines, fills, rules. Steel now; the token keeps its old name
     readonly property color gray:     "#595959"   // inactive_border
-    // Panel body AND the active waybar group (dash-active.css): opaque so the
-    // tab on the bar and the panel below are exactly the same colour.
+    // the stone's base tone, for fades and fills that must sit on it unnoticed
     readonly property color bg:       "#1d1f2d"
     readonly property color surface:  Qt.rgba(0, 0, 0, 0.20)   // sunk stone
     readonly property color hover:    Qt.rgba(120 / 255, 170 / 255, 255 / 255, 0.10)
     readonly property color text:     "#ebe5d6"
     readonly property color dim:      "#8f8a7e"
-    // Second colour: live / on / connected states only. Gold stays the
-    // structure (outline, labels, gauge fills). Live: dash setAccent <hex>
+    // Second colour: live / on / connected states only; the structure metal stays the structure.
+    // Live: dash setAccent <hex>
     property color accent:            "#6aa6f4"   // abyssal blue: the crystal light
     readonly property color critical: "#c0616b"   // garnet: low battery, errors
     // Demo/recording mode: masks IPs, network names, location and hostname
     // in the UI (dash setDemo true|false). Display only, nothing else changes.
     property bool demo: false
-    // The crafted Quickshell bar replaces waybar when true. While false it only shows on
-    // HEADLESS test outputs (dash setCraftedBar true|false).
     readonly property var demoSsids: ["home-mesh", "Hearthstone 5G", "Lantern", "Willow-2G", "Driftwood", "Corner Cafe", "Starlight", "Maple Court"]
     readonly property string font:    "JetBrainsMono Nerd Font"
 

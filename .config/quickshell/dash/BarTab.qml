@@ -31,7 +31,7 @@ Crystal {
         Crystal { id: flare; anchors.fill: parent; d: tabc.d; glow: 1; hint: 1; seed: tabc.seed; glyph: tabc.glyph; fam: tabc.fam; frac: tabc.frac
             iconSource: tabc.iconSource; badge: tabc.badge; opacity: 0 } }
     // The arrival's flare ends on the render thread too, on a schedule fixed at the click: one fade over the whole
-    // arrival that stays at full until 0.86 of it (the smoke reaching the far corner) and is gone by the end. A timer
+    // arrival that stays at full until the smoke nears the far corner and is gone shortly after. A timer
     // could not do it: while the panel arrives this thread is too busy, and the fade began late and stuttered.
     OpacityAnimator { id: aWrap; target: flareWrap; from: 1; to: 0
         easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.6, 0, 0.80, 0,  0.83, 0, 0.87, 1, 0.90, 1,  0.93, 1, 0.97, 1, 1, 1] }      // full until ~0.80 (smoke nearing the far corner), gone by ~0.90

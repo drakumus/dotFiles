@@ -1,6 +1,6 @@
 // What every crafted slider looks like: a line etched in the stone that fills with glow up to the knob (white;
 // abyssal blue while `active`), a crystal for the knob, and optionally a steel rivet over each stop. The sliders
-// themselves (GoldSlider, SteppedSlider) add only how the pointer moves the knob.
+// themselves (GoldSlider, which keeps its old name, and SteppedSlider) add only how the pointer moves the knob.
 import QtQuick
 import "Craft.js" as Craft
 

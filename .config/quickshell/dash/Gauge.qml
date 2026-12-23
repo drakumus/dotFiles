@@ -1,7 +1,6 @@
-// Horizontal gauge: label column | bar with a tick ruler laid over it | value.
-// Minor ticks cut the bar every 5%, major ticks (every 25%) also hang below it,
-// so it reads like the dials' tick ring unrolled. Stacks well for lists of
-// things (disks, cores) where dials would not.
+// Horizontal gauge: label column | a trough of light cut in the stone under an engraved steel rule | value.
+// The rule and its ticks (minor every 5%, major every 25%) are bright only as far as the value.
+// Stacks well for lists of things (disks, cores) where dials would not.
 import QtQuick
 import QtQuick.Layouts
 import "Craft.js" as Craft

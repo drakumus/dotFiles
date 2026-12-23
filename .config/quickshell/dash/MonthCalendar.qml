@@ -1,4 +1,4 @@
-// Month grid, weeks starting Sunday, today boxed in gold. Arrows or the wheel
+// Month grid, weeks starting Sunday, today boxed. Arrows or the wheel
 // change month; clicking the title jumps back to this month.
 import QtQuick
 import QtQuick.Layouts

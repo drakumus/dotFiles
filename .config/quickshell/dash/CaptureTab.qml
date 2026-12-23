@@ -1,7 +1,7 @@
 // Capture tab: screenshot / record (area + options, hover shows the hotkey)
 // and the clipboard history (cliphist), searchable, with image previews.
 // The capture work itself is capture.sh; recording state is shared with the
-// waybar camera icon through Capture.qml.
+// bar's capture crystal through Capture.qml.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

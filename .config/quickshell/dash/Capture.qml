@@ -1,6 +1,6 @@
 // Screen capture + clipboard state for the Capture tab.
 // Recording state comes from ~/.cache/dash/capture.json, written by
-// capture.sh (which also drives waybar's camera icon), so a recording started
+// capture.sh, so a recording started
 // from a Hyprland bind or the dash looks the same everywhere.
 pragma Singleton
 import QtQuick
