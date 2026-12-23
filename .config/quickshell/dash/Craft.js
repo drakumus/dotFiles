@@ -71,3 +71,9 @@ function glowLine(c, path, w, active) {  // the glow that fills it: white, abyss
     c.strokeStyle = h + (active ? "0.30)" : "0.18)"); c.lineWidth = w + 4; path(0, 0); c.stroke()
     c.strokeStyle = core; c.lineWidth = w; path(0, 0); c.stroke()
 }
+
+function phi(c, cx, cy, R) {             // the path of the golden-ratio rune: a ring struck through by a stave that
+    c.beginPath()                        // overshoots it by the golden ratio. The caller strokes it.
+    c.ellipse(cx - R, cy - R * 0.9, R * 2, R * 1.8)
+    c.moveTo(cx, cy - R * 1.618034); c.lineTo(cx, cy + R * 1.618034)
+}

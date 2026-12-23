@@ -1,6 +1,6 @@
 // Live status for the crafted bar's crystals (a singleton: the bar reads it directly).
-// Read-only: it never connects, scans or toggles anything, and never touches the dGPU
-// (battery.sh only reads runtime_status).
+// Read-only: it never connects, scans or toggles anything, and never wakes the dGPU
+// (it only reads runtime_status).
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -25,13 +25,23 @@ Singleton {
         return dir + "vol-" + Math.max(0, Math.min(6, Math.ceil(sink.volume * 6 - 0.001))) + ".svg"
     }
 
-    // ---- battery: the existing script draws the icon (charge, AC, low, dGPU awake)
-    property string batteryIcon: ""
-    Process { id: bat; command: [Quickshell.env("HOME") + "/.config/waybar/battery.sh"]
-        stdout: StdioCollector { onStreamFinished: st.batteryIcon = text.trim() } }
-    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: bat.running = true }
-    // plugging in or out redraws it at once (UPower says so); the timer is for the charge creeping and the dGPU ring
-    Connections { target: UPower; function onOnBatteryChanged() { bat.running = true } }
+    // ---- battery: a bar filled to the exact charge. Green on AC (charging or held at the charge limit), garnet at
+    // 15% and under on battery, white otherwise; a blue band round it while the dGPU is awake (drawing power).
+    // Charge and AC come from UPower (events, no polling). The dGPU's state is only ever READ from runtime_status,
+    // which never wakes it.
+    readonly property int batPct: Math.round(100 * (UPower.displayDevice?.percentage ?? 0))
+    readonly property bool onAC: !UPower.onBattery
+    property bool dgpuAwake: false
+    FileView { id: dgpu; path: "/sys/bus/pci/devices/0000:01:00.0/power/runtime_status"; printErrors: false
+        onLoaded: st.dgpuAwake = text().trim() === "active" }
+    Timer { interval: 3000; running: true; repeat: true; onTriggered: dgpu.reload() }
+    readonly property string batteryIcon: {
+        const fill = onAC ? "#7fd18b" : (batPct <= 15 ? "#c0616b" : "#ffffff"), w = (13.8 * Math.min(100, batPct) / 100).toFixed(2)
+        const ring = dgpuAwake ? '<rect x="1.55" y="5.85" width="19.5" height="12.3" rx="3.4" fill="none" stroke="#7cc4ff" stroke-width="1.7"/><rect x="20.3" y="8.4" width="3.2" height="7.2" rx="1.3" fill="#7cc4ff"/>' : ""
+        return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.6 4.9 23.2 14.2" width="23.2" height="14.2">' + ring
+            + '<rect x="3.1" y="7.4" width="16.4" height="9.2" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4"/><rect x="20.2" y="10.1" width="1.7" height="3.8" rx="0.6" fill="#ffffff"/>'
+            + '<rect x="4.4" y="8.7" width="' + w + '" height="6.6" rx="1" fill="' + fill + '"/></svg>')
+    }
 
     // ---- network: wired / wifi strength / offline (no rescan)
     property string networkGlyph: "󰤨"

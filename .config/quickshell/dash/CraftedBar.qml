@@ -3,6 +3,7 @@
 // shoulder that carries the clock. The parent supplies state; clicks come back through tabClicked.
 import QtQuick
 import QtQuick.Effects
+import "Craft.js" as Craft
 
 Item {
     id: bar
@@ -56,12 +57,11 @@ Item {
     MultiEffect { id: pool; anchors.fill: parent; source: barLight; maskEnabled: true; maskSource: barMask; opacity: 0 }
     // Fades with the orb, on the render thread: arriving from closed it stays dark until the orb catches. Started by
     // hand so the duration is the one in force at that moment (see BarTab).
-    OpacityAnimator { id: poolUp; target: pool; to: 1 }
-    OpacityAnimator { id: poolDown; target: pool; to: 0; duration: 260; easing.type: Easing.OutCubic }
+    Fade { id: poolFade; target: pool }
     readonly property bool anyLit: activeTab !== ""
     onAnyLitChanged: {
-        if (anyLit) { poolDown.stop(); poolUp.from = pool.opacity; poolUp.duration = Math.max(200, igniteMs); poolUp.easing.type = igniteMs > 200 ? Easing.InExpo : Easing.OutCubic; poolUp.start() }
-        else { poolUp.stop(); poolDown.from = pool.opacity; poolDown.start() }
+        if (anyLit) poolFade.go(1, Math.max(200, igniteMs), igniteMs > 200 ? Easing.InExpo : Easing.OutCubic)
+        else poolFade.go(0, 260)
     }
     Component.onCompleted: { pool.opacity = anyLit ? 1 : 0; clock.opacity = timeLit ? 0 : 1; clockLit.opacity = timeLit ? 1 : 0 }
     Repeater { model: bar.leftTabs
@@ -85,10 +85,9 @@ Item {
         visible: bar.special
         x: Dims.hollowX - 16; y: Dims.crystalY - 16; width: 32; height: 32
         onVisibleChanged: requestPaint()
-        onPaint: { const c = getContext("2d"); c.reset(); const cx = 16, cy = 16, R = 6.4, S = R * 1.618034      // the stave overshoots the ring by the golden ratio
+        onPaint: { const c = getContext("2d"); c.reset(); const cx = 16, cy = 16, R = 6.4
             c.lineCap = "round"
-            const draw = (w, col) => { c.strokeStyle = col; c.lineWidth = w
-                c.beginPath(); c.ellipse(cx - R, cy - R * 0.9, R * 2, R * 1.8); c.moveTo(cx, cy - S); c.lineTo(cx, cy + S); c.stroke() }
+            const draw = (w, col) => { c.strokeStyle = col; c.lineWidth = w; Craft.phi(c, cx, cy, R); c.stroke() }
             draw(7, "rgba(223,233,255,0.07)"); draw(4.4, "rgba(223,233,255,0.14)"); draw(2.6, "rgba(4,6,10,0.55)"); draw(1.9, "#f6f9ff") }
     }
     Etched { visible: !bar.special; x: Dims.hollowX - 5; y: Dims.crystalY - 6; width: 10; height: 10; t: bar.workspaceName; fam: glyphFont.name       // in the carved ring, etched like the clock
@@ -112,15 +111,14 @@ Item {
         x: bar.rx + Dims.clockX - width / 2; y: Dims.crystalY - height / 2 }       // centred between the crystal's collar and the end rim
     EtchedNum { id: clockLit; t: bar.timeText; fam: glyphFont.name; px: 25; active: true; opacity: 0
         x: clock.x; y: clock.y }
-    OpacityAnimator { id: aClock; target: clock }
-    OpacityAnimator { id: aClockLit; target: clockLit }
+    Fade { id: aClock; target: clock }
+    Fade { id: aClockLit; target: clockLit }
     readonly property bool timeLit: activeTab === "time"
     onTimeLitChanged: {
         // on arrival they turn a little after the crystal catches: about 15% into the smoke's retreat, when the
         // retreating smoke has uncovered them
         const ms = timeLit ? (igniteMs > 200 ? Arrival.catchMs + 0.155 * Arrival.retreatMs : 180) : 260, ease = timeLit && igniteMs > 200 ? Easing.InExpo : Easing.OutCubic
-        aClock.stop(); aClock.from = clock.opacity; aClock.to = timeLit ? 0 : 1; aClock.duration = ms; aClock.easing.type = ease; aClock.start()
-        aClockLit.stop(); aClockLit.from = clockLit.opacity; aClockLit.to = timeLit ? 1 : 0; aClockLit.duration = ms; aClockLit.easing.type = ease; aClockLit.start()
+        aClock.go(timeLit ? 0 : 1, ms, ease); aClockLit.go(timeLit ? 1 : 0, ms, ease)
     }
     MouseArea { x: bar.rx + 380; y: 0; width: 114; height: 50; cursorShape: Qt.PointingHandCursor; onClicked: bar.tabClicked("time") }
 }

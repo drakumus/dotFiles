@@ -36,29 +36,27 @@ Crystal {
     OpacityAnimator { id: aWrap; target: flareWrap; from: 1; to: 0
         easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.6, 0, 0.80, 0,  0.83, 0, 0.87, 1, 0.90, 1,  0.93, 1, 0.97, 1, 1, 1] }      // full until ~0.80 (smoke nearing the far corner), gone by ~0.90
 
-    // Every fade is started by hand, with its duration read at that moment (a Behavior whose duration depended on
-    // the state fired before the duration had updated).
-    OpacityAnimator { id: aHov; target: hov }
-    OpacityAnimator { id: aLit; target: lit }
-    OpacityAnimator { id: aFlare; target: flare }
-    function go(a, item, to, ms, ease) { a.stop(); a.from = item.opacity; a.to = to; a.duration = ms; a.easing.type = ease; a.start() }
+    // Every fade is started by hand, with its duration read at that moment (see Fade.qml).
+    Fade { id: aHov; target: hov }
+    Fade { id: aLit; target: lit }
+    Fade { id: aFlare; target: flare }
     readonly property bool arriving: on && igniteMs > 200          // lighting slowly under the smoke
     function settle() {                                            // hover and flare, outside the slow ignition
         if (arriving) return
-        go(aHov, hov, hovered && !on ? 1 : 0, hovered && !on ? 60 : 160, Easing.OutCubic)
+        aHov.go(hovered && !on ? 1 : 0, hovered && !on ? 60 : 160, Easing.OutCubic)
         const f = on && ((hovered && !stale) || flareHold)
-        go(aFlare, flare, f ? 1 : 0, f ? 80 : 110, Easing.OutCubic)       // it recedes to the normal glow
+        aFlare.go(f ? 1 : 0, f ? 80 : 110, Easing.OutCubic)       // it recedes to the normal glow
     }
     onOnChanged: {
         if (on) {
-            go(aLit, lit, 1, igniteMs, igniteMs > 200 ? Easing.InExpo : Easing.OutCubic)
+            aLit.go(1, igniteMs, igniteMs > 200 ? Easing.InExpo : Easing.OutCubic)
             if (igniteMs > 200) {                                   // arrival: it catches already flaring
-                go(aHov, hov, 0, 60, Easing.OutCubic); go(aFlare, flare, 1, igniteMs, Easing.InExpo)
+                aHov.go(0, 60, Easing.OutCubic); aFlare.go(1, igniteMs, Easing.InExpo)
                 aWrap.stop(); flareWrap.opacity = 1
                 aWrap.duration = Arrival.dur; aWrap.start()      // even with the pointer resting on it from the click (see stale)
             }
             else settle()
-        } else { go(aLit, lit, 0, quick ? 140 : 520, quick ? Easing.OutCubic : Easing.InOutQuad); go(aFlare, flare, 0, 200, Easing.OutCubic); settle() }     // it dies down slowly: no blink between tabs
+        } else { aLit.go(0, quick ? 140 : 520, quick ? Easing.OutCubic : Easing.InOutQuad); aFlare.go(0, 200, Easing.OutCubic); settle() }     // it dies down slowly: no blink between tabs
     }
     onHoveredChanged: { if (!hovered) stale = false; settle() }
     // after the arrival: hand the flare back to plain hover (by then the scheduled fade above has done its work)
