@@ -143,7 +143,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     SectionLabel { text: "DETAILS" }
     // Detail readouts, two columns of label/value pairs.
@@ -184,7 +184,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     SectionLabel { text: "LIGHTING" }
     // Display + keyboard + battery controls.
@@ -274,7 +274,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     // Power profile chips (power-profiles-daemon; asusd follows it).
     RowLayout {
@@ -285,35 +285,14 @@ ColumnLayout {
             text: "PROFILE"
             Layout.preferredWidth: Theme.sp(64)
         }
-        Repeater {
+        ChoiceChips {
+            Layout.fillWidth: true
+            spacing: 10
             model: [["power-saver", "\uf06c  saver"], ["balanced", "\uf24e  balanced"], ["performance", "\uf0e7  perf"]]
-            Rectangle {
-                id: chip
-                required property var modelData
-                readonly property bool selected: tab.s.profile === modelData[0]
-                Layout.fillWidth: true
-                implicitHeight: Theme.sp(28)
-                radius: 14
-                color: selected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : (hov.hovered ? Theme.hover : Theme.surface)
-                border.color: selected ? Theme.accent : "transparent"
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 120 } }
-                HoverHandler { id: hov }
-                T {
-                    role: "body"
-                    anchors.centerIn: parent
-                    text: chip.modelData[1]
-                    color: chip.selected ? Theme.accentText : Theme.textDim
-                    font.bold: chip.selected
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Quickshell.execDetached(["powerprofilesctl", "set", chip.modelData[0]])
-                        tab.s = Object.assign({}, tab.s, { profile: chip.modelData[0] })
-                    }
-                }
+            current: tab.s.profile
+            onPicked: v => {
+                Quickshell.execDetached(["powerprofilesctl", "set", v])
+                tab.s = Object.assign({}, tab.s, { profile: v })
             }
         }
     }

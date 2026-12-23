@@ -25,26 +25,14 @@ ColumnLayout {
             visible: Notifs.history.length > 0
         }
         Item { Layout.fillWidth: true }
-        // clear all: a pill like do-not-disturb, greyed out when empty
-        Rectangle {
-            id: clearBtn
-            readonly property bool enabled: Notifs.history.length > 0
+        // clear all: greyed out when there is nothing to clear
+        Pill {
             implicitHeight: 24
-            implicitWidth: clearTxt.implicitWidth + 24
-            radius: 12
-            color: enabled && clrHov.hovered ? Theme.hover : Theme.surface
+            text: "\uf1f8  clear all"
+            enabled: Notifs.history.length > 0
             opacity: enabled ? 1 : 0.4
             Behavior on opacity { NumberAnimation { duration: 150 } }
-            Behavior on color { ColorAnimation { duration: 120 } }
-            HoverHandler { id: clrHov; cursorShape: clearBtn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
-            T {
-                role: "body"
-                id: clearTxt
-                anchors.centerIn: parent
-                text: "\uf1f8  clear all"
-                color: clearBtn.enabled && clrHov.hovered ? Theme.title : Theme.textDim
-            }
-            TapHandler { onTapped: if (clearBtn.enabled) Notifs.clearAll() }
+            onClicked: Notifs.clearAll()
         }
         Pill {
             implicitHeight: 24
@@ -101,7 +89,7 @@ ColumnLayout {
                 width: 40; height: 40
                 radius: 10
                 color: tiHov.hovered ? Theme.hover : Theme.surface
-                border.color: tiHov.hovered ? Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45) : "transparent"
+                border.color: tiHov.hovered ? Theme.line(0.45) : "transparent"
                 border.width: 1
                 Behavior on color { ColorAnimation { duration: 120 } }
                 HoverHandler {

@@ -51,18 +51,11 @@ ColumnLayout {
         .map(s => ({ title: s.title, rows: s.rows.filter(r => !q || (r.keys + " " + r.desc + " " + s.title).toLowerCase().includes(q)) }))
         .filter(s => s.rows.length)
 
-    // filter box, framed in the knotwork ring the active workspace wears on
-    // waybar (41x40 art at native pixels = 32 px tall). Only the plain middle
-    // column/row stretches; the ornate corners stay whole.
+    // filter box
     Item {
         Layout.fillWidth: true
         implicitHeight: Theme.sp(32)
-        // a trough cut in the stone inside a slim forged rim; it catches the tab crystal's light like the slab does
-        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 3; color: Qt.rgba(0.02, 0.025, 0.045, 0.62) }
-        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 3 } height: 2; radius: 1; color: Qt.rgba(0, 0, 0, 0.45) }     // the cut's shadowed upper edge
-        CaughtLight { anchors.fill: parent; anchors.margins: 2; gain: 0.30; power: 1.4 }
-        MetalRim { anchors.fill: parent; r: 4; inset: 2; rimW: 1.1; ornate: false; opacity: filter.activeFocus ? 1 : 0.75
-            Behavior on opacity { NumberAnimation { duration: 150 } } }
+        Trough { anchors.fill: parent; focused: filter.activeFocus }
         RowLayout {
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
             spacing: 8
@@ -145,14 +138,14 @@ ColumnLayout {
                                             anchors.fill: parent
                                             radius: 4
                                             color: Theme.surface
-                                            border.color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45)
+                                            border.color: Theme.line(0.45)
                                             border.width: 1
                                             // keycap lip
                                             Rectangle {
                                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
                                                 height: 2
                                                 radius: 1
-                                                color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+                                                color: Theme.line(0.18)
                                             }
                                         }
                                         T {
@@ -189,16 +182,7 @@ ColumnLayout {
             }
         }
     }
-    Rectangle {                     // fade when there's more below
-        Layout.fillWidth: true
-        Layout.topMargin: -36
-        implicitHeight: Theme.sp(24)
-        visible: flick.contentHeight > flick.height && !flick.atYEnd
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.bg }
-        }
-    }
+    ScrollFade { of: flick; Layout.topMargin: -36 }
 
     T {
         role: "body"

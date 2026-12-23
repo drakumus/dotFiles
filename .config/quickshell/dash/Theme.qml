@@ -31,6 +31,10 @@ Singleton {
     // The trim metal's five tones: keyline, deep, body, light, crest. One palette, read by every MetalRim.
     // (Gold by day is planned: it becomes a second palette chosen here, nothing else needs to know.)
     readonly property var metalStops: ["#07080b", "#4c525e", "#9aa2b0", "#d9dee6", "#ffffff"]
+    readonly property color plateInk:   "#b3ad9e"   // lettering on a wood button
+    readonly property color plateInkOn: "#ddd6c4"   // ...when it is selected
+    // hairlines and frames: the structure metal at a given strength
+    function line(a) { return Qt.rgba(gold.r, gold.g, gold.b, a) }
     function brassStops() { return ["#0b0805", "#5e4219", "#a9813d", "#dcbc78", "#fff0c8"] }
     // ---- Type ------------------------------------------------------------
     // Three text sizes, plus one display size for big numerals only (clock,

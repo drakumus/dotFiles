@@ -296,7 +296,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     // ---- network list ----------------------------------------------------
     ColumnLayout {
@@ -348,7 +348,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             implicitHeight: Theme.sp(30)
                             radius: 6
-                            color: netRow.prompting ? Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.10)
+                            color: netRow.prompting ? Theme.line(0.10)
                                                     : (rowHov.hovered ? Theme.hover : "transparent")
                             Behavior on color { ColorAnimation { duration: 120 } }
                             HoverHandler { id: rowHov }
@@ -480,7 +480,7 @@ ColumnLayout {
                                     implicitWidth: Theme.sp(72)
                                     implicitHeight: Theme.sp(24)
                                     radius: 12
-                                    color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, goHov.hovered ? 0.35 : 0.22)
+                                    color: Theme.line(goHov.hovered ? 0.35 : 0.22)
                                     border.color: Theme.gold
                                     HoverHandler { id: goHov; cursorShape: Qt.PointingHandCursor }
                                     T { role: "title2"; anchors.centerIn: parent; text: "connect" }
@@ -492,16 +492,7 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.topMargin: -24
-            implicitHeight: Theme.sp(22)
-            visible: flick.contentHeight > flick.height && !flick.atYEnd
-            gradient: Gradient {
-                GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 1; color: Theme.bg }
-            }
-        }
+        ScrollFade { of: flick; Layout.topMargin: -24; implicitHeight: Theme.sp(22) }
 
         T {
             role: "body"
@@ -512,7 +503,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     BluetoothSection {
         Layout.fillWidth: true

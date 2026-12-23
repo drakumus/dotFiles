@@ -8,12 +8,12 @@ Rectangle {
     implicitHeight: 20
     radius: 4
     color: Theme.surface
-    border.color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45)
+    border.color: Theme.line(0.45)
     border.width: 1
     Rectangle {                       // keycap lip
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
         height: 2; radius: 1
-        color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+        color: Theme.line(0.18)
     }
     T {
         role: "caption"

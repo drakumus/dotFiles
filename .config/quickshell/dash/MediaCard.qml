@@ -68,7 +68,7 @@ ColumnLayout {
             Layout.preferredWidth: 64; Layout.preferredHeight: 64
             radius: 8
             color: Theme.surface
-            border.color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.35)
+            border.color: Theme.line(0.35)
             border.width: 1
             clip: true
             Image {

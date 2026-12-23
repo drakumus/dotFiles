@@ -168,37 +168,21 @@ ColumnLayout {
             visible: Capture.clips.length > 0
         }
         Item { Layout.fillWidth: true }
-        Rectangle {
-            id: wipeBtn
-            readonly property bool enabled: Capture.clips.length > 0
+        Pill {
             implicitHeight: Theme.sp(24)
-            implicitWidth: wipeTxt.implicitWidth + 24
-            radius: 12
-            color: enabled && wipeHov.hovered ? Theme.hover : Theme.surface
+            text: "\uf1f8  clear all"
+            enabled: Capture.clips.length > 0
             opacity: enabled ? 1 : 0.4
             Behavior on opacity { NumberAnimation { duration: 150 } }
-            HoverHandler { id: wipeHov; cursorShape: wipeBtn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
-            T {
-                role: "body"
-                id: wipeTxt
-                anchors.centerIn: parent
-                text: "\uf1f8  clear all"
-                color: wipeBtn.enabled && wipeHov.hovered ? Theme.title : Theme.textDim
-            }
-            TapHandler { onTapped: if (wipeBtn.enabled) Capture.wipeClips() }
+            onClicked: Capture.wipeClips()
         }
     }
 
-    // search box in the same knotwork ring as the Keys filter
+    // search box
     Item {
         Layout.fillWidth: true
         implicitHeight: Theme.sp(32)
-        // a trough cut in the stone inside a slim forged rim; it catches the tab crystal's light like the slab does
-        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 3; color: Qt.rgba(0.02, 0.025, 0.045, 0.62) }
-        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 3 } height: 2; radius: 1; color: Qt.rgba(0, 0, 0, 0.45) }     // the cut's shadowed upper edge
-        CaughtLight { anchors.fill: parent; anchors.margins: 2; gain: 0.30; power: 1.4 }
-        MetalRim { anchors.fill: parent; r: 4; inset: 2; rimW: 1.1; ornate: false; opacity: search.activeFocus ? 1 : 0.75
-            Behavior on opacity { NumberAnimation { duration: 150 } } }
+        Trough { anchors.fill: parent; focused: search.activeFocus }
         RowLayout {
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
             spacing: 8
@@ -253,7 +237,7 @@ ColumnLayout {
                     implicitHeight: isImage ? 72 : Math.max(34, body.implicitHeight + 14)
                     radius: 8
                     color: rowHov.hovered ? Theme.hover : Theme.surface
-                    border.color: rowHov.hovered ? Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.45) : "transparent"
+                    border.color: rowHov.hovered ? Theme.line(0.45) : "transparent"
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 100 } }
                     HoverHandler { id: rowHov; cursorShape: Qt.PointingHandCursor }
@@ -309,16 +293,7 @@ ColumnLayout {
             }
         }
     }
-    Rectangle {                     // fade when there's more below
-        Layout.fillWidth: true
-        Layout.topMargin: -28
-        implicitHeight: Theme.sp(24)
-        visible: flick.visible && flick.contentHeight > flick.height && !flick.atYEnd
-        gradient: Gradient {
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 1; color: Theme.bg }
-        }
-    }
+    ScrollFade { of: flick; Layout.topMargin: -28 }
     T {
         role: "body"
         visible: tab.shownClips.length === 0

@@ -275,7 +275,7 @@ ColumnLayout {
                 }
         }
 
-        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.line(0.18) }
 
         ColumnLayout {
             Layout.fillWidth: true

@@ -144,7 +144,7 @@ ColumnLayout {
     }
 
     Rectangle {
-        Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18)
+        Layout.fillWidth: true; implicitHeight: 1; color: Theme.line(0.18)
         visible: media.visible
     }
     MediaCard {
@@ -153,7 +153,7 @@ ColumnLayout {
         active: tab.active
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.18) }
+    Divider {}
 
     ColumnLayout {
         Layout.fillWidth: true

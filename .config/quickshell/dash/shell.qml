@@ -417,17 +417,7 @@ ShellRoot {
                         }
                     }
                 }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: -40
-                    implicitHeight: 24
-                    z: 1
-                    visible: scroller.contentHeight > scroller.height && !scroller.atYEnd
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 1; color: "#1a1c2a" }
-                    }
-                }
+                ScrollFade { of: scroller; Layout.topMargin: -40; implicitHeight: 24; z: 1 }
 
                 // Footer: hand-off to the full tools.
                 RowLayout {

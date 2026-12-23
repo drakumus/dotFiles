@@ -122,7 +122,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: 180; height: 180; radius: 90
                     color: Hardware.caps ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : "transparent"
-                    border.color: Hardware.caps ? Theme.accent : Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.35)
+                    border.color: Hardware.caps ? Theme.accent : Theme.line(0.35)
                     border.width: 3
                     Behavior on color { ColorAnimation { duration: 180 } }
                     Column {

@@ -31,7 +31,7 @@ Rectangle {
     implicitHeight: col.implicitHeight + (compact ? 16 : 22)
     radius: 10
     color: hov.hovered ? Qt.rgba(1, 1, 1, 0.06) : Theme.surface
-    border.color: critical ? Theme.critical : Qt.rgba(222 / 255, 195 / 255, 139 / 255, compact ? 0.18 : 0.45)
+    border.color: critical ? Theme.critical : Theme.line(compact ? 0.18 : 0.45)
     border.width: 1
     Behavior on color { ColorAnimation { duration: 120 } }
     HoverHandler { id: hov; cursorShape: c.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor }
