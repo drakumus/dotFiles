@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Singleton {
     id: st
@@ -29,6 +30,8 @@ Singleton {
     Process { id: bat; command: [Quickshell.env("HOME") + "/.config/waybar/battery.sh"]
         stdout: StdioCollector { onStreamFinished: st.batteryIcon = text.trim() } }
     Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: bat.running = true }
+    // plugging in or out redraws it at once (UPower says so); the timer is for the charge creeping and the dGPU ring
+    Connections { target: UPower; function onOnBatteryChanged() { bat.running = true } }
 
     // ---- network: wired / wifi strength / offline (no rescan)
     property string networkGlyph: "󰤨"

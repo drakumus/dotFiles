@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 
 ColumnLayout {
     id: tab
@@ -276,7 +277,7 @@ ColumnLayout {
 
     Divider {}
 
-    // Power profile chips (power-profiles-daemon; asusd follows it).
+    // Power profile chips (asusd follows the daemon).
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -288,12 +289,11 @@ ColumnLayout {
         ChoiceChips {
             Layout.fillWidth: true
             spacing: 10
-            model: [["power-saver", "\uf06c  saver"], ["balanced", "\uf24e  balanced"], ["performance", "\uf0e7  perf"]]
-            current: tab.s.profile
-            onPicked: v => {
-                Quickshell.execDetached(["powerprofilesctl", "set", v])
-                tab.s = Object.assign({}, tab.s, { profile: v })
-            }
+            // straight from power-profiles-daemon (Quickshell's PowerProfiles): no polling, and it follows changes
+            // made elsewhere (asusd, the command line)
+            model: [[PowerProfile.PowerSaver, "\uf06c  saver"], [PowerProfile.Balanced, "\uf24e  balanced"], [PowerProfile.Performance, "\uf0e7  perf"]]
+            current: PowerProfiles.profile
+            onPicked: v => PowerProfiles.profile = v
         }
     }
 }
