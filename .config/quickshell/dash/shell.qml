@@ -247,7 +247,7 @@ ShellRoot {
     readonly property var fileGeo: { try { return JSON.parse(geoFile.text()) } catch (e) { return null } }
     // With the crafted bar the crystal positions are known exactly, so nothing is measured.
     readonly property var craftedGeo: {
-        const w = Quickshell.screens[0]?.width ?? 2048, rx = w - 540, g = {}
+        const w = Quickshell.screens[0]?.width ?? 2048, rx = w - 494, g = {}
         const cx = { tray: 34, keys: 110, capture: rx + 51, audio: rx + 127, network: rx + 203, system: rx + 279, time: rx + 355 }
         for (const t in cx) g[t] = { x: cx[t] - 26, w: 52 }
         return { barBottom: 52, screenWidth: w, groups: g }

@@ -24,7 +24,7 @@ Item {
     signal tabClicked(string tab)
     signal workspaceClicked(int id)
 
-    readonly property int rightW: 540
+    readonly property int rightW: 494
     readonly property real rx: width - rightW
     // x centre of each tab's crystal, in bar coordinates (the dash anchors its panel to these)
     readonly property var tabX: ({ tray: 34, keys: 110, capture: rx + 51, audio: rx + 127, network: rx + 203, system: rx + 279, time: rx + 355 })
@@ -33,12 +33,12 @@ Item {
 
     FontLoader { id: glyphFont; source: "bar/Metamorphous-Regular.ttf" }
     Image { x: 0; y: -2; width: 236; height: 62; source: "bar/left-hollow2.png"; smooth: true; mipmap: true }
-    Image { x: bar.rx; y: -2; width: 540; height: 62; source: "bar/right-line.png"; smooth: true; mipmap: true }
+    Image { x: bar.rx; y: -2; width: 494; height: 62; source: "bar/right-v7.png"; smooth: true; mipmap: true }
     // A lit crystal is a light source: abyssal light pools on the slate and steel round it. Drawn as soft
     // discs, masked by the bar's own shape so nothing lights the air beyond the stone's edge.
     Item { id: barMask; anchors.fill: parent; visible: false; layer.enabled: true
         Image { x: 0; y: -2; width: 236; height: 62; source: "bar/left-hollow2.png" }
-        Image { x: bar.rx; y: -2; width: 540; height: 62; source: "bar/right-line.png" } }
+        Image { x: bar.rx; y: -2; width: 494; height: 62; source: "bar/right-v7.png" } }
     Item { id: barLight; anchors.fill: parent; visible: false; layer.enabled: true
         Repeater { model: ["tray", "keys", "capture", "audio", "network", "system", "time"]
             Canvas {
@@ -61,7 +61,7 @@ Item {
         if (anyLit) { poolDown.stop(); poolUp.from = pool.opacity; poolUp.duration = Math.max(200, igniteMs); poolUp.easing.type = igniteMs > 200 ? Easing.InExpo : Easing.OutCubic; poolUp.start() }
         else { poolUp.stop(); poolDown.from = pool.opacity; poolDown.start() }
     }
-    Component.onCompleted: pool.opacity = anyLit ? 1 : 0
+    Component.onCompleted: { pool.opacity = anyLit ? 1 : 0; clock.opacity = timeLit ? 0 : 1; clockLit.opacity = timeLit ? 1 : 0 }
     Repeater { model: bar.leftTabs
         BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; flareHold: bar.flareHold; glyph: modelData[1]; seed: 3 + index
             badge: modelData[0] === "tray" && bar.notifCount > 0 ? String(Math.min(bar.notifCount, 99)) : ""
@@ -73,7 +73,7 @@ Item {
             onPicked: t => bar.tabClicked(t) } }
     // the time crystal: round and symbol-less, claw-set in the steel; the claws are drawn over it
     BarTab { tab: "time"; cx: bar.tabX.time; seed: 12; igniteMs: bar.igniteMs; flareHold: bar.flareHold; on: bar.activeTab === "time"; onPicked: t => bar.tabClicked(t) }
-    Image { x: bar.rx + 310; y: -2; width: 90; height: 62; source: "bar/right-claws2.png"; smooth: true; mipmap: true }
+    Image { x: bar.rx + 310; y: -2; width: 90; height: 62; source: "bar/right-claws-v7.png"; smooth: true; mipmap: true }
     Rectangle {                              // recording: a garnet dot on the capture crystal
         visible: bar.recording
         x: bar.tabX.capture + 9; y: 9; width: 8; height: 8; radius: 4; color: "#d0505c"; border.color: "#0a0d16"; border.width: 1
@@ -104,7 +104,21 @@ Item {
                     style: Text.Raised; styleColor: "#806f3a" }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bar.workspaceClicked(modelData.id) } } } }
     // the clock, etched on the shoulder; blue while its tab is open
-    EtchedNum { id: clock; t: bar.timeText; fam: glyphFont.name; px: 25; active: bar.activeTab === "time"
-        x: bar.rx + 484 - width / 2; y: 26 - height / 2 }
-    MouseArea { x: bar.rx + 380; y: 0; width: 160; height: 50; cursorShape: Qt.PointingHandCursor; onClicked: bar.tabClicked("time") }
+    // Two copies, white and abyssal blue, cross-faded on the render thread in step with the time crystal: when the
+    // tab opens from closed the numerals stay white while the crystal is dark and turn with it as it catches.
+    EtchedNum { id: clock; t: bar.timeText; fam: glyphFont.name; px: 25; active: false
+        x: bar.rx + 433.5 - width / 2; y: 26 - height / 2 }       // centred between the crystal's collar and the end rim
+    EtchedNum { id: clockLit; t: bar.timeText; fam: glyphFont.name; px: 25; active: true; opacity: 0
+        x: clock.x; y: clock.y }
+    OpacityAnimator { id: aClock; target: clock }
+    OpacityAnimator { id: aClockLit; target: clockLit }
+    readonly property bool timeLit: activeTab === "time"
+    onTimeLitChanged: {
+        // on arrival they turn a little after the crystal catches (0.42 of the arrival): at about 0.56, when the
+        // retreating smoke has uncovered them
+        const ms = timeLit ? (igniteMs > 200 ? igniteMs / 0.42 * 0.56 : 180) : 260, ease = timeLit && igniteMs > 200 ? Easing.InExpo : Easing.OutCubic
+        aClock.stop(); aClock.from = clock.opacity; aClock.to = timeLit ? 0 : 1; aClock.duration = ms; aClock.easing.type = ease; aClock.start()
+        aClockLit.stop(); aClockLit.from = clockLit.opacity; aClockLit.to = timeLit ? 1 : 0; aClockLit.duration = ms; aClockLit.easing.type = ease; aClockLit.start()
+    }
+    MouseArea { x: bar.rx + 380; y: 0; width: 114; height: 50; cursorShape: Qt.PointingHandCursor; onClicked: bar.tabClicked("time") }
 }

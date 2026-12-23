@@ -58,9 +58,10 @@ def lozd(x, z):                            # signed distance to the crystal's ed
 
 
 # ------------------------------------------------------------------ outline
-Z_TOP, Z_MID = 2.0, (-25.0 if RING else -22.0)
+RIGHT_W = 494.0        # v4: the right piece ends here; the clock sits centred between the crystal's collar and the end rim
+Z_TOP, Z_MID = (0.0 if RING else 2.0), (-26.0 if RING else -22.0)     # v4: 0..-52, centred on the crystals' line
 S_LEN = 116.0
-SAG, TOP_CUSP, BOT_CUSP = 13.0, (5.0, 12.0), ((-50.0 if RING else -45.5), 10.0)     # v3: as deep as the stone
+SAG, TOP_CUSP, BOT_CUSP = 13.0, (5.0, 12.0), ((-51.0 if RING else -45.5), 10.0)     # as deep as the stone
 NICKS = [(-30.0, 1.0, 1.4), (-10.0, 0.8, 1.2), (-40.0, 0.6, 0.9), (-16.0, 0.5, 0.8)]        # (z, depth, half-width) on the leading bevel
 NICKS_B = [(41.0, 0.8, 1.3), (83.0, 0.6, 1.0), (62.0, 0.5, 0.8)]                            # along the lower bevel
 
@@ -83,7 +84,7 @@ def lead(z):
 
 
 def z_bottom(s):
-    return BOT_CUSP[0] - 3.0 * math.sin(math.pi * s / S_LEN) + nick(s, NICKS_B)
+    return BOT_CUSP[0] - (1.0 if RING else 3.0) * math.sin(math.pi * s / S_LEN) + nick(s, NICKS_B)
 
 
 # ------------------------------------------------------------------ surface
@@ -139,15 +140,23 @@ def bevel(d, w, h, tilt=0.35, c_out=0.7, c_in=0.45):
 def surf(x, z, s, zb):
     ridge_z = RIDGE_Z0 + (RIDGE_Z1 - RIDGE_Z0) * smooth(s / S_LEN)
     dz = z - ridge_z
-    y = -24.0 + (0.13 if dz > 0 else 0.18) * softabs(dz, 5.0)           # two planes off a soft ridge
-    if dz < -12:
-        y += 0.012 * (dz + 12) ** 2                                      # the lower plane rolls under
+    if RING:                                                             # v4: a nearly flat face. Tilted planes mirrored the sky card
+        y = -25.5 + 0.12 * (Z_TOP - z)                                   # and read as a light of their own above the plate. One plane, leaning
+                                                                         # the way the old lower plane did, so it takes the same even mid tone
+    else:
+        y = -24.0 + (0.13 if dz > 0 else 0.18) * softabs(dz, 5.0)       # two planes off a soft ridge
+        if dz < -12:
+            y += 0.012 * (dz + 12) ** 2                                  # the lower plane rolls under
     dxb = x - X_BREAK
-    y += (0.07 - 0.015 * math.tanh(dz / 5.0)) * softabs(max(0.0, dxb), 4.0)   # rear planes turn away a little
+    if not RING:
+        y += (0.07 - 0.015 * math.tanh(dz / 5.0)) * softabs(max(0.0, dxb), 4.0)   # rear planes turn away a little
     y += 0.0009 * min(0.0, x - 32.0) ** 2                                # the nose dips toward the point
     if RING:                                                             # a flat boss for the setting
-        d = lozd(x, z); w = 1 - smooth((d - 2.5) / 9.0)
-        y = y * (1 - w) - 23.4 * w
+        # No boss and no step: the steel swells gradually up to the crystal's collar, like metal raised from behind.
+        # The rise starts well out on the face (about 30 px from the collar) and is still under way at the rim on the
+        # left, top and bottom, so there it simply meets the rim raised.
+        d = lozd(x, z); w = 1 - smooth((d - 2.6) / 30.0)
+        y -= 1.5 * w * w
     y += hammer(x, z)
     eb, er = z - zb, S_LEN - s
     wv = 1 + 0.22 * mn.noise(Vector((z * 0.10, s * 0.10, 12.0)))          # the bead swells and thins
@@ -157,8 +166,9 @@ def surf(x, z, s, zb):
     wl, wb, wr = 4.6 * wv * pinch, 4.2 * wv, 5.6 * wv
     if not RIM:
         er = 999.0
-    y -= max(bead(s, wl, 1.5 * flat_l), bead(eb, wb, 1.3 * flat_b), bead(er, wr, 1.6))
-    dg = min(abs(s - wl - 0.5), abs(eb - wb - 0.5), abs(er - wr - 0.5))
+    et = (Z_TOP - z) if RING else 999.0                                   # v4: a rim along the top too, so the face is framed evenly
+    y -= max(bead(s, wl, 1.5 * flat_l), bead(eb, wb, 1.3 * flat_b), bead(er, wr, 1.6), bead(et, wb, 1.3))
+    dg = min(abs(s - wl - 0.5), abs(eb - wb - 0.5), abs(er - wr - 0.5), abs(et - wb - 0.5))
     y += 0.55 * math.exp(-(dg / 0.5) ** 2)                                # deep groove where the bead meets the face
     if RING:
         if d < 0:
@@ -171,7 +181,7 @@ def surf(x, z, s, zb):
 
 XOFF = 424.0 if BAR else 0.0
 if RING:
-    XOFF, S_LEN, X_BREAK = 355.0 - GXL, 540.0 - (355.0 - GXL), 62.0 + 424.0 - (355.0 - GXL)
+    XOFF, S_LEN, X_BREAK = 355.0 - GXL, RIGHT_W - (355.0 - GXL), 62.0 + 424.0 - (355.0 - GXL)
 YOFF, RIM = 0.0, True
 GEMS = [34.0, 110.0] if LEFT else [51.0, 127.0, 203.0, 279.0]
 GEM_Z, GEM_R = -26.0, 20.0
@@ -486,7 +496,7 @@ def build(step=0.25):
             z = Z_TOP - t * (Z_TOP - zb)
             x = lead(z) * (1 - smooth(s / S_LEN)) + s
             verts.append(Vector((x + XOFF, surf(x, z, s, zb) + YOFF, z)))
-            edist.append(min(s, z - zb, S_LEN - s))
+            edist.append(min(s, z - zb, S_LEN - s, (Z_TOP - z) if RING else 999.0))
     faces = [(j * ns + i, j * ns + i + 1, (j + 1) * ns + i + 1, (j + 1) * ns + i)
              for j in range(nt - 1) for i in range(ns - 1)]
     me = bpy.data.meshes.new("plate"); me.from_pydata(verts, [], faces); me.update()
@@ -664,7 +674,7 @@ else:
     area("low", (-140, -640, -120), (60, 0, -30), (260, 160), 0.22e6 * E, (0.40, 0.58, 0.75))
     area("fill", (-60, -260, -160), (60, 0, -25), (260, 160), 0.15e5 * E, (0.30, 0.50, 0.62))
 
-X0, X1, ZT, ZB = ((0.0, 236.0, 2.0, -60.0) if LEFT else (0.0, 540.0, 2.0, -60.0)) if BAR else (-14.0, 126.0, 2.0, -60.0)
+X0, X1, ZT, ZB = ((0.0, 236.0, 2.0, -60.0) if LEFT else (0.0, RIGHT_W, 2.0, -60.0)) if BAR else (-14.0, 126.0, 2.0, -60.0)
 cam_d = bpy.data.cameras.new("cam"); cam_d.type = "ORTHO"; cam_d.ortho_scale = X1 - X0; cam_d.clip_end = 3000
 cam = bpy.data.objects.new("cam", cam_d); cam.location = ((X0 + X1) / 2, -900, (ZT + ZB) / 2)
 cam.rotation_euler = (math.radians(90), 0, 0)
