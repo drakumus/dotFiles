@@ -27,6 +27,12 @@ float fbm(vec2 p) {
     return s;
 }
 
+float fbm3(vec2 p) {
+    float a = 0.5, s = 0.0;
+    for (int k = 0; k < 3; k++) { s += a * vnoise(p); p = p * 2.07 + vec2(11.0, 23.0); a *= 0.5; }
+    return s / 0.875;
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * size + origin;
     float time = progress * 1.9;
@@ -61,6 +67,18 @@ void main() {
     float plume = max(30.0 - dist, min(24.0 - abs(away.x), min(away.y, rect.y + 12.0 - p.y)));
     dens *= smoothstep(-(overhang + 24.0), -(overhang + 3.0), max(inside, plume - (overhang + 3.0)) + (wisps - 0.5) * 18.0);     // solid over the slab and its overhanging rim, a ragged billowing edge beyond
     vec3 smoke = mix(vec3(0.003, 0.004, 0.008), vec3(0.085, 0.105, 0.185), smoothstep(0.35, 0.85, wisps) * (0.35 + 1.1 * n));   // black, with indigo in its folds
+    // Pale violet filaments run through it: the thin curling ridges of a noise field dragged along with the smoke.
+    // They are strongest where the smoke is young (its leading edge as it forms), which is what makes the fan-out
+    // readable, and stay as fainter threads in the body.
+    float f1 = fbm3(q / 78.0 + drift * 1.3 + warp * 3.2);
+    float f2 = fbm3(q / 34.0 + drift * 2.4 + n * 2.6 + 7.0);
+    float gather = smoothstep(0.42, 0.70, fbm3(q / 210.0 + drift * 0.5 + 3.0));           // they gather in places, they are not a net over everything
+    float ridge = (pow(1.0 - abs(2.0 * f1 - 1.0), 6.0) * 0.80 + pow(1.0 - abs(2.0 * f2 - 1.0), 10.0) * 0.35) * mix(0.18, 1.0, gather);
+    float puff = smoothstep(0.52, 0.80, wisps) * gather;                                  // and the smoke round them is paler too
+    float young = 1.0 - smoothstep(0.0, 0.9, age);
+    vec3 streak = mix(vec3(0.30, 0.26, 0.52), vec3(0.80, 0.76, 0.97), clamp(ridge, 0.0, 1.0));
+    smoke = mix(smoke, vec3(0.20, 0.18, 0.36), puff * (0.30 + 0.25 * young));
+    smoke = mix(smoke, streak, clamp(ridge, 0.0, 1.0) * (0.34 + 0.50 * young));
     float edge = clear * (1.0 - clear) * 4.0;                            // the retreating edge is lit by the light that drives it
     smoke += vec3(0.16, 0.34, 0.75) * (edge * 0.85 + burn * (1.0 - burn) * 0.25 / (1.0 + d * 6.0));
     vec4 col = vec4(smoke, 1.0) * dens;                                  // smoke only, over whatever is beneath
