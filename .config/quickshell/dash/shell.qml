@@ -64,6 +64,9 @@ ShellRoot {
         function close(): void { root.close() }
         function tabHeights(): string { return root.measure() }
         function testScreen(on: string): void { root.testOnHeadless = on === "true" }
+        // A/B switches for the two optimisations: dash setSmokeScale 1|0.5 ; dash setHaze shader|canvas
+        function setSmokeScale(v: string): void { Theme.smokeScale = parseFloat(v) }
+        function setHaze(mode: string): void { Theme.hazeInShader = mode !== "canvas" }
         function smokeAt(p: string): void { root.smokeDbg = parseFloat(p) }
         function setMetal(m: string): void { Theme.metal = m }
         function setCraftedBar(on: string): void { Theme.craftedBar = on === "true" }
@@ -167,11 +170,9 @@ ShellRoot {
         root.slowIgnite = true; kindleAt.restart()                  // before the tab changes: the crystal reads it as it starts to light
         root.flareHold = true; flareOff.restart()                   // ...and it flares until the smoke has gone
         root.setTab(t); root.pendingTab = t
-        root.smokeT0 = Date.now()                                   // the smoke starts now, in its own window
+        root.smokeT0 = Date.now()                                   // the arrival's clock starts now
         const g = geo?.groups?.[t]
-        const fxw = sideOf(t) === "left" ? smokeLeft : smokeRight
-        fxw.lightX = g ? g.x + g.w / 2 : 0; fxw.play()
-        openSoon.restart()
+        root.open = true; root.pendingTab = ""                      // the panel's window is always up: no stall to hide, so it opens at once
     }
     property real smokeT0: 0
     // The tab's crystal lights only once the smoke has covered the panel: its light then expands and drives the smoke off.
@@ -186,8 +187,6 @@ ShellRoot {
     Timer { id: flareOff; interval: 1.05 * root.smokeDur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
     property bool kindled: true
     Timer { id: kindleAt; interval: (root.catchAt + 0.06) * root.smokeDur; onTriggered: root.slowIgnite = false }
-    SmokeFx { id: smokeLeft; left: true; screenW: root.screenW; barBottom: root.barBottom; panelW: root.panelW; duration: root.smokeDur }
-    SmokeFx { id: smokeRight; left: false; screenW: root.screenW; barBottom: root.barBottom; panelW: root.panelW; duration: root.smokeDur }
     BarStatus { id: barStatus }
     Variants {
         model: Quickshell.screens.filter(s => Theme.craftedBar || s.name.startsWith("HEADLESS"))
@@ -225,22 +224,6 @@ ShellRoot {
         }
     }
 
-    // Click-outside catcher: everything below the bar's reserved zone.
-    PanelWindow {
-        visible: root.open && !root.testOnHeadless
-        color: "transparent"
-        anchors { top: true; bottom: true; left: true; right: true }
-        exclusionMode: ExclusionMode.Normal
-        WlrLayershell.namespace: "quickshell:catcher"
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onPressed: root.close()
-        }
-    }
-
     // Where waybar's groups sit (logical px), measured by calibrate.sh.
     FileView {
         id: geoFile
@@ -263,7 +246,12 @@ ShellRoot {
 
     PanelWindow {
         id: panel
-        visible: root.open
+        // Always on screen. Putting a window on screen stalls the dash (0.3 s on the performance profile, 1.2 s on
+        // power-saver, measured), and that stall used to sit between the click and the panel. So the window stays
+        // up: closed, it shows nothing, takes no clicks (empty mask) and no keys.
+        // ...except while a fullscreen window covers the bar: then nothing of the dash sits over it (it comes back if
+        // a panel is opened by its keybind).
+        visible: !barStatus.barHidden || root.open
         color: "transparent"
 
         // A full-width strip over the bar; the panel (frame) sits flush with
@@ -283,11 +271,13 @@ ShellRoot {
         screen: (root.testOnHeadless ? Quickshell.screens.find(s => s.name.startsWith("HEADLESS")) : null) ?? Quickshell.screens[0]
         implicitHeight: screen?.height ?? 1152
         // explicit geometry: a Region bound to the item did not follow when the frame (its parent) moved to the other side of the screen
-        mask: Region { x: frame.x + bodyFill.x; y: frame.y + bodyFill.y; width: bodyFill.width; height: bodyFill.height }
+        // Open: everything below the bar is this window's, so a click off the slab closes the panel (closer, below)
+        // while clicks on the bar still reach the bar. Closed: nothing.
+        mask: Region { x: 0; y: root.barBottom; width: root.open ? panel.width : 0; height: root.open ? panel.height - root.barBottom : 0 }
 
         WlrLayershell.namespace: "quickshell:dash"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.testOnHeadless ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root.open && !root.testOnHeadless ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         property int lastIndex: 0
         readonly property var group: root.geo?.groups?.[root.tab] ?? null
@@ -304,12 +294,18 @@ ShellRoot {
         Timer { id: settle; interval: 250; onTriggered: panel.settled = true }
         // the crystal's light spreads over the slab as the smoke drains off it, not before
         Timer { id: kindleSoon; interval: 330; onTriggered: tabLight.kindle() }
-        onVisibleChanged: {
+        function arrived() {                               // the panel has just been opened
             settled = false
-            if (!visible) return
             frame.opacity = 1; frame.joinSmoke(); settle.restart()
             if (frame.smoking) tabLight.arrive()          // on the arrival's clock, with the orb and the smoke
             else tabLight.kindle()
+        }
+        MouseArea {                                        // click anywhere off the slab: close
+            id: closer
+            anchors.fill: parent
+            enabled: root.open
+            acceptedButtons: Qt.AllButtons
+            onPressed: root.close()
         }
         // the Keys tab focuses its filter box; other tabs give focus back to
         // the body so Esc / Tab / number keys work
@@ -320,10 +316,11 @@ ShellRoot {
                 // new tab's content slides in from the side we're moving toward
                 const dir = Math.sign(root.tabIndex - panel.lastIndex) || 1
                 panel.lastIndex = root.tabIndex
-                if (panel.visible) { slideX.from = 16 * dir; tabIn.restart() }      // the light cross-fades by itself (tabLight.onLxChanged)
+                if (root.open) { slideX.from = 16 * dir; tabIn.restart() }      // the light cross-fades by itself (tabLight.onLxChanged)
             }
             function onOpenChanged() {
                 panel.lastIndex = root.tabIndex
+                if (root.open) panel.arrived(); else { panel.settled = false; frame.smoking = false; frame.smoke = 1 }
                 if (root.open && root.tab !== "keys") bodyFill.forceActiveFocus()
             }
         }
@@ -340,13 +337,13 @@ ShellRoot {
 
             // Arrival: the panel phases in out of black smoke that billows from the tab's crystal (shaders/smoke.frag).
             // The frame is only rendered through the shader while that plays.
-            // It is one cloud with the smoke already playing in the always-there SmokeFx window: same shader, same
+            // The smoke itself is drawn by smokeOver (below); this is the arrival's clock for everything else here:
             // screen coordinates, and it picks up at whatever progress that one has reached.
             // Its progress is read off the wall clock every frame, never animated: an animation started here stands
             // still while the dash is stalled putting this window on screen, and then runs late.
             property real smoke: 1
             property bool smoking: false
-            visible: !(smoking && smoke < 0.20)       // not before the smoke has covered the whole slab (0.194), however quickly this window arrives
+            visible: root.open && !(smoking && smoke < 0.20)       // only while open, and not before the smoke has covered the whole slab (0.194), however quickly this window arrives
             onVisibleChanged: if (visible && root.open && root.tab !== "keys") bodyFill.forceActiveFocus()      // hidden items lose focus: take Esc / Tab / number keys back
             Timer {
                 interval: 16; repeat: true
@@ -359,7 +356,7 @@ ShellRoot {
             function joinSmoke() {
                 const p0 = (Date.now() - root.smokeT0) / root.smokeDur
                 if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return 0 }          // opened some other way: no smoke
-                smoke = p0; smoking = true
+                smoke = p0; smoking = true; smokeOver.play(p0)
                 return Math.max(0, (root.catchAt - p0) * root.smokeDur)       // ms until it starts to give way
             }
 
@@ -367,6 +364,7 @@ ShellRoot {
             Item {
                 id: bodyFill
                 x: frame.pad
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: {} }      // the slab itself: clicks stop here, they do not close
                 y: root.barBottom + panel.gap
                 width: root.panelW
                 height: Theme.panelH
@@ -382,13 +380,15 @@ ShellRoot {
                     property real gainB: tabLight.prevGain
                     property real gainA: tabLight.share
                     property real front: tabLight.front
-                    fragmentShader: "shaders/slab-v5.frag.qsb"
+                    property real hazeK: Theme.hazeInShader ? 1 : 0
+                    fragmentShader: "shaders/slab-v6.frag.qsb"
                 }
                 MetalRim { anchors.fill: parent; anchors.margins: -12; metal: Theme.metal; broken: true; inset: 16; evenLight: true }
                 // The open tab's crystal on the bar is a light source: its soft light falls on the slab below it.
                 Canvas {
                     id: tabLight
                     anchors.fill: parent
+                    visible: !Theme.hazeInShader       // the haze is normally part of the stone's shader now; this canvas is the old way (dash setHaze canvas)
                     property real lx: panel.group ? panel.group.x + panel.group.w / 2 - panel.panelX : width / 2
                     // Switching tabs: a level cross-fade between two lights. The new crystal's light comes up at full reach
                     // as the old one (prevLx) goes down, their shares always adding to one, so the stone keeps an even
@@ -568,18 +568,25 @@ ShellRoot {
             }
         }
 
-        // The arrival smoke, laid over the finished panel as plain transparent smoke (the same shader, clock and
-        // screen coordinates as the SmokeFx window's, so the two are one cloud). The panel itself is drawn
-        // straight to the screen underneath: nothing is rendered through a layer, so it is never soft.
+        // The arrival smoke: plain transparent smoke laid over the finished panel, which is drawn straight to the
+        // screen underneath. Its progress runs on the render thread from the click. It is drawn into a layer at
+        // Theme.smokeScale of the screen's pixels (0.5 = a quarter of the work; smoke is soft, so it should not show).
         ShaderEffect {
+            id: smokeOver
             x: frame.x - 24; y: 0; width: frame.width + 48; height: frame.height + 30
             visible: frame.smoking || root.smokeDbg >= 0
-            property real progress: root.smokeDbg >= 0 ? root.smokeDbg : frame.smoke
+            property real progress: 0
             property point origin: Qt.point(frame.x - 24, 0)
             property point lightPos: Qt.point(Theme.lightX, 26)
             property size size: Qt.size(width, height)
             property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Theme.panelH)
             fragmentShader: "shaders/smokefx-v10.frag.qsb"
+            layer.enabled: Theme.smokeScale < 0.99
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.ceil(width * (panel.screen?.devicePixelRatio ?? 1.25) * Theme.smokeScale), Math.ceil(height * (panel.screen?.devicePixelRatio ?? 1.25) * Theme.smokeScale))
+            UniformAnimator { id: smokeRun; target: smokeOver; uniform: "progress"; to: 1 }
+            function play(p0) { smokeRun.stop(); progress = p0; smokeRun.from = p0; smokeRun.duration = (1 - p0) * root.smokeDur; smokeRun.start() }
+            Connections { target: root; function onSmokeDbgChanged() { if (root.smokeDbg >= 0) { smokeRun.stop(); smokeOver.progress = root.smokeDbg } } }
         }
     }
 }

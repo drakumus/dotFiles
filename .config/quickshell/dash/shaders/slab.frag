@@ -12,6 +12,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 lightPosB;      // px: the previous tab's crystal, fading out while the new one spreads
     float gainB;         // 0..1
     float front;         // px: how far the light has got on arrival (it follows the retreating smoke at a distance); huge otherwise
+    float hazeK;         // 1 = add the soft haze round each light here (it used to be a canvas over the slab)
     float gainA;         // 0..1: the current light; gainA + gainB stays 1 through a tab switch, so the stone keeps an even level
 };
 layout(binding = 1) uniform sampler2D source;
@@ -33,5 +34,10 @@ void main() {
     float lamB = max(0.0, dot(n, normalize(toB)));
     float fallB = 1.0 / (1.0 + (dB / 630.0) * (dB / 630.0));
     vec3 lit = base * (amb + 2.1 * (lam * fall * (1.25 - 0.25 * spread) * gainA * smoothstep(front, front - 150.0, d) + lamB * fallB * gainB) * vec3(0.70, 0.84, 1.0));
+    // the haze: a soft bluish veil that is strongest at the crystal, independent of the relief
+    float tA = d / 1100.0, tB = dB / 1100.0;
+    float hA = (0.16 * exp(-9.0 * tA) + 0.18 * exp(-1.9 * tA) * sqrt(max(0.0, 1.0 - tA))) * 0.5 * gainA * smoothstep(front, front - 150.0, d);
+    float hB = (0.16 * exp(-9.0 * tB) + 0.18 * exp(-1.9 * tB) * sqrt(max(0.0, 1.0 - tB))) * 0.5 * gainB;
+    lit = mix(lit, vec3(0.39, 0.65, 0.98), clamp((hA + hB) * hazeK, 0.0, 1.0));
     fragColor = vec4(lit, 1.0) * t.a * qt_Opacity;
 }

@@ -42,6 +42,9 @@ Singleton {
     // Written by the panel; metal on the panel (the timepiece) reads it to catch that light.
     property real lightX: 0
     property real lightY: 26
+    // Optimisations under test (switchable live: dash setSmokeScale / setHaze)
+    property real smokeScale: 0.5       // the arrival smoke is drawn at this fraction of the screen's pixels
+    property bool hazeInShader: true    // the soft haze round the crystal's light is part of the stone's shader, not a canvas redrawn in script
     property real lightSpread: 1
     property real lightFront: 1e6       // px from the crystal: on arrival the light advances as a front behind the smoke
     // Switching tabs: the previous crystal's light, fading out (0..1) while the new one spreads, so nothing blinks.

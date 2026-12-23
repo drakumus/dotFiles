@@ -65,7 +65,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd(rog)
     -- was: exec-once = [workspace special:discord silent] discord
-    hl.exec_cmd("discord", { workspace = "special:discord", silent = true })
+    hl.exec_cmd("discord", { workspace = "special:discord silent" })
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
 end)
 
@@ -506,14 +506,14 @@ hl.window_rule({
 ---- LAYER RULES ----
 ---------------------
 
--- Quickshell dash: blur behind the translucent body, but not the transparent
--- corners around the rounded frame.
-hl.layer_rule({
-    name         = "dash-blur",
-    match        = { namespace = "quickshell:dash" },
-    blur         = true,
-    ignore_alpha = 0.3,
-})
+-- Quickshell dash: no blur any more (2026-12-22). The panel used to be translucent; it is an opaque stone slab now,
+-- so blurring what is behind it showed nothing and cost GPU time on every frame the panel or its smoke changed.
+-- hl.layer_rule({
+--     name         = "dash-blur",
+--     match        = { namespace = "quickshell:dash" },
+--     blur         = true,
+--     ignore_alpha = 0.3,
+-- })
 
 -- Dash OSD (centred volume/brightness/caps card): frosted, not see-through.
 hl.layer_rule({

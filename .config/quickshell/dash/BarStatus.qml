@@ -54,7 +54,17 @@ Item {
         function onRawEvent(ev) {
             if (ev.name === "submap") st.submap = ev.data
             else if (ev.name === "activespecialv2") st.special = (ev.data.split(",")[1] ?? "") !== ""
+            if (["fullscreen", "workspace", "workspacev2", "focusedmon", "closewindow", "movewindow", "movewindowv2", "activespecialv2"].includes(ev.name)) fsq.running = true
         } }
+    // The bar is covered when the workspace on show has a true fullscreen window (2; a maximised one, 1, leaves the
+    // bar up). The dash's always-present overlay windows are taken off screen while that is so.
+    property bool barHidden: false
+    Process { id: fsq; running: true; command: ["sh", "-c", "hyprctl monitors -j; echo '<<>>'; hyprctl clients -j"]
+        stdout: StdioCollector { onStreamFinished: { try {
+            const [m, c] = text.split("<<>>"); const mon = JSON.parse(m).find(x => x.focused) ?? {}
+            const ws = (mon.specialWorkspace?.name ?? "") !== "" ? mon.specialWorkspace.id : mon.activeWorkspace?.id
+            st.barHidden = JSON.parse(c).some(w => w.workspace?.id === ws && w.fullscreen === 2)
+        } catch (e) {} } } }
     Process { running: true; command: ["hyprctl", "monitors", "-j"]      // initial state
         stdout: StdioCollector { onStreamFinished: { try { st.special = JSON.parse(text).some(m => m.focused && (m.specialWorkspace?.name ?? "") !== "") } catch (e) {} } } }
 }
