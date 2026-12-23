@@ -19,7 +19,9 @@ Item {
     property string workspaceName: ""
     property string submap: ""
     property int igniteMs: 130             // passed to the tab crystals and their light on the slate
+    property int arrivalMs: 1550
     property bool flareHold: false         // arrival: the lit crystal flares until the smoke is gone
+    property bool jump: false              // the tab is changing to the other side of the bar (a different panel): no cross-fade
     property bool special: false           // show the phi rune instead of the workspace number
     signal tabClicked(string tab)
     signal workspaceClicked(int id)
@@ -43,7 +45,8 @@ Item {
         Repeater { model: ["tray", "keys", "capture", "audio", "network", "system", "time"]
             Canvas {
                 x: bar.tabX[modelData] - 170; y: 26 - 170; width: 340; height: 340
-                opacity: bar.activeTab === modelData ? 1 : 0      // which crystal (not `visible`: a canvas that starts hidden in this hidden layer never paints); the fade is on the composed light below
+                opacity: bar.activeTab === modelData ? 1 : 0      // which crystal (not `visible`: a canvas that starts hidden in this hidden layer never paints); the arrival's fade is on the composed light below
+                Behavior on opacity { enabled: !bar.jump; NumberAnimation { duration: 750; easing.type: Easing.InOutSine } }     // switching tabs on one side: a level cross-fade, like the light on the panel
                 onPaint: { const c = getContext("2d"); c.reset()
                     const w = c.createRadialGradient(170, 170, 16, 170, 170, 170)          // the wide soft source behind
                     w.addColorStop(0, "rgba(105,170,255,0.22)"); w.addColorStop(0.35, "rgba(90,150,245,0.12)"); w.addColorStop(0.7, "rgba(75,135,235,0.045)"); w.addColorStop(1, "rgba(60,120,230,0)")
@@ -63,16 +66,16 @@ Item {
     }
     Component.onCompleted: { pool.opacity = anyLit ? 1 : 0; clock.opacity = timeLit ? 0 : 1; clockLit.opacity = timeLit ? 1 : 0 }
     Repeater { model: bar.leftTabs
-        BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; flareHold: bar.flareHold; glyph: modelData[1]; seed: 3 + index
+        BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; arrivalMs: bar.arrivalMs; flareHold: bar.flareHold; quick: bar.jump; glyph: modelData[1]; seed: 3 + index
             badge: modelData[0] === "tray" && bar.notifCount > 0 ? String(Math.min(bar.notifCount, 99)) : ""
             onPicked: t => bar.tabClicked(t) } }
     Repeater { model: bar.rightTabs
-        BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; flareHold: bar.flareHold; seed: 7 + index
+        BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; arrivalMs: bar.arrivalMs; flareHold: bar.flareHold; quick: bar.jump; seed: 7 + index
             iconSource: modelData[0] === "audio" ? bar.volumeIcon : (modelData[0] === "system" ? bar.batteryIcon : "")
             glyph: iconSource !== "" ? "" : (modelData[0] === "network" ? bar.networkGlyph : modelData[1])
             onPicked: t => bar.tabClicked(t) } }
     // the time crystal: round and symbol-less, claw-set in the steel; the claws are drawn over it
-    BarTab { tab: "time"; cx: bar.tabX.time; seed: 12; igniteMs: bar.igniteMs; flareHold: bar.flareHold; on: bar.activeTab === "time"; onPicked: t => bar.tabClicked(t) }
+    BarTab { tab: "time"; cx: bar.tabX.time; seed: 12; igniteMs: bar.igniteMs; arrivalMs: bar.arrivalMs; flareHold: bar.flareHold; quick: bar.jump; on: bar.activeTab === "time"; onPicked: t => bar.tabClicked(t) }
     Image { x: bar.rx + 310; y: -2; width: 90; height: 62; source: "bar/right-claws-v7.png"; smooth: true; mipmap: true }
     Rectangle {                              // recording: a garnet dot on the capture crystal
         visible: bar.recording
@@ -114,9 +117,9 @@ Item {
     OpacityAnimator { id: aClockLit; target: clockLit }
     readonly property bool timeLit: activeTab === "time"
     onTimeLitChanged: {
-        // on arrival they turn a little after the crystal catches (0.42 of the arrival): at about 0.56, when the
+        // on arrival they turn a little after the crystal catches (0.29 of the arrival): at about 0.40, when the
         // retreating smoke has uncovered them
-        const ms = timeLit ? (igniteMs > 200 ? igniteMs / 0.42 * 0.56 : 180) : 260, ease = timeLit && igniteMs > 200 ? Easing.InExpo : Easing.OutCubic
+        const ms = timeLit ? (igniteMs > 200 ? arrivalMs * 0.455 : 180) : 260, ease = timeLit && igniteMs > 200 ? Easing.InExpo : Easing.OutCubic
         aClock.stop(); aClock.from = clock.opacity; aClock.to = timeLit ? 0 : 1; aClock.duration = ms; aClock.easing.type = ease; aClock.start()
         aClockLit.stop(); aClockLit.from = clockLit.opacity; aClockLit.to = timeLit ? 1 : 0; aClockLit.duration = ms; aClockLit.easing.type = ease; aClockLit.start()
     }

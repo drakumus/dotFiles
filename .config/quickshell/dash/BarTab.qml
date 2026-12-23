@@ -10,8 +10,10 @@ Crystal {
     property string tab: ""
     property real cx: 0
     property bool on: false
+    property int arrivalMs: 1550       // the whole arrival; the flare's scheduled fade is laid out over it
     property int igniteMs: 130         // how long lighting takes; long = stays dark, then catches at the end (arrival from closed)
     property bool flareHold: false     // arrival: keep flaring until the smoke is gone
+    property bool quick: false         // the tab is moving to the other side: go out promptly, no lingering cross-fade
     readonly property bool hovered: ma.containsMouse
     // The pointer is usually still on the crystal after the click that opened it. That must not hold the arrival's
     // flare on (it looked like a fade that never finished): hover only flares a lit crystal once the pointer has
@@ -33,7 +35,7 @@ Crystal {
     // arrival that stays at full until 0.86 of it (the smoke reaching the far corner) and is gone by the end. A timer
     // could not do it: while the panel arrives this thread is too busy, and the fade began late and stuttered.
     OpacityAnimator { id: aWrap; target: flareWrap; from: 1; to: 0
-        easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.6, 0, 0.76, 0,  0.80, 0, 0.86, 1, 0.90, 1,  0.93, 1, 0.97, 1, 1, 1] }
+        easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.6, 0, 0.80, 0,  0.83, 0, 0.87, 1, 0.90, 1,  0.93, 1, 0.97, 1, 1, 1] }      // full until ~0.80 (smoke nearing the far corner), gone by ~0.90
 
     // Every fade is started by hand, with its duration read at that moment (a Behavior whose duration depended on
     // the state fired before the duration had updated).
@@ -54,10 +56,10 @@ Crystal {
             if (igniteMs > 200) {                                   // arrival: it catches already flaring
                 go(aHov, hov, 0, 60, Easing.OutCubic); go(aFlare, flare, 1, igniteMs, Easing.InExpo)
                 aWrap.stop(); flareWrap.opacity = 1
-                aWrap.duration = igniteMs / 0.42; aWrap.start()      // even with the pointer resting on it from the click (see stale)
+                aWrap.duration = arrivalMs; aWrap.start()      // even with the pointer resting on it from the click (see stale)
             }
             else settle()
-        } else { go(aLit, lit, 0, 260, Easing.OutCubic); go(aFlare, flare, 0, 200, Easing.OutCubic); settle() }
+        } else { go(aLit, lit, 0, quick ? 140 : 520, quick ? Easing.OutCubic : Easing.InOutQuad); go(aFlare, flare, 0, 200, Easing.OutCubic); settle() }     // it dies down slowly: no blink between tabs
     }
     onHoveredChanged: { if (!hovered) stale = false; settle() }
     // after the arrival: hand the flare back to plain hover (by then the scheduled fade above has done its work)

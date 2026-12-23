@@ -60,13 +60,17 @@ Item {
         readonly property real spread: Theme.lightSpread
         readonly property real srcX: Theme.lightX
         onSpreadChanged: requestPaint(); onSrcXChanged: requestPaint(); onWidthChanged: requestPaint()
+        readonly property real prevGain: Theme.prevGain
+        onPrevGainChanged: requestPaint()
+        readonly property real lfront: Theme.lightFront
+        onLfrontChanged: requestPaint()
         onVisibleChanged: requestPaint()
         onPaint: {
             const c = getContext("2d"); c.reset()
             const p = tp.mapFromItem(null, Theme.lightX, Theme.lightY), cx = width / 2, cy = height / 2
             const dx = p.x - cx, dy = p.y - cy, dist = Math.hypot(dx, dy); if (dist < 1) return
-            const front = 110 + 990 * spread                                   // how far the light has reached (as on the slab)
-            const k = Math.max(0, Math.min(1, (front - dist + width / 2) / 220)); if (k <= 0) return
+            const front = Math.min(Theme.lightFront, 110 + 990 * spread)        // how far the light has reached (as on the slab)
+            const k = Math.max(Theme.prevGain, Math.max(0, Math.min(1, (front - dist + width / 2) / 220))); if (k <= 0) return     // prevGain: stays lit while tabs change
             const ux = dx / dist, uy = dy / dist, R = 107 * tp.u
             c.beginPath(); c.arc(cx, cy, R, 0, 2 * Math.PI); c.clip()             // the metal only: not the soft shadow round the bezel
             const g = c.createLinearGradient(cx + ux * R, cy + uy * R, cx - ux * R, cy - uy * R)       // lit side -> far side

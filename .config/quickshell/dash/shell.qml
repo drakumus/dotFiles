@@ -178,12 +178,14 @@ ShellRoot {
     // That delay cannot be a timer: putting the panel on screen stalls this thread for an unknown time, and the orb lit
     // late. Instead the crystal starts lighting at the click, on the render thread, over exactly the time the smoke takes
     // to give way, on a curve that stays dark almost to the end and then catches (BarTab.igniteMs).
-    readonly property int smokeDur: 1300      // ms: the whole arrival (cover by 0.23, gives way from 0.42)
+    readonly property int smokeDur: 1550      // ms: the whole arrival: smoke covers by 0.194 (300 ms), the crystal catches at catchAt (550 ms),
+                                              // then the smoke retreats over 1000 ms with the light following it
+    readonly property real catchAt: 0.355
     property bool slowIgnite: false
     property bool flareHold: false
     Timer { id: flareOff; interval: 1.05 * root.smokeDur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
     property bool kindled: true
-    Timer { id: kindleAt; interval: 0.5 * root.smokeDur; onTriggered: root.slowIgnite = false }
+    Timer { id: kindleAt; interval: (root.catchAt + 0.06) * root.smokeDur; onTriggered: root.slowIgnite = false }
     SmokeFx { id: smokeLeft; left: true; screenW: root.screenW; barBottom: root.barBottom; panelW: root.panelW; duration: root.smokeDur }
     SmokeFx { id: smokeRight; left: false; screenW: root.screenW; barBottom: root.barBottom; panelW: root.panelW; duration: root.smokeDur }
     BarStatus { id: barStatus }
@@ -202,8 +204,10 @@ ShellRoot {
             CraftedBar {
                 anchors.left: parent.left; anchors.right: parent.right
                 activeTab: root.open ? root.tab : root.pendingTab
-                igniteMs: root.slowIgnite ? 0.42 * root.smokeDur : 130
+                igniteMs: root.slowIgnite ? root.catchAt * root.smokeDur : 130
+                arrivalMs: root.smokeDur
                 flareHold: root.flareHold
+                jump: root.jump
                 timeText: barStatus.timeText
                 volumeIcon: barStatus.volumeIcon
                 batteryIcon: barStatus.batteryIcon
@@ -316,7 +320,7 @@ ShellRoot {
                 // new tab's content slides in from the side we're moving toward
                 const dir = Math.sign(root.tabIndex - panel.lastIndex) || 1
                 panel.lastIndex = root.tabIndex
-                if (panel.visible) { slideX.from = 16 * dir; tabIn.restart(); tabLight.kindle() }
+                if (panel.visible) { slideX.from = 16 * dir; tabIn.restart() }      // the light cross-fades by itself (tabLight.onLxChanged)
             }
             function onOpenChanged() {
                 panel.lastIndex = root.tabIndex
@@ -342,6 +346,8 @@ ShellRoot {
             // still while the dash is stalled putting this window on screen, and then runs late.
             property real smoke: 1
             property bool smoking: false
+            visible: !(smoking && smoke < 0.20)       // not before the smoke has covered the whole slab (0.194), however quickly this window arrives
+            onVisibleChanged: if (visible && root.open && root.tab !== "keys") bodyFill.forceActiveFocus()      // hidden items lose focus: take Esc / Tab / number keys back
             Timer {
                 interval: 16; repeat: true
                 running: frame.smoking
@@ -354,16 +360,7 @@ ShellRoot {
                 const p0 = (Date.now() - root.smokeT0) / root.smokeDur
                 if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return 0 }          // opened some other way: no smoke
                 smoke = p0; smoking = true
-                return Math.max(0, (0.42 - p0) * root.smokeDur)       // ms until it starts to give way
-            }
-            layer.enabled: smoking || root.smokeDbg >= 0
-            layer.effect: ShaderEffect {
-                property real progress: root.smokeDbg >= 0 ? root.smokeDbg : frame.smoke
-                property point origin: Qt.point(frame.x, 0)
-                property point lightPos: Qt.point(Theme.lightX, 26)
-                property size size: Qt.size(frame.width, frame.height)
-                property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Theme.panelH)
-                fragmentShader: "shaders/smoke-v7.frag.qsb"
+                return Math.max(0, (root.catchAt - p0) * root.smokeDur)       // ms until it starts to give way
             }
 
             // Body: the stone slab in its forged rim, hanging under the bar.
@@ -381,7 +378,11 @@ ShellRoot {
                     property real spread: tabLight.spread
                     property point lightPos: Qt.point(tabLight.lx, -(panel.gap + 26))
                     property size size: Qt.size(width, height)
-                    fragmentShader: "shaders/slab-v2.frag.qsb"
+                    property point lightPosB: Qt.point(tabLight.prevLx, -(panel.gap + 26))
+                    property real gainB: tabLight.prevGain
+                    property real gainA: tabLight.share
+                    property real front: tabLight.front
+                    fragmentShader: "shaders/slab-v5.frag.qsb"
                 }
                 MetalRim { anchors.fill: parent; anchors.margins: -12; metal: Theme.metal; broken: true; inset: 16; evenLight: true }
                 // The open tab's crystal on the bar is a light source: its soft light falls on the slab below it.
@@ -389,8 +390,19 @@ ShellRoot {
                     id: tabLight
                     anchors.fill: parent
                     property real lx: panel.group ? panel.group.x + panel.group.w / 2 - panel.panelX : width / 2
-                    Behavior on lx { enabled: panel.settled && !root.jump; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                    onLxChanged: requestPaint()
+                    // Switching tabs: a level cross-fade between two lights. The new crystal's light comes up at full reach
+                    // as the old one (prevLx) goes down, their shares always adding to one, so the stone keeps an even
+                    // brightness while the light visibly moves from one crystal to the other.
+                    property real lastLx: NaN
+                    property real prevLx: 0
+                    property real share: 1                 // the current light's share
+                    readonly property real prevGain: 1 - share
+                    onShareChanged: { Theme.lightGain = share; Theme.prevGain = 1 - share; requestPaint() }
+                    NumberAnimation { id: prevFade; target: tabLight; property: "share"; from: 0; to: 1; duration: 750; easing.type: Easing.InOutSine }
+                    onLxChanged: {
+                        if (panel.settled && !root.jump && !isNaN(lastLx) && lastLx !== lx) { prevLx = lastLx; Theme.prevLightX = panel.panelX + lastLx; prevFade.restart() }
+                        lastLx = lx; requestPaint()
+                    }
                     // When the panel opens (or the tab changes) the light spreads out from the crystal across the slab.
                     property real spread: 1
                     onSpreadChanged: { requestPaint(); Theme.lightSpread = spread }
@@ -401,22 +413,34 @@ ShellRoot {
                     function kindle() { spreadIn.restart() }
                     // Arriving from closed: the spread is read off the same clock as the orb and the smoke (it starts when
                     // the orb catches, at 0.42 of the arrival), not started by a timer that the mapping stall can delay.
-                    function arrive() { spreadIn.stop(); spread = 0; byClock.start() }
+                    // `front` (px from the crystal): the light is at full reach, but only as far out as this front, which
+                    // trails the smoke's retreating edge by a fixed distance at the same speed. Between the two there is a
+                    // band of stone that the smoke has left and the light has not yet reached.
+                    property real front: 1e6
+                    onFrontChanged: { Theme.lightFront = front; requestPaint() }
+                    function arrive() { spreadIn.stop(); spread = 1; front = 0; byClock.start() }
                     Timer {
                         id: byClock
                         interval: 16; repeat: true
                         onTriggered: {
-                            const t = (Date.now() - root.smokeT0 - 0.42 * root.smokeDur) / 900
-                            if (t >= 1) { tabLight.spread = 1; stop() } else tabLight.spread = t <= 0 ? 0 : 1 - Math.pow(1 - t, 3)
+                            const p = (Date.now() - root.smokeT0) / root.smokeDur, burn = (p - root.catchAt) / (1 - root.catchAt)
+                            // the smoke's edge is at about burn * 1610 - 120 px (smoke.frag); the light follows 230 px behind
+                            if (burn >= 1.25) { tabLight.front = 1e6; stop() } else tabLight.front = Math.max(0, burn * 1610 - 350)
                         }
                     }
                     onPaint: {
                         const c = getContext("2d"); c.reset()
-                        const sy = -(panel.gap + 26), R = 110 + 990 * spread, k = 0.5 * (1.35 - 0.35 * spread)      // a haze over stone and rim; the stone itself is lit by its shader
+                        const sy = -(panel.gap + 26), R = 110 + 990 * spread, k = 0.5 * (1.35 - 0.35 * spread) * share      // a haze over stone and rim; the stone itself is lit by its shader
                         const g = c.createRadialGradient(lx, sy, 0, lx, sy, R)
-                        g.addColorStop(0, "rgba(120,185,255," + (0.34 * k) + ")"); g.addColorStop(0.12, "rgba(105,170,250," + (0.19 * k) + ")")
-                        g.addColorStop(0.4, "rgba(85,145,240," + (0.085 * k) + ")"); g.addColorStop(0.75, "rgba(70,130,235," + (0.03 * k) + ")"); g.addColorStop(1, "rgba(60,120,230,0)")
+                        for (const [pos, a] of [[0, 0.34], [0.12, 0.19], [0.25, 0.13], [0.4, 0.085], [0.55, 0.055], [0.75, 0.03], [1, 0]])
+                            g.addColorStop(pos, "rgba(100,165,250," + (a * k * Math.max(0, Math.min(1, (front - pos * R) / 150))).toFixed(3) + ")")     // only as far as the front
                         c.fillStyle = g; c.fillRect(0, 0, width, height)
+                        if (prevGain > 0.01) {          // the previous crystal's haze, fading
+                            const kb = 0.5 * prevGain, gb = c.createRadialGradient(prevLx, sy, 0, prevLx, sy, 1100)
+                            gb.addColorStop(0, "rgba(120,185,255," + (0.34 * kb) + ")"); gb.addColorStop(0.12, "rgba(105,170,250," + (0.19 * kb) + ")")
+                            gb.addColorStop(0.4, "rgba(85,145,240," + (0.085 * kb) + ")"); gb.addColorStop(0.75, "rgba(70,130,235," + (0.03 * kb) + ")"); gb.addColorStop(1, "rgba(60,120,230,0)")
+                            c.fillStyle = gb; c.fillRect(0, 0, width, height)
+                        }
                     }
                 }
 
@@ -542,6 +566,20 @@ ShellRoot {
                     }
                 }
             }
+        }
+
+        // The arrival smoke, laid over the finished panel as plain transparent smoke (the same shader, clock and
+        // screen coordinates as the SmokeFx window's, so the two are one cloud). The panel itself is drawn
+        // straight to the screen underneath: nothing is rendered through a layer, so it is never soft.
+        ShaderEffect {
+            x: frame.x - 24; y: 0; width: frame.width + 48; height: frame.height + 30
+            visible: frame.smoking || root.smokeDbg >= 0
+            property real progress: root.smokeDbg >= 0 ? root.smokeDbg : frame.smoke
+            property point origin: Qt.point(frame.x - 24, 0)
+            property point lightPos: Qt.point(Theme.lightX, 26)
+            property size size: Qt.size(width, height)
+            property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Theme.panelH)
+            fragmentShader: "shaders/smokefx-v10.frag.qsb"
         }
     }
 }

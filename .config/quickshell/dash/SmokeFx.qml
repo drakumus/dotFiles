@@ -16,7 +16,7 @@ PanelWindow {
     property real edge: 14
     property real panelW: 640
     property real lightX: 0            // screen px: the tab's crystal
-    property int duration: 1300
+    property int duration: 1550
     function play() { anim.restart() }
 
     anchors { top: true; left: win.left; right: !win.left }
@@ -38,7 +38,7 @@ PanelWindow {
         property point lightPos: Qt.point(win.lightX, 26)
         property size size: Qt.size(width, height)
         property vector4d rect: Qt.vector4d(win.left ? win.edge : win.screenW - win.panelW - win.edge, win.barBottom + win.gap, win.panelW, Theme.panelH)
-        fragmentShader: "shaders/smokefx-v7.frag.qsb"
+        fragmentShader: "shaders/smokefx-v10.frag.qsb"
         UniformAnimator { id: anim; target: fx; uniform: "progress"; from: 0; to: 1; duration: win.duration }
     }
 }

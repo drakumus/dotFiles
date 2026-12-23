@@ -43,6 +43,11 @@ Singleton {
     property real lightX: 0
     property real lightY: 26
     property real lightSpread: 1
+    property real lightFront: 1e6       // px from the crystal: on arrival the light advances as a front behind the smoke
+    // Switching tabs: the previous crystal's light, fading out (0..1) while the new one spreads, so nothing blinks.
+    property real prevLightX: 0
+    property real prevGain: 0
+    property real lightGain: 1          // the current light's share; lightGain + prevGain = 1 through a switch
     readonly property real panelH: 970          // the panel is one fixed slab
     // light level at a point of the panel (same model as the slab: one light, upper left)
     function lightAt(x, y) { const d = Math.hypot(x - 640 * 0.18, y + panelH * 0.15); return 1 / (1 + (d / (panelH * 0.9)) ** 2) }

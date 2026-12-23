@@ -9,6 +9,10 @@ layout(std140, binding = 0) uniform buf {
     float spread;        // 0..1: how far the light has spread since the panel opened
     vec2 lightPos;       // px, in the slab's own coordinates
     vec2 size;           // px
+    vec2 lightPosB;      // px: the previous tab's crystal, fading out while the new one spreads
+    float gainB;         // 0..1
+    float front;         // px: how far the light has got on arrival (it follows the retreating smoke at a distance); huge otherwise
+    float gainA;         // 0..1: the current light; gainA + gainB stays 1 through a tab switch, so the stone keeps an even level
 };
 layout(binding = 1) uniform sampler2D source;
 
@@ -24,6 +28,10 @@ void main() {
     float fall = 1.0 / (1.0 + (d / reach) * (d / reach));
     float amb = 0.30 + 0.20 * n.z;                                     // no direction: only how much the surface faces out
     vec3 base = vec3(46.0, 48.0, 66.0) / 255.0 * (t.b * 1.2);
-    vec3 lit = base * (amb + 2.1 * lam * fall * (1.25 - 0.25 * spread) * vec3(0.70, 0.84, 1.0));
+    vec3 toB = vec3(lightPosB - p, 150.0);
+    float dB = length(toB.xy);
+    float lamB = max(0.0, dot(n, normalize(toB)));
+    float fallB = 1.0 / (1.0 + (dB / 630.0) * (dB / 630.0));
+    vec3 lit = base * (amb + 2.1 * (lam * fall * (1.25 - 0.25 * spread) * gainA * smoothstep(front, front - 150.0, d) + lamB * fallB * gainB) * vec3(0.70, 0.84, 1.0));
     fragColor = vec4(lit, 1.0) * t.a * qt_Opacity;
 }

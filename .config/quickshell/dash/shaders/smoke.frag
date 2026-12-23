@@ -13,9 +13,6 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;           // px
     vec4 rect;           // screen px: the slab itself (x, y, w, h); the smoke keeps to it
 };
-#ifndef SOLO
-layout(binding = 1) uniform sampler2D source;
-#endif
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -34,7 +31,7 @@ void main() {
     vec2 away = p - lightPos;
     float dist = length(away);
     float d = dist / 1150.0;
-    float burn = clamp((progress - 0.42) / 0.58, 0.0, 1.0);              // 0 until the crystal kindles, then 0..1 as its light expands
+    float burn = clamp((progress - 0.355) / 0.645, 0.0, 1.0);              // 0 until the crystal kindles, then 0..1 as its light expands
     // before the light: the smoke rolls and sinks. Once the crystal kindles, its light shoves the smoke outward.
     vec2 drift = vec2(time * 0.45, time * 1.25);
     vec2 q = p - normalize(away + vec2(0.001)) * burn * 230.0;
@@ -42,24 +39,22 @@ void main() {
     float n = fbm(q / 105.0 + drift + warp * 2.2);                       // churning: the noise is dragged through itself
     float wisps = fbm(q / 44.0 + drift * 2.1 + n * 2.0);
 
-    // 1. the smoke pours out of the dark crystal until it covers the whole panel (done by progress 0.23), and holds
-    float cover = smoothstep(0.0, 0.22, (progress / 0.23) * 1.55 - d - (n - 0.5) * 0.45);
-    // 2. from 0.42 the crystal lights and its light expands from it, pushing the smoke away ahead of it
+    // 1. the smoke pours out of the dark crystal until it covers the whole panel (done by progress 0.194), and holds
+    float cover = smoothstep(0.0, 0.22, (progress / 0.194) * 1.55 - d - (n - 0.5) * 0.45);
+    // 2. from 0.355 the crystal lights and its light expands from it, pushing the smoke away ahead of it
     float clear = smoothstep(0.0, 0.26, burn * 1.75 - d * 1.25 - (n - 0.5) * 0.34);
 
-    float dens = cover * (1.0 - clear) * clamp(0.82 + 0.45 * (wisps - 0.4), 0.0, 1.0);
+    // Solid while it holds (it hides the panel arriving underneath); it only breaks up into wisps where the light is
+    // already pushing through it.
+    float thin = clamp(0.55 + 0.9 * (wisps - 0.4), 0.0, 1.0);
+    float dens = cover * (1.0 - clear) * mix(1.0, thin, smoothstep(0.0, 0.35, clear));
     // where it may be: the slab, plus the crystal it pours from and the neck between them
     float inside = min(min(p.x - rect.x, rect.x + rect.z - p.x), min(p.y - rect.y, rect.y + rect.w - p.y));
     float plume = max(30.0 - dist, min(24.0 - abs(away.x), min(away.y, rect.y + 12.0 - p.y)));
-    dens *= smoothstep(-16.0, 8.0, max(inside, plume) + (wisps - 0.5) * 26.0);     // a ragged billowing edge
+    dens *= smoothstep(-36.0, -15.0, max(inside, plume - 15.0) + (wisps - 0.5) * 18.0);     // solid over the slab and its rim (which overhangs it by 12 px), a ragged billowing edge beyond
     vec3 smoke = mix(vec3(0.003, 0.004, 0.008), vec3(0.085, 0.105, 0.185), smoothstep(0.35, 0.85, wisps) * (0.35 + 1.1 * n));   // black, with indigo in its folds
     float edge = clear * (1.0 - clear) * 4.0;                            // the retreating edge is lit by the light that drives it
     smoke += vec3(0.16, 0.34, 0.75) * (edge * 0.85 + burn * (1.0 - burn) * 0.25 / (1.0 + d * 6.0));
-#ifdef SOLO
-    vec4 src = vec4(0.0);
-#else
-    vec4 src = texture(source, qt_TexCoord0) * smoothstep(0.0, 0.7, clear);
-#endif
-    vec4 col = src * (1.0 - dens) + vec4(smoke, 1.0) * dens;
+    vec4 col = vec4(smoke, 1.0) * dens;                                  // smoke only, over whatever is beneath
     fragColor = col * qt_Opacity;
 }
