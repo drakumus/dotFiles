@@ -120,22 +120,12 @@ Rectangle {
                 visible: !c.compact && c.buttons.length > 0
                 Repeater {
                     model: c.buttons
-                    Rectangle {
+                    Pill {
                         required property var modelData
                         implicitHeight: 24
-                        implicitWidth: at.implicitWidth + 20
-                        radius: 12
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, ah.hovered ? 0.28 : 0.16)
-                        border.color: Theme.accent
-                        border.width: 1
-                        HoverHandler { id: ah; cursorShape: Qt.PointingHandCursor }
-                        T {
-                            role: "bodyAccent"
-                            id: at
-                            anchors.centerIn: parent
-                            text: parent.modelData.text
-                        }
-                        TapHandler { onTapped: { parent.modelData.invoke(); c.notif.dismiss(); c.closed() } }
+                        caught: false                  // popups are not on the panel: no crystal lights them
+                        text: modelData.text
+                        onClicked: { modelData.invoke(); c.notif.dismiss(); c.closed() }
                     }
                 }
             }

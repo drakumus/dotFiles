@@ -29,25 +29,17 @@ ColumnLayout {
 
     Repeater {
         model: list.nodes
-        Rectangle {
+        RowPlate {
             id: item
             required property PwNode modelData
             readonly property bool selected: list.current !== null && modelData.id === list.current.id
             Layout.fillWidth: true
             implicitHeight: Theme.sp(26)
-            radius: 6
-            color: hov.hovered ? Theme.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: 120 } }
-            HoverHandler { id: hov }
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 spacing: 8
-                Text {
-                    text: item.selected ? "◆" : "◇"
-                    color: Theme.title
-                    font { family: Theme.font; pixelSize: Theme.iconS }
-                }
+                Diamond { on: item.selected }
                 T {
                     role: "body"
                     Layout.fillWidth: true

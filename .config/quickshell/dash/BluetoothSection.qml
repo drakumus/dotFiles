@@ -88,7 +88,7 @@ ColumnLayout {
             spacing: 2
             Repeater {
                 model: bt.devices
-                Rectangle {
+                RowPlate {
                     id: row
                     required property var modelData
                     readonly property var d: modelData
@@ -96,19 +96,11 @@ ColumnLayout {
                                                  || d.state === BluetoothDeviceState.Disconnecting || d.pairing
                     Layout.fillWidth: true
                     implicitHeight: 30
-                    radius: 6
-                    color: hov.hovered ? Theme.hover : "transparent"
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    HoverHandler { id: hov }
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
                         spacing: 8
-                        Text {
-                            text: row.d.connected ? "◆" : "◇"
-                            color: row.d.connected ? Theme.accent : Theme.title
-                            font { family: Theme.font; pixelSize: Theme.iconS }
-                        }
+                        Diamond { on: row.d.connected; live: true }
                         Text {
                             text: bt.glyph(row.d.icon)
                             color: row.d.connected ? Theme.accent : Theme.textDim
@@ -123,20 +115,10 @@ ColumnLayout {
                             color: row.d.connected ? Theme.textBright : (row.d.paired ? Theme.textMain : Theme.textDim)
                             font.bold: row.d.connected
                         }
-                        Row {
+                        ForgetConfirm {
                             visible: bt.confirmForget === row.d.address
-                            spacing: 6
-                            T { role: "body"; text: "forget?"; color: Theme.criticalText }
-                            T {
-                                role: "body"
-                                text: "yes"; color: Theme.title; font.bold: true; font.underline: true
-                                TapHandler { onTapped: { bt.confirmForget = ""; row.d.forget() } }
-                            }
-                            T {
-                                role: "body"
-                                text: "no"; color: Theme.textDim; font.underline: true
-                                TapHandler { onTapped: bt.confirmForget = "" }
-                            }
+                            onYes: { bt.confirmForget = ""; row.d.forget() }
+                            onNo: bt.confirmForget = ""
                         }
                         T {
                             role: "caption"

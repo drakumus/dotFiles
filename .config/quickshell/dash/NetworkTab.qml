@@ -344,23 +344,15 @@ ColumnLayout {
                         spacing: 0
                         readonly property bool prompting: tab.promptSsid === modelData.ssid
 
-                        Rectangle {
+                        RowPlate {
                             Layout.fillWidth: true
                             implicitHeight: Theme.sp(30)
-                            radius: 6
-                            color: netRow.prompting ? Theme.line(0.10)
-                                                    : (rowHov.hovered ? Theme.hover : "transparent")
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            HoverHandler { id: rowHov }
+                            hot: netRow.prompting
 
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
                                 spacing: 8
-                                Text {
-                                    text: netRow.modelData.inUse ? "◆" : "◇"
-                                    color: netRow.modelData.inUse ? Theme.accent : Theme.title
-                                    font { family: Theme.font; pixelSize: Theme.iconS }
-                                }
+                                Diamond { on: netRow.modelData.inUse; live: true }
                                 T {
                                     role: "body"
                                     Layout.fillWidth: true
@@ -369,21 +361,10 @@ ColumnLayout {
                                     color: netRow.modelData.inUse ? Theme.textBright : (netRow.modelData.saved ? Theme.textMain : Theme.textDim)
                                     font.bold: netRow.modelData.inUse
                                 }
-                                // forget confirmation
-                                Row {
+                                ForgetConfirm {
                                     visible: tab.confirmForget === netRow.modelData.ssid
-                                    spacing: 6
-                                    T { role: "body"; text: "forget?"; color: Theme.criticalText }
-                                    T {
-                                        role: "body"
-                                        text: "yes"; color: Theme.title; font.bold: true; font.underline: true
-                                        TapHandler { onTapped: { tab.confirmForget = ""; tab.runAction(["forget", netRow.modelData.connName]) } }
-                                    }
-                                    T {
-                                        role: "body"
-                                        text: "no"; color: Theme.textDim; font.underline: true
-                                        TapHandler { onTapped: tab.confirmForget = "" }
-                                    }
+                                    onYes: { tab.confirmForget = ""; tab.runAction(["forget", netRow.modelData.connName]) }
+                                    onNo: tab.confirmForget = ""
                                 }
                                 T {
                                     role: "caption"
@@ -476,16 +457,7 @@ ColumnLayout {
                                     font { family: Theme.font; pixelSize: Theme.iconS }
                                     TapHandler { onTapped: showPw.checked = !showPw.checked }
                                 }
-                                Rectangle {
-                                    implicitWidth: Theme.sp(72)
-                                    implicitHeight: Theme.sp(24)
-                                    radius: 12
-                                    color: Theme.line(goHov.hovered ? 0.35 : 0.22)
-                                    border.color: Theme.gold
-                                    HoverHandler { id: goHov; cursorShape: Qt.PointingHandCursor }
-                                    T { role: "title2"; anchors.centerIn: parent; text: "connect" }
-                                    TapHandler { onTapped: pw.submit() }
-                                }
+                                Pill { implicitWidth: Theme.sp(72); implicitHeight: Theme.sp(24); text: "connect"; onClicked: pw.submit() }
                             }
                         }
                     }

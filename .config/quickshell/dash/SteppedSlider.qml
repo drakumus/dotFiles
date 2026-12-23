@@ -1,7 +1,6 @@
 // Slider locked to discrete steps (e.g. keyboard backlight off/low/med/high), crafted theme:
 // the etched line of glow, a steel rivet over each stop, a crystal knob that snaps. Drag, click or scroll.
 import QtQuick
-import "Craft.js" as Craft
 
 Item {
     id: s
@@ -19,27 +18,13 @@ Item {
     property real knobX: dragX >= 0 ? dragX : xOf(index)
     Behavior on knobX { enabled: s.dragX < 0; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-    Canvas {
-        id: cv
+    SliderTrack {
         anchors.fill: parent
-        readonly property bool act: ma.pressed || ma.containsMouse
-        onActChanged: requestPaint()
-        Connections { target: s; function onKnobXChanged() { cv.requestPaint() } function onStepsChanged() { cv.requestPaint() } }
-        onWidthChanged: requestPaint()
-        onPaint: {
-            const c = getContext("2d"); c.reset()
-            const y = 16
-            const line = (a, b) => (dx, dy) => { c.beginPath(); c.moveTo(a + dx, y + dy); c.lineTo(b + dx, y + dy) }
-            Craft.etch(c, line(10, 10 + s.span), 3.2)
-            if (s.knobX > 11) Craft.glowLine(c, line(10, s.knobX), 1.8, act)
-            for (let i = 0; i < s.steps; i++) Craft.rivet(c, s.xOf(i), y - 10, 2.0)
-        }
-    }
-    Crystal {
-        d: 18; glyph: ""; seed: 3; castR: 32; hint: ma.containsMouse || ma.pressed ? 1 : 0; glow: 1
-        x: s.knobX - 9; y: 7
-        scale: ma.pressed ? 1.2 : (ma.containsMouse ? 1.08 : 1)
-        Behavior on scale { NumberAnimation { duration: 100 } }
+        lineY: 16
+        knobX: s.knobX
+        rivets: { const xs = []; for (let i = 0; i < s.steps; i++) xs.push(s.xOf(i)); return xs }
+        active: ma.pressed || ma.containsMouse
+        pressed: ma.pressed
     }
     MouseArea {
         id: ma
