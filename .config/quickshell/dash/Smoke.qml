@@ -22,7 +22,7 @@ ShaderEffect {
     property real coverAt: Arrival.coverAt
     property real catchAt: Arrival.catchAt
     property real overhang: Dims.rimOverhang
-    fragmentShader: "shaders/smoke-v11.frag.qsb"
+    fragmentShader: "shaders/smoke-v14.frag.qsb"
     layer.enabled: true
     layer.smooth: true
     layer.textureSize: Qt.size(Math.ceil(width * dpr * Arrival.smokeScale), Math.ceil(height * dpr * Arrival.smokeScale))
