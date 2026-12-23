@@ -25,16 +25,6 @@ function light(c, path, w, warn) {       // abyssal light in a channel
     c.strokeStyle = g[2]; c.lineWidth = Math.max(1, w * 0.18); path(0, 0); c.stroke()
 }
 
-function bead(c, x, y, r, lit) {         // a crystal bead in a steel collar
-    c.beginPath(); c.arc(x, y, r + 2.2, 0, 7); c.fillStyle = "#0b0d13"; c.fill()
-    c.beginPath(); c.arc(x, y, r + 1.4, 0, 7); c.fillStyle = "#8690a4"; c.fill()
-    c.beginPath(); c.arc(x - 0.5, y - 0.5, r + 1.0, 3.3, 5.2); c.strokeStyle = "rgba(240,245,255,0.9)"; c.lineWidth = 1; c.stroke()
-    const g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, 0, x, y, r)
-    if (lit) { g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, "#9fd6ff"); g.addColorStop(1, "#1f4f9c") }
-    else { g.addColorStop(0, "#56607a"); g.addColorStop(1, "#10131c") }
-    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = g; c.fill()
-}
-
 function rivet(c, x, y, r) {
     c.beginPath(); c.arc(x, y, r + 0.8, 0, 7); c.fillStyle = "#0b0d13"; c.fill()
     const g = c.createRadialGradient(x - r * 0.4, y - r * 0.4, 0, x, y, r)

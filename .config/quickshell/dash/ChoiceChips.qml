@@ -23,7 +23,7 @@ RowLayout {
             Behavior on t { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             WoodFace { anchors.fill: parent; size: "chip" }      // the wood stays wood: selected / hover is light, not paint
             RimLight { anchors.fill: parent; inset: 3.5; r: 3; srcX: width / 2; srcY: 3.5; glow: Math.max(chip.selected ? 0.7 : 0, chip.t) }
-            MetalRim { anchors.fill: parent; metal: Theme.metal; r: 4; inset: 2; rimW: 1.1; ornate: false; opacity: chip.selected ? 1 : 0.75 }
+            MetalRim { anchors.fill: parent; r: 4; inset: 2; rimW: 1.1; ornate: false; opacity: chip.selected ? 1 : 0.75 }
             Seal { z: 3; x: Math.round(parent.width / 2 - width / 2); y: -7; glow: Math.max(chip.selected ? 0.7 : 0, chip.t) }
             HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
             T {

@@ -174,7 +174,6 @@ ColumnLayout {
             centerText: tab.act ? (tab.act.wired ? "\uf6ff" : Math.round(clamped * 100) + "%") : "\uf127"
             sublabel: tab.act ? (tab.act.wired ? "wired" : tab.act.band ?? "") : "offline"
             label: "SIGNAL"
-            accent: Theme.accent
         }
 
         ColumnLayout {

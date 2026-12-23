@@ -218,7 +218,6 @@ Singleton {
                     hw.setKbd(0)
                 }
             }
-            if (hw.acKnown && now !== hw.onAC) Quickshell.execDetached(["pkill", "-RTMIN+12", "-x", "waybar"])  // bar battery outline
             hw.onAC = now
             hw.acKnown = true
         }
@@ -232,7 +231,7 @@ Singleton {
         stdout: SplitParser { onRead: line => { if (line.indexOf("power_supply") >= 0) acDebounce.restart() } }
         onExited: acRestart.start()
     }
-    Timer { id: acDebounce; interval: 150; onTriggered: { acFile.reload(); Quickshell.execDetached(["pkill", "-RTMIN+12", "-x", "waybar"]) } }
+    Timer { id: acDebounce; interval: 150; onTriggered: acFile.reload() }
     Timer { id: acRestart; interval: 5000; onTriggered: acEvents.running = true }
     Timer {
         interval: 15000

@@ -7,7 +7,6 @@ Item {
     property string glyph; property real glow: 0; property real d: 34; property int seed: 4
     property string fam: "JetBrainsMono Nerd Font"; property real frac: 0.5
     property bool soft: false        // soft: light spread evenly through the whole orb
-    property bool lit: glow > 0.5
     property string iconSource: ""     // an SVG status icon instead of a glyph (volume, battery)
     property string badge: ""          // a small count etched at the top right (notifications)
     property real castR: 0             // > 0: the lit crystal casts light this far onto what is around it

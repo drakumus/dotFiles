@@ -30,7 +30,6 @@ write_state() {   # idle | recording <start> <file>
         printf '{"text":"\\uf030","class":"idle","alt":"idle"}\n' > "$STATE.tmp"
     fi
     mv "$STATE.tmp" "$STATE"
-    pkill -RTMIN+10 -x waybar 2>/dev/null
 }
 
 # geometry "x,y wxh" in logical px for grim -g / wf-recorder -g; empty = whole screen

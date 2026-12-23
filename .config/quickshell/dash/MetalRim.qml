@@ -1,20 +1,17 @@
 // Forged rim of the crafted theme (design/locked-2026-12-21): outer bead, groove, inner band, cast shadow,
 // tarnish, brass rivets; `broken` tears it at the bottom-right where the slab is chipped; `ornate` adds the
-// corner guard and clasps. Small pieces pass `light` (their light level in the panel).
+// corner guard and clasps (the panel); without it, it is the plain slim rim of buttons and boxes.
 import QtQuick
 
 Canvas {
     id: cv
-    property string metal: "gold"; property real r: 7; property real inset: 4
+    property real r: 7; property real inset: 4
     property bool broken: false; property bool ornate: true; property real rimW: 3
     property int seed: 3
-    property real light: 1     // small pieces: their light level from where they sit in the panel
     property bool evenLight: false   // the panel's rim: no baked light from the upper left (the tab crystal lights it)
-    onLightChanged: requestPaint()
-    property string style: "simple"   // simple | band (engraved band between two rails, brass corner rivets)
     onPaint: {
         const c = getContext("2d"); c.reset()
-        const m = Theme.metalStops(metal), w = width, h = height, i = inset
+        const m = Theme.metalStops, w = width, h = height, i = inset
         const b = Theme.brassStops()        // brass: rivets + hubs in both day and night
         let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
         function rr(o) {          // rounded-rect path at offset o from the inset line
@@ -38,20 +35,10 @@ Canvas {
             for (let k = 1; k < 6; k++) g.addColorStop(k / 6 + (rnd() - 0.5) * 0.08, rnd() < 0.35 ? m[1] : (k < 3 ? a : b))
             g.addColorStop(1, b); return g
         }
-        // the slab's light: upper left, falling off with distance (slab.py uses the same model)
+        // No light is painted into the rim: the open tab's crystal lights it. The panel's rim is only toned down evenly.
         function shadeByLight() {
-            c.save(); c.globalCompositeOperation = "source-atop"
-            if (evenLight) c.fillStyle = "rgba(0,0,0,0.33)"
-            else if (ornate) {
-                const lx = w * 0.18, ly = -h * 0.15
-                const g = c.createRadialGradient(lx, ly, 0, lx, ly, Math.hypot(w, h) * 1.05)
-                for (let k = 0; k <= 8; k++) {
-                    const d = k / 8, fall = 1 / (1 + (d * Math.hypot(w, h) * 1.05 / (h * 0.9)) ** 2)
-                    g.addColorStop(d, "rgba(0,0,0," + (0.62 * (1 - fall)).toFixed(3) + ")")
-                }
-                c.fillStyle = g
-            } else c.fillStyle = "rgba(0,0,0," + (0.3 * (1 - light)).toFixed(3) + ")"     // buttons: a gentler falloff so low ones stay readable
-            c.fillRect(0, 0, w, h); c.restore()
+            if (!evenLight) return
+            c.save(); c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(0,0,0,0.33)"; c.fillRect(0, 0, w, h); c.restore()
         }
         c.lineJoin = "round"; c.lineCap = "round"
         // cast shadow onto the stone
@@ -68,66 +55,7 @@ Canvas {
         if (ornate) {   // rope twist on the outer bead: slanted crests at a steady pitch
             c.save(); c.setLineDash([1.2, 1.6]); rr(-rimW * 0.55); c.strokeStyle = m[0]; c.globalAlpha = 0.55; c.lineWidth = rimW * 0.8; c.stroke(); c.restore()
         }
-        // wrapped corners: a small bent bracket on each corner (drawn after the simple rim)
-        function brackets() {
-            const A = 14, T = 5.2, BRb = 4                        // arm length, thickness, bend radius
-            for (const [cx, cy, sx, sy] of [[i - 1.5, i - 1.5, 1, 1], [w - i + 1.5, i - 1.5, -1, 1], [i - 1.5, h - i + 1.5, 1, -1], [w - i + 1.5, h - i + 1.5, -1, -1]]) {
-                const Q = (u, v) => [cx + sx * u, cy + sy * v]
-                const shape = () => { c.beginPath()
-                    let p = Q(A, 0); c.moveTo(p[0], p[1]); p = Q(BRb, 0); c.lineTo(p[0], p[1])
-                    let q1 = Q(0, 0), q2 = Q(0, BRb); c.quadraticCurveTo(q1[0], q1[1], q2[0], q2[1])
-                    p = Q(0, A); c.lineTo(p[0], p[1]); p = Q(T, A); c.lineTo(p[0], p[1]); p = Q(T, T + 1); c.lineTo(p[0], p[1])
-                    q1 = Q(T, T); q2 = Q(T + 1, T); c.quadraticCurveTo(q1[0], q1[1], q2[0], q2[1]); p = Q(A, T); c.lineTo(p[0], p[1]); c.closePath() }
-                c.save(); c.shadowColor = "rgba(0,0,0,0.7)"; c.shadowBlur = 2.5; c.shadowOffsetX = 1; c.shadowOffsetY = 1.5
-                shape(); const g = c.createLinearGradient(cx - 6, cy - 6, cx + 10, cy + 10); g.addColorStop(0, m[4]); g.addColorStop(0.45, m[3]); g.addColorStop(1, m[2]); c.fillStyle = g; c.fill(); c.restore()
-                shape(); c.strokeStyle = m[0]; c.lineWidth = 0.9; c.stroke()
-                { const p0 = Q(A - 0.5, 0.9), p1 = Q(BRb, 0.9), p2 = Q(0.9, BRb), p3 = Q(0.9, A - 0.5)   // lit crest on the outer faces
-                  c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.moveTo(p2[0], p2[1]); c.lineTo(p3[0], p3[1])
-                  c.strokeStyle = m[4]; c.globalAlpha = 0.9; c.lineWidth = 0.9; c.stroke(); c.globalAlpha = 1 }
-                // the bend: shading where it wraps round the corner
-                const bp = Q(BRb * 0.35, BRb * 0.35); const bg = c.createRadialGradient(bp[0], bp[1], 0, bp[0], bp[1], BRb + 1)
-                bg.addColorStop(0, "rgba(0,0,0,0.22)"); bg.addColorStop(1, "rgba(0,0,0,0)"); c.save(); shape(); c.clip(); c.fillStyle = bg; c.fillRect(bp[0] - 6, bp[1] - 6, 12, 12); c.restore()
-                const r0 = Q(T * 0.55 + 0.8, T * 0.55 + 0.8); rivet(r0[0], r0[1], 1.6)
-            }
-        }
-        if (!ornate && style === "band") {
-            // helmet-style trim: outer rail, engraved band, inner rail, brass corner rivets
-            const bw = 4.2
-            c.save(); c.shadowColor = "rgba(0,0,0,0.7)"; c.shadowBlur = 3; c.shadowOffsetX = 1.2; c.shadowOffsetY = 2
-            rr(bw / 2); c.strokeStyle = m[0]; c.lineWidth = bw + 3; c.stroke(); c.restore()
-            rr(bw / 2); c.strokeStyle = metalGrad(m[1], m[1]); c.globalAlpha = 1; c.lineWidth = bw; c.stroke()         // band ground
-            c.save(); c.setLineDash([1.4, 2.2]); rr(bw / 2); c.strokeStyle = m[3]; c.globalAlpha = 0.55; c.lineWidth = bw * 0.55; c.stroke(); c.restore()   // engraving
-            rr(-0.3); c.strokeStyle = metalGrad(m[3], m[2]); c.lineWidth = 1.3; c.stroke()            // outer rail
-            rr(bw + 0.3); c.strokeStyle = metalGrad(m[3], m[2]); c.lineWidth = 1.1; c.stroke()        // inner rail
-            c.save(); c.translate(-0.5, -0.5); rr(-0.3); c.strokeStyle = m[4]; c.globalAlpha = 0.7; c.lineWidth = 0.6; c.stroke(); c.restore()
-            for (const [x, y] of [[i + 2, i + 2], [w - i - 2, i + 2], [i + 2, h - i - 2], [w - i - 2, h - i - 2]]) rivet(x, y, 2.1)
-            shadeByLight(); return
-        }
-        if (!ornate) { if (style === "wrapped") brackets(); shadeByLight(); return }
-        // glints: a few irregular specular hits on the lit top and left runs
-        function glint(x, y, rad) {
-            const g = c.createRadialGradient(x, y, 0, x, y, rad)
-            g.addColorStop(0, "rgba(255,255,240,0.95)"); g.addColorStop(0.35, "rgba(255,245,210,0.35)"); g.addColorStop(1, "rgba(255,245,210,0)")
-            c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2)
-        }
-        // (no point glints: the rim's gradient carries the light)
-        // corner caps: chamfered L plates with a leaf curl and a rivet
-        function cap(x, y, sx, sy, k) {
-            const L = 30 * k, T = 9 * k
-            c.beginPath()
-            c.moveTo(x - sx * 2, y - sy * 2); c.lineTo(x + sx * L, y - sy * 2); c.lineTo(x + sx * (L - 6), y + sy * T * 0.55)
-            c.lineTo(x + sx * T, y + sy * T); c.lineTo(x + sx * T * 0.55, y + sy * (L - 6)); c.lineTo(x - sx * 2, y + sy * L); c.closePath()
-            c.save(); c.shadowColor = "rgba(0,0,0,0.7)"; c.shadowBlur = 5; c.shadowOffsetX = 2; c.shadowOffsetY = 2
-            const g = c.createLinearGradient(x, y, x + sx * L, y + sy * L); g.addColorStop(0, m[3]); g.addColorStop(0.5, m[2]); g.addColorStop(1, m[1])
-            c.fillStyle = g; c.fill(); c.restore()
-            c.strokeStyle = m[0]; c.lineWidth = 1.2; c.stroke()
-            // leaf curl cut into the plate
-            c.beginPath(); c.moveTo(x + sx * 6 * k, y + sy * 18 * k)
-            c.bezierCurveTo(x + sx * 6 * k, y + sy * 8 * k, x + sx * 10 * k, y + sy * 5 * k, x + sx * 19 * k, y + sy * 5 * k)
-            c.strokeStyle = m[0]; c.lineWidth = 1.6; c.stroke()
-            c.save(); c.translate(-0.6, -0.6); c.strokeStyle = m[4]; c.globalAlpha = 0.6; c.lineWidth = 0.7; c.stroke(); c.restore()
-            rivet(x + sx * 4.5 * k, y + sy * 4.5 * k, 2.6 * k)
-        }
+        if (!ornate) return                    // buttons and boxes: the plain slim rim, nothing more
         function rivet(x, y, rad) {
             c.save(); c.shadowColor = "rgba(0,0,0,0.8)"; c.shadowBlur = 3; c.shadowOffsetX = 1; c.shadowOffsetY = 1.5
             const g = c.createRadialGradient(x - rad * 0.35, y - rad * 0.35, 0, x, y, rad)
@@ -181,27 +109,6 @@ Canvas {
             c.save(); c.translate(-0.5, -0.5); c.beginPath(); c.moveTo(P[0][0], P[0][1]); for (const p of P) c.lineTo(p[0], p[1])
             c.strokeStyle = m[4]; c.globalAlpha = 0.7; c.lineWidth = Math.max(0.6, w0 * 0.28); c.lineJoin = "round"; c.stroke(); c.restore()
             if (bead) rivet(P[P.length - 1][0], P[P.length - 1][1], Math.max(1.4, w1 * 0.9))
-        }
-        function acanthus(P0, P1, wmax, curl) {   // lobed leaf from base P0 to tip P1, tip curling to `curl` side
-            const dx = P1[0] - P0[0], dy = P1[1] - P0[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux
-            const N = 28, left = [], right = []
-            for (let k = 0; k <= N; k++) {
-                const t = k / N
-                const env = Math.sin(Math.PI * Math.pow(t, 0.8)) * wmax          // leaf silhouette
-                const lobe = 1 - 0.32 * Math.pow(Math.abs(Math.sin(t * Math.PI * 3.2)), 0.6)   // scalloped lobes
-                const bend = curl * Math.pow(t, 3) * L * 0.28                     // tip curls over
-                const cx = P0[0] + ux * t * L + nx * bend, cy = P0[1] + uy * t * L + ny * bend
-                left.push([cx + nx * env * lobe, cy + ny * env * lobe]); right.push([cx - nx * env * lobe * 0.8, cy - ny * env * lobe * 0.8])
-            }
-            const shape = () => { c.beginPath(); c.moveTo(left[0][0], left[0][1]); for (const p of left) c.lineTo(p[0], p[1]); for (let k = right.length - 1; k >= 0; k--) c.lineTo(right[k][0], right[k][1]); c.closePath() }
-            c.save(); c.shadowColor = "rgba(0,0,0,0.7)"; c.shadowBlur = 3; c.shadowOffsetX = 1.2; c.shadowOffsetY = 1.8
-            shape(); const g = c.createLinearGradient(P0[0] - 6, P0[1] - 6, P1[0] + 6, P1[1] + 6); g.addColorStop(0, m[3]); g.addColorStop(1, m[1]); c.fillStyle = g; c.fill(); c.restore()
-            shape(); c.strokeStyle = m[0]; c.lineWidth = 0.9; c.stroke()
-            // vein + a lit edge on the upper-left side
-            c.beginPath(); for (let k = 0; k <= N; k++) { const t = k / N, bend = curl * Math.pow(t, 3) * L * 0.28
-                c.lineTo(P0[0] + ux * t * L * 0.92 + nx * bend, P0[1] + uy * t * L * 0.92 + ny * bend) }
-            c.strokeStyle = m[1]; c.lineWidth = 0.9; c.stroke()
-            c.save(); c.translate(-0.5, -0.5); c.beginPath(); for (const p of left) c.lineTo(p[0], p[1]); c.strokeStyle = m[4]; c.globalAlpha = 0.55; c.lineWidth = 0.6; c.stroke(); c.restore()
         }
         // armour-style corner plate: concave inner edge with a cable, an
         // etched foliage band studded with rivets, a fluted roundel
@@ -350,46 +257,6 @@ Canvas {
         const vine = () => { c.moveTo(0, 0); c.bezierCurveTo(14, -10, 26, 4, 40, -4); c.bezierCurveTo(52, -11, 60, -2, 70, -6)
                              c.moveTo(26, -1); c.bezierCurveTo(28, -12, 36, -14, 37, -9); c.bezierCurveTo(37, -6, 33, -6, 33, -8) }
         ribbon(w - 162, h - i - 2, 1, 1, 1, vine, 1.6, false)
-        // ---- clockwork ----
-        function gear(x, y, R, teeth, spokes, hubR, brassHub) {
-            const r0 = R * 0.84, tw = Math.PI / teeth
-            const outline = () => {
-                c.beginPath()
-                for (let t = 0; t < teeth; t++) {
-                    const a = t * 2 * tw
-                    c.lineTo(x + Math.cos(a - tw * 0.5) * r0, y + Math.sin(a - tw * 0.5) * r0)
-                    c.lineTo(x + Math.cos(a - tw * 0.32) * R, y + Math.sin(a - tw * 0.32) * R)
-                    c.lineTo(x + Math.cos(a + tw * 0.32) * R, y + Math.sin(a + tw * 0.32) * R)
-                    c.lineTo(x + Math.cos(a + tw * 0.5) * r0, y + Math.sin(a + tw * 0.5) * r0)
-                }
-                c.closePath()
-            }
-            const body = c.createLinearGradient(x - R, y - R, x + R, y + R); body.addColorStop(0, m[3]); body.addColorStop(0.5, m[2]); body.addColorStop(1, m[1])
-            c.save(); c.shadowColor = "rgba(0,0,0,0.75)"; c.shadowBlur = 4; c.shadowOffsetX = 1.5; c.shadowOffsetY = 2.5
-            outline(); c.fillStyle = body; c.fill(); c.restore()
-            outline(); c.strokeStyle = m[0]; c.lineWidth = 1; c.stroke()
-            // window between rim and hub, showing the stone/enamel behind, crossed by spokes
-            const wr = r0 - R * 0.16
-            c.save(); c.beginPath(); c.arc(x, y, wr, 0, 2 * Math.PI); c.clip()
-            c.fillStyle = "#121a2e"; c.fillRect(x - wr, y - wr, wr * 2, wr * 2)
-            for (let k = 0; k < 9; k++) { c.fillStyle = "rgba(240,230,190," + (0.35 + (k % 3) * 0.2) + ")"; c.fillRect(x - wr + ((k * 37) % (wr * 2)), y - wr + ((k * 53) % (wr * 2)), 0.9, 0.9) }
-            c.restore()
-            c.beginPath(); c.arc(x, y, wr, 0, 2 * Math.PI); c.strokeStyle = m[0]; c.lineWidth = 1.2; c.stroke()
-            c.beginPath(); c.arc(x - 0.4, y - 0.4, wr + 0.6, Math.PI, 1.6 * Math.PI); c.strokeStyle = m[4]; c.globalAlpha = 0.6; c.lineWidth = 0.7; c.stroke(); c.globalAlpha = 1
-            for (let k = 0; k < spokes; k++) {
-                const a = k * 2 * Math.PI / spokes + 0.3
-                c.beginPath(); c.moveTo(x + Math.cos(a) * hubR, y + Math.sin(a) * hubR); c.lineTo(x + Math.cos(a) * wr, y + Math.sin(a) * wr)
-                c.strokeStyle = m[0]; c.lineWidth = R * 0.16 + 1.4; c.stroke()
-                c.strokeStyle = body; c.lineWidth = R * 0.16; c.stroke()
-            }
-            // domed hub
-            const hs = brassHub ? b : m
-            const hg = c.createRadialGradient(x - hubR * 0.4, y - hubR * 0.45, 0, x, y, hubR)
-            hg.addColorStop(0, hs[4]); hg.addColorStop(0.4, hs[3]); hg.addColorStop(1, hs[1])
-            c.beginPath(); c.arc(x, y, hubR, 0, 2 * Math.PI); c.fillStyle = hg; c.fill(); c.strokeStyle = m[0]; c.lineWidth = 1; c.stroke()
-        }
-        // the cluster at the top centre, where the panel will hang from the bar
-
         // celestial dial on the left rail: engraved rings, ticks, a star
         function dial(x, y, R) {
             c.save(); c.shadowColor = "rgba(0,0,0,0.7)"; c.shadowBlur = 4; c.shadowOffsetX = 1.5; c.shadowOffsetY = 2
@@ -411,16 +278,6 @@ Canvas {
             c.fillStyle = b[4]; c.fill()
         }
         dial(i + 3, h * 0.78, 13)
-        // faceted diamond bosses on the top corner plates (upper faces catch the light)
-        function diamond(x, y, r) {
-            const faces = [[[0, -r], [r, 0], [0, 0], 0.75], [[r, 0], [0, r], [0, 0], 0.35], [[0, r], [-r, 0], [0, 0], 0.55], [[-r, 0], [0, -r], [0, 0], 1.0]]
-            for (const [p1, p2, p0, lum] of faces) {
-                c.beginPath(); c.moveTo(x + p1[0], y + p1[1]); c.lineTo(x + p2[0], y + p2[1]); c.lineTo(x + p0[0], y + p0[1]); c.closePath()
-                c.fillStyle = lum > 0.9 ? m[4] : lum > 0.7 ? m[3] : lum > 0.5 ? m[2] : m[1]; c.fill()
-            }
-            c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.strokeStyle = m[0]; c.lineWidth = 0.9; c.stroke()
-        }
-
         shadeByLight()
         // bright light off the top corner plates
         for (const [x, y, rad] of [[i + 20, i + 8, 14], [w - i - 10, i + 6, 12]]) {

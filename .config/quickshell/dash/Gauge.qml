@@ -14,13 +14,11 @@ Item {
     property string sublabel: ""
     property string valueText: Math.round(clamped * 100) + "%"
     property bool dimmed: false
-    property color accent: Theme.accent   // fill; tick pips stay gold
-    property color warnAccent: "#e0784a"
     property real warnAt: 2                // > 1 disables the warning colour
     property int segments: 20
 
     readonly property real clamped: Math.max(0, Math.min(1, value))
-    readonly property color fillColor: clamped >= warnAt ? warnAccent : accent
+    property bool critical: false          // force the warning colour whatever the value (a nearly empty battery)
 
     implicitHeight: Theme.sp(36)
     Layout.fillWidth: true
@@ -61,7 +59,7 @@ Item {
             onWidthChanged: requestPaint()
             readonly property bool dim: g.dimmed
             onDimChanged: requestPaint()
-            readonly property bool warn: g.clamped >= g.warnAt
+            readonly property bool warn: g.critical || g.clamped >= g.warnAt
             onWarnChanged: requestPaint()
             onPaint: {
                 const c = getContext("2d"); c.reset()
@@ -97,7 +95,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             horizontalAlignment: Text.AlignRight
             text: g.valueText
-            color: g.dimmed ? Theme.textDim : (g.clamped >= g.warnAt ? Theme.criticalText : Theme.textMain)
+            color: g.dimmed ? Theme.textDim : (g.critical || g.clamped >= g.warnAt ? Theme.criticalText : Theme.textMain)
         }
     }
 }

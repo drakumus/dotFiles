@@ -20,7 +20,7 @@ Rectangle {
     WoodFace { anchors.fill: parent; size: "big" }
     RimLight { anchors.fill: parent; inset: 4.5; r: 4; glow: b.live ? 0 : b.t; srcX: row.x + glyphText.x + glyphText.width / 2; srcY: height / 2 }
     Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 3; visible: b.live; color: Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.28) }   // recording: madder wash
-    MetalRim { anchors.fill: parent; metal: Theme.metal; r: 5; inset: 2.5; rimW: 1.5; ornate: false }
+    MetalRim { anchors.fill: parent; r: 5; inset: 2.5; rimW: 1.5; ornate: false }
     scale: tap.pressed ? 0.97 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }

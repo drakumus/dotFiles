@@ -14,12 +14,7 @@ Item {
     property string label: ""              // under the ring
     property string sublabel: ""           // printed in the ring's opening (read-only dials)
     property string centerIcon: ""         // if set: a button crystal at the centre
-    property color centerIconColor: Theme.title    // kept for callers; the crystal lights instead
     property int ticks: 0
-    property string style: ""              // unused (kept for callers)
-    property color accent: Theme.accent
-    property color warnAccent: "#e0805a"
-    property real warnAt: 2
     signal moved(real v)
     signal centerClicked()
 

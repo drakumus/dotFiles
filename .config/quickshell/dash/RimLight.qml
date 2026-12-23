@@ -1,13 +1,12 @@
 // Light contained by a control's raised rim (design/hover-runes/mock44): the face is lit from a source point
 // (a kindled crystal, or the seal at the top middle), the rim's inner wall catches it, a faint graze escapes.
-// `seal` draws the small covenant-ring seal at the source, for controls without an icon.
+// Controls without an icon put a Seal at the source.
 import QtQuick
 
 Canvas {
     id: rl
     property real srcX: width / 2; property real srcY: height / 2
     property real glow: 0; property real inset: 6; property real r: 4
-    property bool seal: false
     onGlowChanged: requestPaint(); onSrcXChanged: requestPaint(); onSrcYChanged: requestPaint(); onWidthChanged: requestPaint()
     onPaint: {
         const c = getContext("2d"); c.reset(); const k = glow; if (k <= 0) return
@@ -36,9 +35,5 @@ Canvas {
         const lip = c.createRadialGradient(sx, sy, 0, sx, sy, Math.max(w, h) * 0.7)
         lip.addColorStop(0, "rgba(140,200,255," + (0.16 * k) + ")"); lip.addColorStop(1, "rgba(140,200,255,0)")
         face(); c.strokeStyle = lip; c.lineWidth = inset * 1.6; c.stroke(); c.restore()
-        if (seal) {                 // the seal: a small ring of light tied into the rim
-            c.beginPath(); c.arc(sx, sy + 1.5, 3.2, 0, 7); c.strokeStyle = "rgba(90,160,255," + (0.35 * k) + ")"; c.lineWidth = 3.2; c.stroke()
-            c.beginPath(); c.arc(sx, sy + 1.5, 3.2, 0, 7); c.strokeStyle = "rgba(225,242,255," + Math.min(1, 1.1 * k) + ")"; c.lineWidth = 1.1; c.stroke()
-        }
     }
 }

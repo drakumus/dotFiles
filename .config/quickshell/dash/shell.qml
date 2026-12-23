@@ -1,15 +1,12 @@
 //@ pragma IconTheme Papirus-Dark
-// Gold dropdown dash for waybar. Tabs: Keys, Capture, Audio, Network, System, Tray, Time.
+// The dash: the crafted bar along the top and the stone panel that hangs under it.
+// Tabs: Tray, Keys (left crystals); Capture, Audio, Network, System, Time (right crystals).
 //
-// Driven over IPC from waybar (see ~/.config/waybar/config):
+// Driven by clicks on the bar's crystals and over IPC (Hyprland binds, toggle.sh):
 //   qs -c dash ipc call dash toggle <tab>
-// Hangs from the top corner on the side of the bar its group sits on: the
-// bell (Tray) and Keys are on the left, the rest on the right. Clicking the group whose tab is showing closes the panel; another group
-// switches tabs in one click. Esc or a click anywhere off the bar closes it
-// (a transparent catcher covers the screen below waybar's reserved zone; a
-// Hyprland focus grab would swallow the first click on the bar instead).
-// While open, the dash writes ~/.config/waybar/dash-active.css so waybar
-// lights up that group.
+// Clicking the crystal whose tab is showing closes the panel; another crystal switches tabs. Esc or a click
+// anywhere off the slab closes it. The panel's window is always on screen (see `panel`); closed, it shows
+// nothing and takes no input.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -29,7 +26,7 @@ ShellRoot {
     readonly property var tabs: [["tray", "\uf0f3  Tray"], ["keys", "\uf11c  Keys"], ["capture", "\uf030  Capture"], ["audio", "\uf028  Audio"],
                                  ["network", "\uf1eb  Network"], ["system", "\uf2db  System"], ["time", "\uf017  Time"]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === tab))
-    // dash tab at bar position n (1-based, left to right, from bar-groups.json)
+    // dash tab at bar position n (1-based, left to right)
     function tabAt(n) {
         const g = geo?.groups ?? {}
         const order = Object.keys(g).sort((a, b) => g[a].x - g[b].x)
@@ -37,7 +34,7 @@ ShellRoot {
     }
     function cycleTab(dir) { setTab(tabs[(tabIndex + dir + tabs.length) % tabs.length][0]) }
     // Switching to a tab on the other side of the bar (or opening) moves the
-    // panel: skip the tab-outline slide and fade in instead.
+    // panel: nothing slides or cross-fades, it fades in instead.
     property bool jump: false
     function sideOf(t) {
         const g = geo?.groups?.[t]
@@ -52,7 +49,7 @@ ShellRoot {
         tab = t
     }
 
-    function close() { openSoon.stop(); kindleAt.stop(); flareOff.stop(); slowIgnite = false; flareHold = false; pendingTab = ""; open = false }
+    function close() { kindleAt.stop(); flareOff.stop(); slowIgnite = false; flareHold = false; open = false }
     property var measure: () => ""
     // testing: show the panel on a HEADLESS output, taking no keyboard and no clicks (dash testScreen true|false)
     property bool testOnHeadless: false
@@ -68,8 +65,6 @@ ShellRoot {
         function setSmokeScale(v: string): void { Theme.smokeScale = parseFloat(v) }
         function setHaze(mode: string): void { Theme.hazeInShader = mode !== "canvas" }
         function smokeAt(p: string): void { root.smokeDbg = parseFloat(p) }
-        function setMetal(m: string): void { Theme.metal = m }
-        function setCraftedBar(on: string): void { Theme.craftedBar = on === "true" }
         // SUPER+ALT+<n>: toggle the panel at bar position n (1 = leftmost),
         // read from the measured layout, so it follows the bar's order
         function position(n: int): void { const t = root.tabAt(n); if (t) toggle(t) }
@@ -110,8 +105,6 @@ ShellRoot {
         }
         // Accent colour, live (demo/preview): dash setAccent "#6fb7a8"
         function setAccent(c: string): void { Theme.accent = c }
-        // Dial look, live: ticked | ring | segments
-        function setStyle(style: string): void { Theme.dialStyle = style }
         // Demo/screenshot helper: open the password row for a network.
         function netPrompt(ssid: string): void { networkTab.promptSsid = ssid }
         // Set output volume 0..1 the same way the dial does (scriptable/testable).
@@ -120,23 +113,6 @@ ShellRoot {
             if (node?.audio) node.audio.volume = Math.max(0, Math.min(1, parseFloat(v)))
         }
     }
-
-    // --- waybar group highlight -------------------------------------------
-    // style.css @imports dash-active.css and waybar has reload_style_on_change,
-    // so rewriting this file restyles the bar live.
-    readonly property string highlightCss: open
-        ? "/* written by the quickshell dash: " + tab + " tab open */\n"
-          + "window#waybar #g-" + tab + " { background-color: #1f2030; border-bottom-color: transparent; }\n"
-          + "window#waybar #g-" + tab + " label { color: #f1e5ac; }\n"
-        : "/* written by the quickshell dash: closed */\n"
-    onHighlightCssChanged: highlightFile.setText(highlightCss)
-    FileView {
-        id: highlightFile
-        path: Quickshell.env("HOME") + "/.config/waybar/dash-active.css"
-        blockLoading: true
-        printErrors: false
-    }
-    Component.onCompleted: highlightFile.setText(highlightCss)
 
     NotifPopups {
         geo: root.geo
@@ -156,53 +132,44 @@ ShellRoot {
         dashTab: root.tab
     }
 
-    // The crafted bar (design/locked-bar-2026-12-22). Until Theme.craftedBar is set it only
-    // appears on HEADLESS test outputs, over whatever is there, and reserves no space.
-    // Opening from closed: the tab's crystal on the bar kindles first (on the render thread), and the panel is
-    // put on screen a frame later. Mapping the panel's window stalls the dash for ~0.3 s; this way that time
-    // reads as the crystal igniting instead of as nothing happening.
-    property string pendingTab: ""
-    Timer { id: openSoon; interval: 40; onTriggered: { root.open = true; root.pendingTab = "" } }
+    // Opening from closed starts the arrival: smoke pours from the tab's dark crystal, the crystal catches, and its
+    // light drives the smoke off (see smokeOver, tabLight, BarTab). Everything is timed from smokeT0.
     function toggleTab(t) {
         if (root.open && root.tab === t) { root.close(); return }
         if (root.open) { root.setTab(t); return }
-        if (root.pendingTab === t) return
         root.slowIgnite = true; kindleAt.restart()                  // before the tab changes: the crystal reads it as it starts to light
         root.flareHold = true; flareOff.restart()                   // ...and it flares until the smoke has gone
-        root.setTab(t); root.pendingTab = t
+        root.setTab(t)
         root.smokeT0 = Date.now()                                   // the arrival's clock starts now
-        const g = geo?.groups?.[t]
-        root.open = true; root.pendingTab = ""                      // the panel's window is always up: no stall to hide, so it opens at once
+        root.open = true
     }
     property real smokeT0: 0
     // The tab's crystal lights only once the smoke has covered the panel: its light then expands and drives the smoke off.
-    // That delay cannot be a timer: putting the panel on screen stalls this thread for an unknown time, and the orb lit
-    // late. Instead the crystal starts lighting at the click, on the render thread, over exactly the time the smoke takes
-    // to give way, on a curve that stays dark almost to the end and then catches (BarTab.igniteMs).
+    // The crystal starts lighting at the click, on the render thread, over exactly the time the smoke takes to give
+    // way, on a curve that stays dark almost to the end and then catches (BarTab.igniteMs).
     readonly property int smokeDur: 1550      // ms: the whole arrival: smoke covers by 0.194 (300 ms), the crystal catches at catchAt (550 ms),
                                               // then the smoke retreats over 1000 ms with the light following it
     readonly property real catchAt: 0.355
     property bool slowIgnite: false
     property bool flareHold: false
     Timer { id: flareOff; interval: 1.05 * root.smokeDur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
-    property bool kindled: true
     Timer { id: kindleAt; interval: (root.catchAt + 0.06) * root.smokeDur; onTriggered: root.slowIgnite = false }
     BarStatus { id: barStatus }
     Variants {
-        model: Quickshell.screens.filter(s => Theme.craftedBar || s.name.startsWith("HEADLESS"))
+        model: Quickshell.screens
         PanelWindow {
             required property var modelData
             screen: modelData
             anchors { top: true; left: true; right: true }
             implicitHeight: 62
             color: "transparent"
-            exclusionMode: Theme.craftedBar ? ExclusionMode.Normal : ExclusionMode.Ignore
+            exclusionMode: ExclusionMode.Normal
             exclusiveZone: 52
             WlrLayershell.namespace: "quickshell:bar"
-            WlrLayershell.layer: Theme.craftedBar ? WlrLayer.Top : WlrLayer.Overlay
+            WlrLayershell.layer: WlrLayer.Top
             CraftedBar {
                 anchors.left: parent.left; anchors.right: parent.right
-                activeTab: root.open ? root.tab : root.pendingTab
+                activeTab: root.open ? root.tab : ""
                 igniteMs: root.slowIgnite ? root.catchAt * root.smokeDur : 130
                 arrivalMs: root.smokeDur
                 flareHold: root.flareHold
@@ -224,22 +191,13 @@ ShellRoot {
         }
     }
 
-    // Where waybar's groups sit (logical px), measured by calibrate.sh.
-    FileView {
-        id: geoFile
-        path: Quickshell.shellDir + "/bar-groups.json"
-        watchChanges: true
-        onFileChanged: reload()
-    }
-    readonly property var fileGeo: { try { return JSON.parse(geoFile.text()) } catch (e) { return null } }
-    // With the crafted bar the crystal positions are known exactly, so nothing is measured.
-    readonly property var craftedGeo: {
+    // Where each tab's crystal sits on the bar (logical px): the panel hangs under it and is lit from it.
+    readonly property var geo: {
         const w = Quickshell.screens[0]?.width ?? 2048, rx = w - 494, g = {}
         const cx = { tray: 34, keys: 110, capture: rx + 51, audio: rx + 127, network: rx + 203, system: rx + 279, time: rx + 355 }
         for (const t in cx) g[t] = { x: cx[t] - 26, w: 52 }
         return { barBottom: 52, screenWidth: w, groups: g }
     }
-    readonly property var geo: Theme.craftedBar ? craftedGeo : fileGeo
     readonly property real barBottom: geo?.barBottom ?? 42
     readonly property real screenW: geo?.screenWidth ?? 2048
     readonly property real panelW: 640       // every tab is laid out for this width
@@ -283,17 +241,11 @@ ShellRoot {
         readonly property var group: root.geo?.groups?.[root.tab] ?? null
         readonly property bool onLeft: root.sideOf(root.tab) === "left"
         readonly property real panelX: onLeft ? edge : root.screenW - root.panelW - edge      // from the screen, not the window: the window has no width until it is mapped
-        property real tabL: group ? group.x - panelX : root.panelW - 90
-        property real tabR: group ? group.x + group.w - panelX : root.panelW
-        Behavior on tabL { enabled: !root.jump; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on tabR { enabled: !root.jump; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         function refade() { fadeIn.restart() }
 
         // true once the window has been up for a moment: until then nothing animates into place
         property bool settled: false
         Timer { id: settle; interval: 250; onTriggered: panel.settled = true }
-        // the crystal's light spreads over the slab as the smoke drains off it, not before
-        Timer { id: kindleSoon; interval: 330; onTriggered: tabLight.kindle() }
         function arrived() {                               // the panel has just been opened
             settled = false
             frame.opacity = 1; frame.joinSmoke(); settle.restart()
@@ -355,9 +307,8 @@ ShellRoot {
             }
             function joinSmoke() {
                 const p0 = (Date.now() - root.smokeT0) / root.smokeDur
-                if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return 0 }          // opened some other way: no smoke
+                if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return }          // opened some other way: no smoke
                 smoke = p0; smoking = true; smokeOver.play(p0)
-                return Math.max(0, (root.catchAt - p0) * root.smokeDur)       // ms until it starts to give way
             }
 
             // Body: the stone slab in its forged rim, hanging under the bar.
@@ -383,7 +334,7 @@ ShellRoot {
                     property real hazeK: Theme.hazeInShader ? 1 : 0
                     fragmentShader: "shaders/slab-v6.frag.qsb"
                 }
-                MetalRim { anchors.fill: parent; anchors.margins: -12; metal: Theme.metal; broken: true; inset: 16; evenLight: true }
+                MetalRim { anchors.fill: parent; anchors.margins: -12; broken: true; inset: 16; evenLight: true }
                 // The open tab's crystal on the bar is a light source: its soft light falls on the slab below it.
                 Canvas {
                     id: tabLight

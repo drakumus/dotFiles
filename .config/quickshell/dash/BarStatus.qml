@@ -29,7 +29,6 @@ Item {
     Process { id: bat; command: [Quickshell.env("HOME") + "/.config/waybar/battery.sh"]
         stdout: StdioCollector { onStreamFinished: st.batteryIcon = text.trim() } }
     Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: bat.running = true }
-    function pokeBattery() { bat.running = true }
 
     // ---- network: wired / wifi strength / offline (no rescan)
     property string networkGlyph: "󰤨"

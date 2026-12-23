@@ -119,8 +119,8 @@ ColumnLayout {
         }
         Gauge {
             value: (tab.s.batCap ?? 0) / 100
-            // garnet at the waybar "critical" threshold (unless plugged in), accent otherwise
-            accent: !tab.charging && (tab.s.batCap ?? 100) <= 15 ? Theme.critical : Theme.accent
+            // the warning colour at 15% and under, unless plugged in
+            critical: !tab.charging && (tab.s.batCap ?? 100) <= 15
             label: "BATTERY"
             sublabel: tab.charging ? (tab.s.batStatus === "Charging" ? "charging · " + ((tab.s.batPower ?? 0) / 1e6).toFixed(1) + "W" : "plugged in")
                                    : ((tab.s.batPower ?? 0) / 1e6).toFixed(1) + "W · " + (tab.batHours >= 0 ? tab.fmtHours(tab.batHours) : "…")

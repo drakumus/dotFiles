@@ -47,15 +47,9 @@ PanelWindow {
     Timer { interval: 2500; running: true; onTriggered: osd.armed = true }
     Connections {
         target: osd.sink?.audio ?? null
-        function onVolumeChanged() { if (osd.armed) osd.show("volume"); osd.pokeBar() }
-        function onMutedChanged() { if (osd.armed) osd.show("volume"); osd.pokeBar() }
+        function onVolumeChanged() { if (osd.armed) osd.show("volume") }
+        function onMutedChanged() { if (osd.armed) osd.show("volume") }
     }
-    onSinkChanged: pokeBar()
-    // waybar's volume icon (waybar/volume.sh) re-reads on SIGRTMIN+11;
-    // coalesced so a dial drag doesn't spawn a process per step
-    function pokeBar() { barPoke.restart() }
-    Timer { id: barPoke; interval: 60; onTriggered: barSignal.running = true }
-    Process { id: barSignal; command: ["pkill", "-RTMIN+11", "-x", "waybar"] }
     Connections {
         target: osd.source?.audio ?? null
         function onMutedChanged() { if (osd.armed) osd.show("mic") }
