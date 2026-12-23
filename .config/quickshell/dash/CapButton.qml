@@ -14,24 +14,27 @@ Rectangle {
     signal clicked()
 
     implicitHeight: Theme.sp(64)
-    radius: 14
-    color: Qt.rgba(tint.r, tint.g, tint.b, live ? 0.22 : (hov.hovered ? 0.2 : 0.1))
-    border.color: hov.hovered || live ? tint : Qt.rgba(tint.r, tint.g, tint.b, 0.4)
-    border.width: 1
-    Behavior on color { ColorAnimation { duration: 120 } }
+    color: "transparent"
+    property real t: hov.hovered ? 1 : 0          // hover: the icon's crystal kindles and lights the face
+    Behavior on t { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    WoodFace { anchors.fill: parent; size: "big" }
+    RimLight { anchors.fill: parent; inset: 4.5; r: 4; glow: b.live ? 0 : b.t; srcX: row.x + glyphText.x + glyphText.width / 2; srcY: height / 2 }
+    Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 3; visible: b.live; color: Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.28) }   // recording: madder wash
+    MetalRim { anchors.fill: parent; metal: Theme.metal; r: 5; inset: 2.5; rimW: 1.5; ornate: false }
     scale: tap.pressed ? 0.97 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: b.clicked() }
 
     RowLayout {
+        id: row
         anchors.centerIn: parent
         spacing: 12
-        Text {
+        Crystal {
             id: glyphText
-            text: b.glyph
-            color: Qt.lighter(b.tint, 1.3)
-            font { family: Theme.font; pixelSize: Theme.iconL }
+            Layout.preferredWidth: 36; Layout.preferredHeight: 36
+            d: 36; glyph: b.glyph; seed: 4
+            glow: b.live ? 0.25 : b.t
             SequentialAnimation on opacity {      // pulsing while recording
                 running: b.live
                 loops: Animation.Infinite

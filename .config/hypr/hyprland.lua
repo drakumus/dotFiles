@@ -33,7 +33,10 @@ local rog         = "rog-control-center"
 hl.on("hyprland.start", function()
     -- Respawn loop: waybar 0.15.0 segfaulted in libgdk-3 on 2026-11-10 and the
     -- bar stayed gone for days. This brings it back within a second if it dies.
-    hl.exec_cmd([[sh -c 'while true; do waybar; sleep 1; done']])
+    -- 2026-12-22: waybar replaced by the Quickshell crafted bar (dash CraftedBar.qml, Theme.craftedBar).
+    -- To go back: uncomment the next line and run `qs -c dash ipc call dash setCraftedBar false`
+    -- (and set craftedBar to false in ~/.config/quickshell/dash/Theme.qml).
+    -- hl.exec_cmd([[sh -c 'while true; do waybar; sleep 1; done']])
     -- NOTE: upstream renamed swww -> awww (Arch pkg `awww`, which "provides" swww,
     -- so `pacman -Q swww` still resolves). The `swww-daemon` binary no longer
     -- exists, which is why the wallpaper vanished after the 2026-08-07 upgrade.
@@ -271,6 +274,11 @@ hl.bind(mainMod .. " + bracketleft",  hl.dsp.group.prev())
 
 -- Clipboard history (cliphist): the dash's Capture tab, search focused
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c dash ipc call dash clipboard"))
+-- dash panels by bar position, left to right (1 = bell ... 7 = clock); toggles
+for i = 1, 7 do
+    hl.bind(mainMod .. " + ALT + " .. i, hl.dsp.exec_cmd("qs -c dash ipc call dash position " .. i))
+end
+hl.bind(mainMod .. " + ALT + BackSpace", hl.dsp.exec_cmd("qs -c dash ipc call dash clearNotifications"))
 -- Colour picker: copies the hex under the cursor
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 -- Notifications / tray (dash Tray tab)

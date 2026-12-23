@@ -10,12 +10,14 @@ Rectangle {
 
     implicitHeight: Theme.sp(30)
     implicitWidth: label.implicitWidth + 24
-    radius: 15
-    // "on" = a live state, so it wears the accent colour
-    color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : (hov.hovered ? Theme.hover : Theme.surface)
-    border.color: on ? Theme.accent : "transparent"
-    border.width: 1
-    Behavior on color { ColorAnimation { duration: 120 } }
+    // crafted: an oak face in a slim forged rim; "on" (or hover) = worn cobalt paint
+    color: "transparent"
+    property real t: hov.hovered ? 1 : 0          // hover: the seal at the top middle lights the face, held in by the rim
+    Behavior on t { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    WoodFace { anchors.fill: parent; size: "chip" }      // the wood stays wood: selected / hover is light, not paint
+    RimLight { anchors.fill: parent; inset: 3.5; r: 3; srcX: width / 2; srcY: 3.5; glow: Math.max(p.on ? 0.7 : 0, p.t) }
+    MetalRim { anchors.fill: parent; metal: Theme.metal; r: 4; inset: 2; rimW: 1.1; ornate: false; opacity: p.on ? 1 : 0.75 }
+    Seal { z: 3; x: Math.round(parent.width / 2 - width / 2); y: -7; glow: Math.max(p.on ? 0.7 : 0, p.t) }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
 
     T {
@@ -23,7 +25,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: p.text
-        color: p.on ? Theme.accentText : Theme.textDim
+        color: p.on ? "#ddd6c4" : "#b3ad9e"
         elide: Text.ElideRight
         width: Math.min(implicitWidth, p.width - 16)
         horizontalAlignment: Text.AlignHCenter

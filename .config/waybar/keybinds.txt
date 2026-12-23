@@ -37,6 +37,12 @@ SUPER CTRL R         Start / stop recording (Capture tab's area + audio)
 SUPER SHIFT V        Clipboard history (search, Enter copies)
 SUPER SHIFT C        Pick colour → clipboard
 
+<b>Dash</b>
+SUPER ALT 1-7        Panel by bar position, left to right (again closes)
+SUPER ALT BackSpace  Clear all notifications
+
 <b>Other</b>
 SUPER N              Notifications & tray
 SUPER L              Lock screen
+Fn Win               Windows-key lock (keyboard firmware). If every SUPER
+                     shortcut goes dead, press Fn Win again to unlock

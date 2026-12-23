@@ -98,8 +98,21 @@ ColumnLayout {
     // --- clock + now ------------------------------------------------------
     RowLayout {
         Layout.fillWidth: true
-        spacing: 12
+        spacing: 20
 
+        Timepiece {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 210; implicitHeight: 210
+            now: tab.now
+            night: !tab.isDay
+        }
+      ColumnLayout {
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignVCenter
+        spacing: 8
+       RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
         ColumnLayout {
             spacing: 0
             Row {
@@ -126,13 +139,6 @@ ColumnLayout {
             }
         }
 
-        Item { Layout.fillWidth: true }
-        AnalogClock {
-            Layout.alignment: Qt.AlignVCenter
-            // as tall as the three header lines
-            implicitWidth: Theme.sp(74); implicitHeight: Theme.sp(74)
-            now: tab.now
-        }
         Item { Layout.fillWidth: true }
 
         // mirrors the clock column: big line, body line, caption line
@@ -161,13 +167,6 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignRight
                 text: tab.w.now?.desc ?? ""
             }
-            T {
-                role: "caption"
-                Layout.alignment: Qt.AlignRight
-                text: "feels " + (tab.w.now?.feels ?? "-") + "° · \ue373 " + (tab.w.now?.humidity ?? "-") + "%"
-                      + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
-                      + (tab.w.stale ? " · offline " + Math.round((tab.w.age ?? 0) / 3600) + "h" : "")
-            }
         }
         T {
             role: "body"
@@ -175,6 +174,17 @@ ColumnLayout {
             text: tab.w.error ? "\ue312  no weather yet" : "\ue312  …"
             color: Theme.textDim
         }
+       }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(214 / 255, 207 / 255, 189 / 255, 0.16) }
+        T {
+            role: "caption"
+            visible: tab.w.now !== undefined
+            Layout.alignment: Qt.AlignRight
+            text: "feels " + (tab.w.now?.feels ?? "-") + "° · \ue373 " + (tab.w.now?.humidity ?? "-")
+                  + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
+                  + (tab.w.stale ? " · offline " + Math.round((tab.w.age ?? 0) / 3600) + "h" : "")
+        }
+      }
     }
 
     // --- three-day forecast ------------------------------------------

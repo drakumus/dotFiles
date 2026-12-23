@@ -55,10 +55,9 @@ ColumnLayout {
             ticks: 31
             value: tab.sink?.audio?.volume ?? 0
             dimmed: tab.sink?.audio?.muted ?? false
-            centerText: Math.round(clamped * 100) + "%"
-            // speaker button toggles mute
-            centerIcon: dimmed ? "\uf026×" : (clamped < 0.34 ? "\uf027" : "\uf028")
-            centerIconColor: dimmed ? "#e0784a" : Theme.goldSoft
+            centerText: dimmed ? "MUTED" : Math.round(clamped * 100) + ""
+            // the speaker crystal toggles mute
+            centerIcon: dimmed ? "\uf026" : (clamped < 0.34 ? "\uf027" : "\uf028")
             label: "OUTPUT"
             onMoved: v => tab.setVol(tab.sink, v)
             onCenterClicked: tab.toggleMute(tab.sink)
@@ -89,8 +88,8 @@ ColumnLayout {
                 interactive: true
                 value: tab.source?.audio?.volume ?? 0
                 dimmed: tab.source?.audio?.muted ?? false
-                centerText: dimmed ? "\uf131" : "\uf130"
-                label: Math.round(clamped * 100) + "%"
+                centerIcon: dimmed ? "\uf131" : "\uf130"
+                label: dimmed ? "muted" : Math.round(clamped * 100) + ""
                 onMoved: v => tab.setVol(tab.source, v)
                 onCenterClicked: tab.toggleMute(tab.source)
             }

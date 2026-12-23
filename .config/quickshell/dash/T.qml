@@ -10,6 +10,8 @@ Text {
     font.family: Theme.font
     font.pixelSize: style.size
     font.bold: style.bold
+    font.weight: style.bold ? Font.Bold : Font.Medium     // printed: matte ink, a touch heavy
+    opacity: 0.92
     font.letterSpacing: style.spacing
     font.capitalization: style.caps ? Font.AllUppercase : Font.MixedCase
 }

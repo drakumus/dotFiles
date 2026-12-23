@@ -1,0 +1,29 @@
+#version 440
+// The panel's stone, lit live: a normal map (rg = normal xy, b = cavity, a = shape) under one point light, the
+// open tab's crystal on the bar. No light is painted into the texture.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    float spread;        // 0..1: how far the light has spread since the panel opened
+    vec2 lightPos;       // px, in the slab's own coordinates
+    vec2 size;           // px
+};
+layout(binding = 1) uniform sampler2D source;
+
+void main() {
+    vec4 t = texture(source, qt_TexCoord0);
+    vec3 n = normalize(vec3(t.r * 2.0 - 1.0, t.g * 2.0 - 1.0, 0.0) + vec3(0.0, 0.0, sqrt(max(0.0, 1.0 - dot(t.rg * 2.0 - 1.0, t.rg * 2.0 - 1.0)))));
+    vec2 p = qt_TexCoord0 * size;
+    vec3 toL = vec3(lightPos - p, 150.0);
+    float d = length(toL.xy);
+    vec3 L = normalize(toL);
+    float lam = max(0.0, dot(n, L));
+    float reach = 70.0 + 560.0 * spread;
+    float fall = 1.0 / (1.0 + (d / reach) * (d / reach));
+    float amb = 0.30 + 0.20 * n.z;                                     // no direction: only how much the surface faces out
+    vec3 base = vec3(46.0, 48.0, 66.0) / 255.0 * (t.b * 1.2);
+    vec3 lit = base * (amb + 2.1 * lam * fall * (1.25 - 0.25 * spread) * vec3(0.70, 0.84, 1.0));
+    fragColor = vec4(lit, 1.0) * t.a * qt_Opacity;
+}
