@@ -27,19 +27,12 @@ ShellRoot {
                                  ["network", "\uf1eb  Network"], ["system", "\uf2db  System"], ["time", "\uf017  Time"]]
     readonly property int tabIndex: Math.max(0, tabs.findIndex(t => t[0] === tab))
     // dash tab at bar position n (1-based, left to right)
-    function tabAt(n) {
-        const g = geo?.groups ?? {}
-        const order = Object.keys(g).sort((a, b) => g[a].x - g[b].x)
-        return order[n - 1] ?? ""
-    }
+    function tabAt(n) { return Dims.tabOrder[n - 1] ?? "" }
     function cycleTab(dir) { setTab(tabs[(tabIndex + dir + tabs.length) % tabs.length][0]) }
     // Switching to a tab on the other side of the bar (or opening) moves the
     // panel: nothing slides or cross-fades, it fades in instead.
     property bool jump: false
-    function sideOf(t) {
-        const g = geo?.groups?.[t]
-        return g && g.x + g.w / 2 < screenW / 2 ? "left" : "right"
-    }
+    function sideOf(t) { return Dims.onLeft(t) ? "left" : "right" }
     function setTab(t) {
         if (!open || sideOf(t) !== sideOf(tab)) {
             jump = true
@@ -61,9 +54,6 @@ ShellRoot {
         function close(): void { root.close() }
         function tabHeights(): string { return root.measure() }
         function testScreen(on: string): void { root.testOnHeadless = on === "true" }
-        // A/B switches for the two optimisations: dash setSmokeScale 1|0.5 ; dash setHaze shader|canvas
-        function setSmokeScale(v: string): void { Theme.smokeScale = parseFloat(v) }
-        function setHaze(mode: string): void { Theme.hazeInShader = mode !== "canvas" }
         function smokeAt(p: string): void { root.smokeDbg = parseFloat(p) }
         // SUPER+ALT+<n>: toggle the panel at bar position n (1 = leftmost),
         // read from the measured layout, so it follows the bar's order
@@ -133,27 +123,23 @@ ShellRoot {
     }
 
     // Opening from closed starts the arrival: smoke pours from the tab's dark crystal, the crystal catches, and its
-    // light drives the smoke off (see smokeOver, tabLight, BarTab). Everything is timed from smokeT0.
+    // light drives the smoke off (see smokeOver, Light.qml, BarTab). Everything is timed from Arrival.t0.
     function toggleTab(t) {
         if (root.open && root.tab === t) { root.close(); return }
         if (root.open) { root.setTab(t); return }
         root.slowIgnite = true; kindleAt.restart()                  // before the tab changes: the crystal reads it as it starts to light
         root.flareHold = true; flareOff.restart()                   // ...and it flares until the smoke has gone
         root.setTab(t)
-        root.smokeT0 = Date.now()                                   // the arrival's clock starts now
+        Arrival.start()                                             // the arrival's clock starts now
         root.open = true
     }
-    property real smokeT0: 0
     // The tab's crystal lights only once the smoke has covered the panel: its light then expands and drives the smoke off.
     // The crystal starts lighting at the click, on the render thread, over exactly the time the smoke takes to give
-    // way, on a curve that stays dark almost to the end and then catches (BarTab.igniteMs).
-    readonly property int smokeDur: 1550      // ms: the whole arrival: smoke covers by 0.194 (300 ms), the crystal catches at catchAt (550 ms),
-                                              // then the smoke retreats over 1000 ms with the light following it
-    readonly property real catchAt: 0.355
+    // way, on a curve that stays dark almost to the end and then catches (BarTab.igniteMs). Timing: Arrival.qml.
     property bool slowIgnite: false
     property bool flareHold: false
-    Timer { id: flareOff; interval: 1.05 * root.smokeDur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
-    Timer { id: kindleAt; interval: (root.catchAt + 0.06) * root.smokeDur; onTriggered: root.slowIgnite = false }
+    Timer { id: flareOff; interval: 1.05 * Arrival.dur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
+    Timer { id: kindleAt; interval: Arrival.catchMs + 90; onTriggered: root.slowIgnite = false }
     BarStatus { id: barStatus }
     Variants {
         model: Quickshell.screens
@@ -161,17 +147,16 @@ ShellRoot {
             required property var modelData
             screen: modelData
             anchors { top: true; left: true; right: true }
-            implicitHeight: 62
+            implicitHeight: Dims.barWindowH
             color: "transparent"
             exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 52
+            exclusiveZone: Dims.barH
             WlrLayershell.namespace: "quickshell:bar"
             WlrLayershell.layer: WlrLayer.Top
             CraftedBar {
                 anchors.left: parent.left; anchors.right: parent.right
                 activeTab: root.open ? root.tab : ""
-                igniteMs: root.slowIgnite ? root.catchAt * root.smokeDur : 130
-                arrivalMs: root.smokeDur
+                igniteMs: root.slowIgnite ? Arrival.catchMs : 130
                 flareHold: root.flareHold
                 jump: root.jump
                 timeText: barStatus.timeText
@@ -191,16 +176,15 @@ ShellRoot {
         }
     }
 
-    // Where each tab's crystal sits on the bar (logical px): the panel hangs under it and is lit from it.
+    // Layout lives in Dims.qml. `geo` is the same information in the shape the popups and the OSD take.
+    readonly property real screenW: Quickshell.screens[0]?.width ?? 2048
     readonly property var geo: {
-        const w = Quickshell.screens[0]?.width ?? 2048, rx = w - 494, g = {}
-        const cx = { tray: 34, keys: 110, capture: rx + 51, audio: rx + 127, network: rx + 203, system: rx + 279, time: rx + 355 }
-        for (const t in cx) g[t] = { x: cx[t] - 26, w: 52 }
-        return { barBottom: 52, screenWidth: w, groups: g }
+        const g = {}
+        for (const t of Dims.tabOrder) g[t] = { x: Dims.crystalX(t, screenW) - 26, w: 52 }
+        return { barBottom: Dims.barH, screenWidth: screenW, groups: g }
     }
-    readonly property real barBottom: geo?.barBottom ?? 42
-    readonly property real screenW: geo?.screenWidth ?? 2048
-    readonly property real panelW: 640       // every tab is laid out for this width
+    readonly property real barBottom: Dims.barH
+    readonly property real panelW: Dims.panelW       // every tab is laid out for this width
 
     PanelWindow {
         id: panel
@@ -222,10 +206,10 @@ ShellRoot {
         // The window is a fixed full-screen-height surface while open and the
         // panel is drawn inside it. The transparent area is outside the input
         // mask, so clicks there fall through to the click-outside catcher.
-        // The panel is one fixed slab (Theme.panelH): tabs shorter than it leave
+        // The panel is one fixed slab (Dims.panelH): tabs shorter than it leave
         // bare stone, taller ones scroll.
-        readonly property real gap: 8                 // air between the bar and the slab
-        readonly property real edge: 14               // ...and between the slab and the screen edge
+        readonly property real gap: Dims.panelGap
+        readonly property real edge: Dims.panelEdge
         screen: (root.testOnHeadless ? Quickshell.screens.find(s => s.name.startsWith("HEADLESS")) : null) ?? Quickshell.screens[0]
         implicitHeight: screen?.height ?? 1152
         // explicit geometry: a Region bound to the item did not follow when the frame (its parent) moved to the other side of the screen
@@ -238,7 +222,11 @@ ShellRoot {
         WlrLayershell.keyboardFocus: root.open && !root.testOnHeadless ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         property int lastIndex: 0
-        readonly property var group: root.geo?.groups?.[root.tab] ?? null
+        // The tab's crystal is the panel's light (Light.qml). When it changes with the panel open on the same side,
+        // the light cross-fades from the old crystal; otherwise it jumps.
+        readonly property real crystalX: Dims.crystalX(root.tab, root.screenW)
+        onCrystalXChanged: Light.moveTo(crystalX, root.open && panel.settled && !root.jump)
+        Component.onCompleted: Light.moveTo(crystalX, false)
         readonly property bool onLeft: root.sideOf(root.tab) === "left"
         readonly property real panelX: onLeft ? edge : root.screenW - root.panelW - edge      // from the screen, not the window: the window has no width until it is mapped
         function refade() { fadeIn.restart() }
@@ -249,8 +237,8 @@ ShellRoot {
         function arrived() {                               // the panel has just been opened
             settled = false
             frame.opacity = 1; frame.joinSmoke(); settle.restart()
-            if (frame.smoking) tabLight.arrive()          // on the arrival's clock, with the orb and the smoke
-            else tabLight.kindle()
+            if (frame.smoking) Light.arrive()             // on the arrival's clock, with the orb and the smoke
+            else Light.kindle()
         }
         MouseArea {                                        // click anywhere off the slab: close
             id: closer
@@ -268,7 +256,7 @@ ShellRoot {
                 // new tab's content slides in from the side we're moving toward
                 const dir = Math.sign(root.tabIndex - panel.lastIndex) || 1
                 panel.lastIndex = root.tabIndex
-                if (root.open) { slideX.from = 16 * dir; tabIn.restart() }      // the light cross-fades by itself (tabLight.onLxChanged)
+                if (root.open) { slideX.from = 16 * dir; tabIn.restart() }      // the light cross-fades by itself (panel.onCrystalXChanged)
             }
             function onOpenChanged() {
                 panel.lastIndex = root.tabIndex
@@ -284,7 +272,7 @@ ShellRoot {
             readonly property real pad: 20
             x: panel.panelX - pad
             width: root.panelW + 2 * pad
-            height: root.barBottom + panel.gap + Theme.panelH + pad
+            height: root.barBottom + panel.gap + Dims.panelH + pad
             NumberAnimation { id: fadeIn; target: frame; property: "opacity"; from: 0; to: 1; duration: 140 }
 
             // Arrival: the panel phases in out of black smoke that billows from the tab's crystal (shaders/smoke.frag).
@@ -301,12 +289,12 @@ ShellRoot {
                 interval: 16; repeat: true
                 running: frame.smoking
                 onTriggered: {
-                    const p = (Date.now() - root.smokeT0) / root.smokeDur
+                    const p = Arrival.progress()
                     if (p >= 1) { frame.smoke = 1; frame.smoking = false } else frame.smoke = Math.max(0, p)
                 }
             }
             function joinSmoke() {
-                const p0 = (Date.now() - root.smokeT0) / root.smokeDur
+                const p0 = Arrival.progress()
                 if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return }          // opened some other way: no smoke
                 smoke = p0; smoking = true; smokeOver.play(p0)
             }
@@ -318,82 +306,28 @@ ShellRoot {
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: {} }      // the slab itself: clicks stop here, they do not close
                 y: root.barBottom + panel.gap
                 width: root.panelW
-                height: Theme.panelH
+                height: Dims.panelH
                 // The stone is lit live: a normal map under one point light, the open tab's crystal (shaders/slab.frag).
                 Image { id: slabNormal; anchors.fill: parent; source: "panel/slab-normal-640x970.png"; smooth: true; visible: false }
                 ShaderEffect {
                     anchors.fill: parent
+                    readonly property real ly: Light.y - (root.barBottom + panel.gap)       // the crystal, in the slab's own coordinates
                     property var source: slabNormal
-                    property real spread: tabLight.spread
-                    property point lightPos: Qt.point(tabLight.lx, -(panel.gap + 26))
                     property size size: Qt.size(width, height)
-                    property point lightPosB: Qt.point(tabLight.prevLx, -(panel.gap + 26))
-                    property real gainB: tabLight.prevGain
-                    property real gainA: tabLight.share
-                    property real front: tabLight.front
-                    property real hazeK: Theme.hazeInShader ? 1 : 0
-                    fragmentShader: "shaders/slab-v6.frag.qsb"
+                    property point lightPos: Qt.point(Light.x - panel.panelX, ly)
+                    property point lightPosB: Qt.point(Light.prevX - panel.panelX, ly)
+                    property real gainA: Light.share
+                    property real gainB: Light.prevGain
+                    property real spread: Light.spread
+                    property real reach: Light.reach
+                    property real reachB: Light.fullReach
+                    property real front: Light.front
+                    property real lift: Light.lift
+                    property real frontRamp: Light.frontRamp
+                    property real hazeR: Light.hazeRadius
+                    fragmentShader: "shaders/slab-v7.frag.qsb"
                 }
-                MetalRim { anchors.fill: parent; anchors.margins: -12; broken: true; inset: 16; evenLight: true }
-                // The open tab's crystal on the bar is a light source: its soft light falls on the slab below it.
-                Canvas {
-                    id: tabLight
-                    anchors.fill: parent
-                    visible: !Theme.hazeInShader       // the haze is normally part of the stone's shader now; this canvas is the old way (dash setHaze canvas)
-                    property real lx: panel.group ? panel.group.x + panel.group.w / 2 - panel.panelX : width / 2
-                    // Switching tabs: a level cross-fade between two lights. The new crystal's light comes up at full reach
-                    // as the old one (prevLx) goes down, their shares always adding to one, so the stone keeps an even
-                    // brightness while the light visibly moves from one crystal to the other.
-                    property real lastLx: NaN
-                    property real prevLx: 0
-                    property real share: 1                 // the current light's share
-                    readonly property real prevGain: 1 - share
-                    onShareChanged: { Theme.lightGain = share; Theme.prevGain = 1 - share; requestPaint() }
-                    NumberAnimation { id: prevFade; target: tabLight; property: "share"; from: 0; to: 1; duration: 750; easing.type: Easing.InOutSine }
-                    onLxChanged: {
-                        if (panel.settled && !root.jump && !isNaN(lastLx) && lastLx !== lx) { prevLx = lastLx; Theme.prevLightX = panel.panelX + lastLx; prevFade.restart() }
-                        lastLx = lx; requestPaint()
-                    }
-                    // When the panel opens (or the tab changes) the light spreads out from the crystal across the slab.
-                    property real spread: 1
-                    onSpreadChanged: { requestPaint(); Theme.lightSpread = spread }
-                    readonly property real wx: panel.panelX + lx
-                    onWxChanged: Theme.lightX = wx
-                    Component.onCompleted: Theme.lightX = wx
-                    NumberAnimation { id: spreadIn; target: tabLight; property: "spread"; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
-                    function kindle() { spreadIn.restart() }
-                    // Arriving from closed: the spread is read off the same clock as the orb and the smoke (it starts when
-                    // the orb catches, at 0.42 of the arrival), not started by a timer that the mapping stall can delay.
-                    // `front` (px from the crystal): the light is at full reach, but only as far out as this front, which
-                    // trails the smoke's retreating edge by a fixed distance at the same speed. Between the two there is a
-                    // band of stone that the smoke has left and the light has not yet reached.
-                    property real front: 1e6
-                    onFrontChanged: { Theme.lightFront = front; requestPaint() }
-                    function arrive() { spreadIn.stop(); spread = 1; front = 0; byClock.start() }
-                    Timer {
-                        id: byClock
-                        interval: 16; repeat: true
-                        onTriggered: {
-                            const p = (Date.now() - root.smokeT0) / root.smokeDur, burn = (p - root.catchAt) / (1 - root.catchAt)
-                            // the smoke's edge is at about burn * 1610 - 120 px (smoke.frag); the light follows 230 px behind
-                            if (burn >= 1.25) { tabLight.front = 1e6; stop() } else tabLight.front = Math.max(0, burn * 1610 - 350)
-                        }
-                    }
-                    onPaint: {
-                        const c = getContext("2d"); c.reset()
-                        const sy = -(panel.gap + 26), R = 110 + 990 * spread, k = 0.5 * (1.35 - 0.35 * spread) * share      // a haze over stone and rim; the stone itself is lit by its shader
-                        const g = c.createRadialGradient(lx, sy, 0, lx, sy, R)
-                        for (const [pos, a] of [[0, 0.34], [0.12, 0.19], [0.25, 0.13], [0.4, 0.085], [0.55, 0.055], [0.75, 0.03], [1, 0]])
-                            g.addColorStop(pos, "rgba(100,165,250," + (a * k * Math.max(0, Math.min(1, (front - pos * R) / 150))).toFixed(3) + ")")     // only as far as the front
-                        c.fillStyle = g; c.fillRect(0, 0, width, height)
-                        if (prevGain > 0.01) {          // the previous crystal's haze, fading
-                            const kb = 0.5 * prevGain, gb = c.createRadialGradient(prevLx, sy, 0, prevLx, sy, 1100)
-                            gb.addColorStop(0, "rgba(120,185,255," + (0.34 * kb) + ")"); gb.addColorStop(0.12, "rgba(105,170,250," + (0.19 * kb) + ")")
-                            gb.addColorStop(0.4, "rgba(85,145,240," + (0.085 * kb) + ")"); gb.addColorStop(0.75, "rgba(70,130,235," + (0.03 * kb) + ")"); gb.addColorStop(1, "rgba(60,120,230,0)")
-                            c.fillStyle = gb; c.fillRect(0, 0, width, height)
-                        }
-                    }
-                }
+                MetalRim { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; broken: true; inset: 16; evenLight: true }
 
                 focus: true
                 Keys.onEscapePressed: root.close()
@@ -448,7 +382,7 @@ ShellRoot {
                             visible: root.tab === "keys"
                             active: root.open && root.tab === "keys"
                             // room below the bar minus filter box, footer and margins
-                            maxListHeight: Theme.panelH - 150
+                            maxListHeight: Dims.panelH - 150
                             onCloseRequested: root.close()
                             onCycle: dir => root.cycleTab(dir)
                         }
@@ -521,22 +455,25 @@ ShellRoot {
 
         // The arrival smoke: plain transparent smoke laid over the finished panel, which is drawn straight to the
         // screen underneath. Its progress runs on the render thread from the click. It is drawn into a layer at
-        // Theme.smokeScale of the screen's pixels (0.5 = a quarter of the work; smoke is soft, so it should not show).
+        // Arrival.smokeScale of the screen's pixels (half = a quarter of the work; smoke is soft, so it does not show).
         ShaderEffect {
             id: smokeOver
             x: frame.x - 24; y: 0; width: frame.width + 48; height: frame.height + 30
             visible: frame.smoking || root.smokeDbg >= 0
             property real progress: 0
             property point origin: Qt.point(frame.x - 24, 0)
-            property point lightPos: Qt.point(Theme.lightX, 26)
+            property point lightPos: Qt.point(Light.x, Light.y)
             property size size: Qt.size(width, height)
-            property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Theme.panelH)
-            fragmentShader: "shaders/smokefx-v10.frag.qsb"
-            layer.enabled: Theme.smokeScale < 0.99
+            property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Dims.panelH)
+            property real coverAt: Arrival.coverAt
+            property real catchAt: Arrival.catchAt
+            property real overhang: Dims.rimOverhang
+            fragmentShader: "shaders/smoke-v11.frag.qsb"
+            layer.enabled: true
             layer.smooth: true
-            layer.textureSize: Qt.size(Math.ceil(width * (panel.screen?.devicePixelRatio ?? 1.25) * Theme.smokeScale), Math.ceil(height * (panel.screen?.devicePixelRatio ?? 1.25) * Theme.smokeScale))
+            layer.textureSize: Qt.size(Math.ceil(width * (panel.screen?.devicePixelRatio ?? 1.25) * Arrival.smokeScale), Math.ceil(height * (panel.screen?.devicePixelRatio ?? 1.25) * Arrival.smokeScale))
             UniformAnimator { id: smokeRun; target: smokeOver; uniform: "progress"; to: 1 }
-            function play(p0) { smokeRun.stop(); progress = p0; smokeRun.from = p0; smokeRun.duration = (1 - p0) * root.smokeDur; smokeRun.start() }
+            function play(p0) { smokeRun.stop(); progress = p0; smokeRun.from = p0; smokeRun.duration = (1 - p0) * Arrival.dur; smokeRun.start() }
             Connections { target: root; function onSmokeDbgChanged() { if (root.smokeDbg >= 0) { smokeRun.stop(); smokeOver.progress = root.smokeDbg } } }
         }
     }

@@ -10,7 +10,6 @@ Crystal {
     property string tab: ""
     property real cx: 0
     property bool on: false
-    property int arrivalMs: 1550       // the whole arrival; the flare's scheduled fade is laid out over it
     property int igniteMs: 130         // how long lighting takes; long = stays dark, then catches at the end (arrival from closed)
     property bool flareHold: false     // arrival: keep flaring until the smoke is gone
     property bool quick: false         // the tab is moving to the other side: go out promptly, no lingering cross-fade
@@ -20,8 +19,8 @@ Crystal {
     // left and come back.
     property bool stale: false
     signal picked(string tab)
-    d: 40; y: 6
-    x: cx - 20
+    d: Dims.crystalD; y: Dims.crystalY - d / 2
+    x: cx - d / 2
     glow: 0
 
     Crystal { id: hov; anchors.fill: parent; d: tabc.d; glow: 0; hint: 1; seed: tabc.seed; glyph: tabc.glyph; fam: tabc.fam; frac: tabc.frac
@@ -56,7 +55,7 @@ Crystal {
             if (igniteMs > 200) {                                   // arrival: it catches already flaring
                 go(aHov, hov, 0, 60, Easing.OutCubic); go(aFlare, flare, 1, igniteMs, Easing.InExpo)
                 aWrap.stop(); flareWrap.opacity = 1
-                aWrap.duration = arrivalMs; aWrap.start()      // even with the pointer resting on it from the click (see stale)
+                aWrap.duration = Arrival.dur; aWrap.start()      // even with the pointer resting on it from the click (see stale)
             }
             else settle()
         } else { go(aLit, lit, 0, quick ? 140 : 520, quick ? Easing.OutCubic : Easing.InOutQuad); go(aFlare, flare, 0, 200, Easing.OutCubic); settle() }     // it dies down slowly: no blink between tabs

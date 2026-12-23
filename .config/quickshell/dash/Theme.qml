@@ -32,22 +32,6 @@ Singleton {
     // (Gold by day is planned: it becomes a second palette chosen here, nothing else needs to know.)
     readonly property var metalStops: ["#07080b", "#4c525e", "#9aa2b0", "#d9dee6", "#ffffff"]
     function brassStops() { return ["#0b0805", "#5e4219", "#a9813d", "#dcbc78", "#fff0c8"] }
-    // The open tab's bar crystal as a light: where it is (window px) and how far its light has spread (0..1).
-    // Written by the panel; metal on the panel (the timepiece) reads it to catch that light.
-    property real lightX: 0
-    property real lightY: 26
-    // Optimisations under test (switchable live: dash setSmokeScale / setHaze)
-    property real smokeScale: 0.5       // the arrival smoke is drawn at this fraction of the screen's pixels
-    property bool hazeInShader: true    // the soft haze round the crystal's light is part of the stone's shader, not a canvas redrawn in script
-    property real lightSpread: 1
-    property real lightFront: 1e6       // px from the crystal: on arrival the light advances as a front behind the smoke
-    // Switching tabs: the previous crystal's light, fading out (0..1) while the new one spreads, so nothing blinks.
-    property real prevLightX: 0
-    property real prevGain: 0
-    property real lightGain: 1          // the current light's share; lightGain + prevGain = 1 through a switch
-    readonly property real panelH: 970          // the panel is one fixed slab
-    // light level at a point of the panel (same model as the slab: one light, upper left)
-
     // ---- Type ------------------------------------------------------------
     // Three text sizes, plus one display size for big numerals only (clock,
     // temperature, OSD). Use the T component with a role rather than setting
