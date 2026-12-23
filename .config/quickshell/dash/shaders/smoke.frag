@@ -44,10 +44,12 @@ void main() {
     // 1. the smoke forms: it seeps out of the dark crystal as thin tendrils that thicken into a solid cloud. `age` is
     //    how long ago the leading edge passed this point; the densest wisps show first, then the gaps close. By
     //    coverAt it is solid over the whole slab (the panel is put underneath only then).
-    float age = (progress / coverAt) * 2.55 - d - (n - 0.5) * 0.45;
+    // The thickening takes nearly the whole time up to coverAt everywhere (distance from the crystal only delays it a
+    // little), so there is no stretch where finished smoke just sits waiting.
+    float age = (progress / coverAt) * 1.72 - d * 0.35 - (n - 0.5) * 0.45;
     float billow = mix(n, wisps, 0.55);
     float thr = mix(0.60, 0.26, clamp(age, 0.0, 1.0));                  // what a wisp must be to show yet: only the densest at first
-    float cover = max(smoothstep(thr - 0.07, thr + 0.09, billow) * smoothstep(0.0, 0.10, age), smoothstep(0.85, 1.28, age));
+    float cover = max(smoothstep(thr - 0.07, thr + 0.09, billow) * smoothstep(0.0, 0.10, age), smoothstep(0.80, 1.15, age));
     // 2. from catchAt the crystal lights and its light expands from it, pushing the smoke away ahead of it
     float clear = smoothstep(0.0, 0.26, burn * 1.75 - d * 1.25 - (n - 0.5) * 0.34);
 

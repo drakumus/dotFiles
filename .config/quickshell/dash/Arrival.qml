@@ -8,7 +8,7 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property int coverMs: 620             // the smoke has formed: it has thickened to cover the slab
+    readonly property int coverMs: 700             // the smoke has formed: it has thickened to cover the slab
     readonly property int catchMs: 720             // the crystal catches; the smoke starts to give way
     readonly property int retreatMs: 1000          // ...and is gone this long after
     readonly property int dur: catchMs + retreatMs
