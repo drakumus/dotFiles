@@ -8,20 +8,20 @@ Item {
     id: bar
     height: 60
     property string activeTab: ""          // the open dash tab, or "" when closed
-    property string timeText: "00:00"
-    property string volumeIcon: ""         // SVG paths from the existing status scripts
-    property string batteryIcon: ""
-    property string networkGlyph: "\uf1eb"
-    property int notifCount: 0
-    property bool recording: false
-    property var workspaces: []            // [{ id, name }] in order
-    property int activeWorkspace: 0
-    property string workspaceName: ""
-    property string submap: ""
+    readonly property string timeText: BarInfo.timeText
+    readonly property string volumeIcon: BarInfo.volumeIcon         // SVG paths from the existing status scripts
+    readonly property string batteryIcon: BarInfo.batteryIcon
+    readonly property string networkGlyph: BarInfo.networkGlyph
+    readonly property int notifCount: Notifs.unread
+    readonly property bool recording: Capture.recording
+    readonly property var workspaces: BarInfo.workspaces            // [{ id, name }] in order
+    readonly property int activeWorkspace: BarInfo.activeWorkspace
+    readonly property string workspaceName: BarInfo.workspaceName
+    readonly property string submap: BarInfo.submap
     property int igniteMs: 130             // passed to the tab crystals and their light on the slate
     property bool flareHold: false         // arrival: the lit crystal flares until the smoke is gone
     property bool jump: false              // the tab is changing to the other side of the bar (a different panel): no cross-fade
-    property bool special: false           // show the phi rune instead of the workspace number
+    readonly property bool special: BarInfo.special           // show the phi rune instead of the workspace number
     signal tabClicked(string tab)
     signal workspaceClicked(int id)
 

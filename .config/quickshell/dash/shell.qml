@@ -140,7 +140,6 @@ ShellRoot {
     property bool flareHold: false
     Timer { id: flareOff; interval: 1.05 * Arrival.dur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
     Timer { id: kindleAt; interval: Arrival.catchMs + 90; onTriggered: root.slowIgnite = false }
-    BarStatus { id: barStatus }
     Variants {
         model: Quickshell.screens
         PanelWindow {
@@ -159,17 +158,6 @@ ShellRoot {
                 igniteMs: root.slowIgnite ? Arrival.catchMs : 130
                 flareHold: root.flareHold
                 jump: root.jump
-                timeText: barStatus.timeText
-                volumeIcon: barStatus.volumeIcon
-                batteryIcon: barStatus.batteryIcon
-                networkGlyph: barStatus.networkGlyph
-                notifCount: Notifs.unread
-                recording: Capture.recording
-                workspaces: barStatus.workspaces
-                activeWorkspace: barStatus.activeWorkspace
-                workspaceName: barStatus.workspaceName
-                submap: barStatus.submap
-                special: barStatus.special
                 onTabClicked: t => root.toggleTab(t)
                 onWorkspaceClicked: id => Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
             }
@@ -193,7 +181,7 @@ ShellRoot {
         // up: closed, it shows nothing, takes no clicks (empty mask) and no keys.
         // ...except while a fullscreen window covers the bar: then nothing of the dash sits over it (it comes back if
         // a panel is opened by its keybind).
-        visible: !barStatus.barHidden || root.open
+        visible: !BarInfo.barHidden || root.open
         color: "transparent"
 
         // A full-width strip over the bar; the panel (frame) sits flush with
@@ -307,27 +295,7 @@ ShellRoot {
                 y: root.barBottom + panel.gap
                 width: root.panelW
                 height: Dims.panelH
-                // The stone is lit live: a normal map under one point light, the open tab's crystal (shaders/slab.frag).
-                Image { id: slabNormal; anchors.fill: parent; source: "panel/slab-normal-640x970.png"; smooth: true; visible: false }
-                ShaderEffect {
-                    anchors.fill: parent
-                    readonly property real ly: Light.y - (root.barBottom + panel.gap)       // the crystal, in the slab's own coordinates
-                    property var source: slabNormal
-                    property size size: Qt.size(width, height)
-                    property point lightPos: Qt.point(Light.x - panel.panelX, ly)
-                    property point lightPosB: Qt.point(Light.prevX - panel.panelX, ly)
-                    property real gainA: Light.share
-                    property real gainB: Light.prevGain
-                    property real spread: Light.spread
-                    property real reach: Light.reach
-                    property real reachB: Light.fullReach
-                    property real front: Light.front
-                    property real lift: Light.lift
-                    property real frontRamp: Light.frontRamp
-                    property real hazeR: Light.hazeRadius
-                    fragmentShader: "shaders/slab-v7.frag.qsb"
-                }
-                MetalRim { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; broken: true; inset: 16; evenLight: true }
+                Slab { anchors.fill: parent; slabX: panel.panelX; slabY: root.barBottom + panel.gap }
 
                 focus: true
                 Keys.onEscapePressed: root.close()
@@ -443,28 +411,14 @@ ShellRoot {
             }
         }
 
-        // The arrival smoke: plain transparent smoke laid over the finished panel, which is drawn straight to the
-        // screen underneath. Its progress runs on the render thread from the click. It is drawn into a layer at
-        // Arrival.smokeScale of the screen's pixels (half = a quarter of the work; smoke is soft, so it does not show).
-        ShaderEffect {
+        Smoke {
             id: smokeOver
             x: frame.x - 24; y: 0; width: frame.width + 48; height: frame.height + 30
             visible: frame.smoking || root.smokeDbg >= 0
-            property real progress: 0
-            property point origin: Qt.point(frame.x - 24, 0)
-            property point lightPos: Qt.point(Light.x, Light.y)
-            property size size: Qt.size(width, height)
-            property vector4d rect: Qt.vector4d(panel.panelX, root.barBottom + panel.gap, root.panelW, Dims.panelH)
-            property real coverAt: Arrival.coverAt
-            property real catchAt: Arrival.catchAt
-            property real overhang: Dims.rimOverhang
-            fragmentShader: "shaders/smoke-v11.frag.qsb"
-            layer.enabled: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.ceil(width * (panel.screen?.devicePixelRatio ?? 1.25) * Arrival.smokeScale), Math.ceil(height * (panel.screen?.devicePixelRatio ?? 1.25) * Arrival.smokeScale))
-            UniformAnimator { id: smokeRun; target: smokeOver; uniform: "progress"; to: 1 }
-            function play(p0) { smokeRun.stop(); progress = p0; smokeRun.from = p0; smokeRun.duration = (1 - p0) * Arrival.dur; smokeRun.start() }
-            Connections { target: root; function onSmokeDbgChanged() { if (root.smokeDbg >= 0) { smokeRun.stop(); smokeOver.progress = root.smokeDbg } } }
+            originX: x; originY: y
+            slab: Qt.rect(panel.panelX, root.barBottom + panel.gap, root.panelW, Dims.panelH)
+            dpr: panel.screen?.devicePixelRatio ?? 1.25
+            hold: root.smokeDbg
         }
     }
 }

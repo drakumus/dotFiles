@@ -1,0 +1,29 @@
+// The panel's body: the stone slab, lit live by the open tab's crystal (shaders/slab.frag: a normal map under
+// the lights described by Light.qml), in its forged rim. `slabX`, `slabY`: where its top-left is on screen.
+import QtQuick
+
+Item {
+    id: slab
+    property real slabX: 0
+    property real slabY: 0
+    Image { id: normals; anchors.fill: parent; source: "panel/slab-normal-640x970.png"; smooth: true; visible: false }
+    ShaderEffect {
+        anchors.fill: parent
+        readonly property real ly: Light.y - slab.slabY                  // the crystal, in the slab's own coordinates
+        property var source: normals
+        property size size: Qt.size(width, height)
+        property point lightPos: Qt.point(Light.x - slab.slabX, ly)
+        property point lightPosB: Qt.point(Light.prevX - slab.slabX, ly)
+        property real gainA: Light.share
+        property real gainB: Light.prevGain
+        property real spread: Light.spread
+        property real reach: Light.reach
+        property real reachB: Light.fullReach
+        property real front: Light.front
+        property real lift: Light.lift
+        property real frontRamp: Light.frontRamp
+        property real hazeR: Light.hazeRadius
+        fragmentShader: "shaders/slab-v7.frag.qsb"
+    }
+    MetalRim { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; broken: true; inset: 16; evenLight: true }
+}

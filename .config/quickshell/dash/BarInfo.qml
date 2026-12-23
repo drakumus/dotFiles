@@ -1,15 +1,15 @@
-// Live status for the crafted bar's crystals: the same information waybar's modules showed.
+// Live status for the crafted bar's crystals (a singleton: the bar reads it directly).
 // Read-only: it never connects, scans or toggles anything, and never touches the dGPU
 // (battery.sh only reads runtime_status).
+pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 
-Item {
+Singleton {
     id: st
-    visible: false
 
     // ---- clock
     SystemClock { id: clk; precision: SystemClock.Minutes }
