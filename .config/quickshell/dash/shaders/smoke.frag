@@ -41,15 +41,14 @@ void main() {
     float n = fbm(q / 105.0 + drift + warp * 2.2);                       // churning: the noise is dragged through itself
     float wisps = fbm(q / 44.0 + drift * 2.1 + n * 2.0);
 
-    // 1. the smoke forms: it seeps out of the dark crystal as thin tendrils that thicken into a solid cloud. `age` is
-    //    how long ago the leading edge passed this point; the densest wisps show first, then the gaps close. By
-    //    coverAt it is solid over the whole slab (the panel is put underneath only then).
-    // The thickening takes nearly the whole time up to coverAt everywhere (distance from the crystal only delays it a
-    // little), so there is no stretch where finished smoke just sits waiting.
-    float age = (progress / coverAt) * 1.72 - d * 0.35 - (n - 0.5) * 0.45;
+    // 1. the smoke forms as a sweep out from the dark crystal that takes the whole time up to coverAt to reach the far
+    //    corner. `age` is how far behind the leading edge this point is: at the edge only the densest wisps show, and
+    //    within a short band behind it the gaps close into solid smoke.
+    float form = progress / coverAt;
+    float age = form * 1.30 - d - (n - 0.5) * 0.45;
     float billow = mix(n, wisps, 0.55);
-    float thr = mix(0.60, 0.26, clamp(age, 0.0, 1.0));                  // what a wisp must be to show yet: only the densest at first
-    float cover = max(smoothstep(thr - 0.07, thr + 0.09, billow) * smoothstep(0.0, 0.10, age), smoothstep(0.80, 1.15, age));
+    float thr = mix(0.60, 0.26, clamp(age / 0.42, 0.0, 1.0));           // what a wisp must be to show yet: only the densest at first
+    float cover = max(smoothstep(thr - 0.07, thr + 0.09, billow) * smoothstep(0.0, 0.08, age), max(smoothstep(0.30, 0.44, age), smoothstep(0.90, 1.0, form)));     // ...and any gap left is closed in the last tenth
     // 2. from catchAt the crystal lights and its light expands from it, pushing the smoke away ahead of it
     float clear = smoothstep(0.0, 0.26, burn * 1.75 - d * 1.25 - (n - 0.5) * 0.34);
 
