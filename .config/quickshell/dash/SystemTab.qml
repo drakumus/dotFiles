@@ -23,32 +23,20 @@ ColumnLayout {
         return (d > 0 ? d + "d " : "") + h + "h " + m + "m"
     }
 
-    Process {
-        id: poll
+    JsonPoll {
         command: [Quickshell.shellDir + "/sysinfo.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let j
-                try { j = JSON.parse(text) } catch (e) { return }
-                if (tab.prevTotal > 0 && j.cpuTotal > tab.prevTotal)
-                    tab.cpu = 1 - (j.cpuIdle - tab.prevIdle) / (j.cpuTotal - tab.prevTotal)
-                tab.prevTotal = j.cpuTotal
-                tab.prevIdle = j.cpuIdle
-                tab.s = j
-            }
-        }
-    }
-    Timer {
         interval: 1500
-        repeat: true
-        triggeredOnStart: true
-        running: tab.active
-        onTriggered: {
-            if (!poll.running) poll.running = true
-            Hardware.refreshBrightness()
-            Hardware.refreshKbd()
+        active: tab.active
+        onGot: j => {
+            if (tab.prevTotal > 0 && j.cpuTotal > tab.prevTotal)
+                tab.cpu = 1 - (j.cpuIdle - tab.prevIdle) / (j.cpuTotal - tab.prevTotal)
+            tab.prevTotal = j.cpuTotal
+            tab.prevIdle = j.cpuIdle
+            tab.s = j
         }
     }
+    Timer { interval: 1500; repeat: true; triggeredOnStart: true; running: tab.active
+        onTriggered: { Hardware.refreshBrightness(); Hardware.refreshKbd() } }
 
     // warmth row edits whichever of day/night is in effect
     readonly property bool warmNight: NightLight.active

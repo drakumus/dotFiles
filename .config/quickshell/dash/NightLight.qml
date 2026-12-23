@@ -28,10 +28,6 @@ Singleton {
     readonly property bool active: override ? override === "night"
                                             : (mode === "on" || (mode === "auto" && night))
 
-    function parseT(s) {
-        const m = /(\d+):(\d+)\s*(AM|PM)/.exec(s ?? "")
-        return m ? (parseInt(m[1]) % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + parseInt(m[2]) : NaN
-    }
     function hhmm(min) { const h = Math.floor(min / 60), m = Math.round(min % 60); return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m }
 
     // the tint in effect now: night level while active, day level in auto's
@@ -68,22 +64,11 @@ Singleton {
         apply()
     }
 
-    // sun times from the (cached) weather data
-    Process {
-        id: sun
-        command: [Quickshell.shellDir + "/weather.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const d = JSON.parse(text).days[0]
-                    const r = nl.parseT(d.sunrise), s = nl.parseT(d.sunset)
-                    if (!isNaN(r)) nl.sunrise = r
-                    if (!isNaN(s)) nl.sunset = s
-                } catch (e) {}
-            }
-        }
-    }
-    Timer { interval: 30 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!sun.running) sun.running = true }
+    // sun times from the shared weather data (the fallbacks above stand until it is known)
+    readonly property real wxRise: Weather.sunrise
+    readonly property real wxSet: Weather.sunset
+    onWxRiseChanged: if (!isNaN(wxRise)) sunrise = wxRise
+    onWxSetChanged: if (!isNaN(wxSet)) sunset = wxSet
 
     function tick() { const d = new Date(); nowMin = d.getHours() * 60 + d.getMinutes() }
     Timer { interval: 60 * 1000; repeat: true; running: true; onTriggered: nl.tick() }

@@ -1,5 +1,5 @@
 // Time tab: clock and current weather, a three-day forecast row,
-// then month calendar with the moon phase, and the sun arc with night light. Weather/sun times come from weather.sh (wttr.in, by IP,
+// then month calendar with the moon phase, and the sun arc with night light. Weather/sun times come from Weather.qml (weather.sh: wttr.in, by IP,
 // cached 20 min); the moon is computed locally so it works offline.
 import QtQuick
 import QtQuick.Layouts
@@ -12,28 +12,22 @@ ColumnLayout {
 
     property bool active: false
     property var now: new Date()
-    property var w: ({})
+    readonly property var w: Weather.data
 
     readonly property var today: (w.days ?? [])[0] ?? ({})
     readonly property real nowMin: now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60
-    readonly property real sunriseMin: parseT(today.sunrise)
-    readonly property real sunsetMin: parseT(today.sunset)
+    readonly property real sunriseMin: Weather.sunrise
+    readonly property real sunsetMin: Weather.sunset
     readonly property bool isDay: isNaN(sunriseMin) ? (now.getHours() >= 7 && now.getHours() < 17)
                                                     : nowMin >= sunriseMin && nowMin <= sunsetMin
 
     // --- helpers ----------------------------------------------------------
     function pad(n) { return (n < 10 ? "0" : "") + n }
-    function parseT(s) {                         // "07:54 AM" -> minutes
-        const m = /(\d+):(\d+)\s*(AM|PM)/.exec(s ?? "")
-        if (!m) return NaN
-        return (parseInt(m[1]) % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + parseInt(m[2])
-    }
     function isoWeek(d) {
         const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
         t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
         return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7)
     }
-    function hhmm(min) { return isNaN(min) ? "--:--" : pad(Math.floor(min / 60)) + ":" + pad(Math.round(min % 60)) }
     function dur(min) { return isNaN(min) ? "" : Math.floor(min / 60) + "h " + Math.round(min % 60) + "m" }
 
     // WorldWeatherOnline codes (what wttr.in reports) -> Nerd Font weather glyphs
@@ -79,20 +73,7 @@ ColumnLayout {
         triggeredOnStart: true
         onTriggered: tab.now = new Date()
     }
-    Process {
-        id: fetch
-        command: [Quickshell.shellDir + "/weather.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: { try { tab.w = JSON.parse(text) } catch (e) {} }
-        }
-    }
-    Timer {                     // weather.sh only hits the network when its cache is >20 min old
-        interval: 10 * 60 * 1000
-        repeat: true
-        running: tab.active
-        triggeredOnStart: true
-        onTriggered: if (!fetch.running) fetch.running = true
-    }
+    onActiveChanged: if (active) Weather.refresh()      // weather.sh only hits the network when its cache is >20 min old
 
 
     // --- clock + now ------------------------------------------------------
@@ -295,12 +276,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 T {
                     role: "body"
-                    text: "\ue34c " + tab.hhmm(tab.sunriseMin)
+                    text: "\ue34c " + Weather.hhmm(tab.sunriseMin)
                 }
                 Item { Layout.fillWidth: true }
                 T {
                     role: "body"
-                    text: "\ue34d " + tab.hhmm(tab.sunsetMin)
+                    text: "\ue34d " + Weather.hhmm(tab.sunsetMin)
                 }
             }
             T {
