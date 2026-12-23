@@ -199,7 +199,7 @@ Singleton {
         onTriggered: capsFile.reload()
     }
 
-    // ---- AC + keyboard-follows-charger (+ the bar battery outline) ----
+    // ---- AC + keyboard-follows-charger ----
     property bool onAC: true
     property bool acKnown: false
     // charge limit: fixed at 80% with asusctl, deliberately no UI

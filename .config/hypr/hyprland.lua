@@ -33,9 +33,9 @@ local rog         = "rog-control-center"
 hl.on("hyprland.start", function()
     -- Respawn loop: waybar 0.15.0 segfaulted in libgdk-3 on 2026-11-10 and the
     -- bar stayed gone for days. This brings it back within a second if it dies.
-    -- 2026-12-22: waybar replaced by the Quickshell crafted bar (dash CraftedBar.qml, Theme.craftedBar).
-    -- To go back: uncomment the next line and run `qs -c dash ipc call dash setCraftedBar false`
-    -- (and set craftedBar to false in ~/.config/quickshell/dash/Theme.qml).
+    -- 2026-12-22: waybar replaced by the Quickshell crafted bar (dash CraftedBar.qml).
+    -- The dash no longer has a switch back to waybar (removed 2026-12-23): to go back, check out the dotfiles
+    -- tag pre-refactor-2026-12-23 or earlier for ~/.config/quickshell/dash, then uncomment the next line.
     -- hl.exec_cmd([[sh -c 'while true; do waybar; sleep 1; done']])
     -- NOTE: upstream renamed swww -> awww (Arch pkg `awww`, which "provides" swww,
     -- so `pacman -Q swww` still resolves). The `swww-daemon` binary no longer

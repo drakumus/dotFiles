@@ -26,5 +26,6 @@ Plate {
             onRunningChanged: if (!running) label.rotation = 0
         }
     }
-    TapHandler { onTapped: p.clicked() }
+    // a MouseArea, so the press stops here and does not also reach whatever the button sits on (a card, a list row)
+    MouseArea { anchors.fill: parent; onClicked: p.clicked() }
 }

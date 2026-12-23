@@ -92,7 +92,7 @@ Rectangle {
                     color: xh.hovered ? Theme.title : Theme.textDim
                     font { family: Theme.font; pixelSize: Theme.iconS }
                     HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: { c.notif.dismiss(); c.closed() } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: { c.notif.dismiss(); c.closed() } }     // takes the press: the card's own tap must not fire too
                 }
             }
             T {

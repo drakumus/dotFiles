@@ -17,6 +17,7 @@ ColumnLayout {
     signal cycle(int dir)
 
     onActiveChanged: if (active) { filter.text = ""; filter.forceActiveFocus() }
+    function focusFilter() { filter.forceActiveFocus() }
 
     FileView {
         id: sheet

@@ -71,10 +71,4 @@ Singleton {
         bodyAccent:   { size: body,    bold: false, color: accentText,   caps: false, spacing: 0 },
         caption:      { size: small,   bold: false, color: textDim,      caps: false, spacing: 0 }
     })
-
-    // Dial look: "ticked" (gauge ticks), "ring" (thick arc + glow),
-    // "segments" (LED blocks). Switchable live over IPC: dash setStyle <name>.
-
-    // Logical px per pixel of the zoci-ui pack art: 1 / monitor scale (1.25),
-    // i.e. one physical pixel each. The art is too low-res to scale up.
 }

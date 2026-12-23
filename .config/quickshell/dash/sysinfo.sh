@@ -50,9 +50,6 @@ bat_limit=$(rd /sys/class/power_supply/BAT0/charge_control_end_threshold)
 read -r load1 load5 load15 _ < /proc/loadavg
 read -r uptime _ < /proc/uptime
 
-profile=$(busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles \
-    org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null | awk -F'"' '{print $2}')
-
 printf '{"cpuTotal":%s,"cpuIdle":%s,"cpuTemp":%s,"cores":%s,' "$cpu_total" "$cpu_idle" "$cpu_temp" "$(nproc)"
 printf '"memTotal":%s,"memAvail":%s,"swapTotal":%s,"swapFree":%s,' "$mem_total" "$mem_avail" "$swap_total" "$swap_free"
 printf '"disks":[%s],"nvmeTemp":%s,' "$disks" "$nvme_temp"
@@ -61,4 +58,4 @@ printf '"igpuBusy":%s,"igpuTemp":%s,"dgpuState":"%s","dgpuUtil":%s,"dgpuTemp":%s
 printf '"fanCpu":%s,"fanGpu":%s,' "$fan_cpu" "$fan_gpu"
 printf '"batCap":%s,"batStatus":"%s","batPower":%s,' "$bat_cap" "$bat_status" "$bat_power"
 printf '"batNow":%s,"batFull":%s,"batDesign":%s,"batLimit":%s,' "$bat_now" "$bat_full" "$bat_design" "$bat_limit"
-printf '"load":[%s,%s,%s],"uptime":%s,"profile":"%s","kernel":"%s"}\n' "$load1" "$load5" "$load15" "$uptime" "$profile" "$(uname -r)"
+printf '"load":[%s,%s,%s],"uptime":%s,"kernel":"%s"}\n' "$load1" "$load5" "$load15" "$uptime" "$(uname -r)"

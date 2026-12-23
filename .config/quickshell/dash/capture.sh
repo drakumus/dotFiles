@@ -10,8 +10,7 @@
 # Screenshots go to ~/Pictures/Screenshots and the clipboard (or satty with
 # "annotate"). Recordings go to ~/Videos/Recordings; when one stops its file is
 # put on the clipboard as a file (paste straight into Discord / a file manager).
-# While recording, ~/.cache/dash/capture.json says so; waybar's capture icon
-# (signal 10) and the dash both follow that file.
+# While recording, ~/.cache/dash/capture.json says so; the dash follows that file.
 
 set -u
 STATE_DIR=$HOME/.cache/dash

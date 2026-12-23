@@ -55,8 +55,7 @@ ShellRoot {
         function tabHeights(): string { return root.measure() }
         function testScreen(on: string): void { root.testOnHeadless = on === "true" }
         function smokeAt(p: string): void { root.smokeDbg = parseFloat(p) }
-        // SUPER+ALT+<n>: toggle the panel at bar position n (1 = leftmost),
-        // read from the measured layout, so it follows the bar's order
+        // SUPER+ALT+<n>: toggle the panel at bar position n (1 = leftmost), in Dims.tabOrder
         function position(n: int): void { const t = root.tabAt(n); if (t) toggle(t) }
         // Capture tab with the clipboard search focused (SUPER+SHIFT+V)
         function clipboard(): void {
@@ -189,9 +188,7 @@ ShellRoot {
         anchors { top: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         margins { top: 0 }
-        // The window is a fixed full-screen-height surface while open and the
-        // panel is drawn inside it. The transparent area is outside the input
-        // mask, so clicks there fall through to the click-outside catcher.
+        // The window is a fixed full-screen-height surface and the panel is drawn inside it.
         // The panel is one fixed slab (Dims.panelH): tabs shorter than it leave
         // bare stone, taller ones scroll.
         readonly property real gap: Dims.panelGap
@@ -269,8 +266,9 @@ ShellRoot {
             // still while the dash is stalled putting this window on screen, and then runs late.
             property real smoke: 1
             property bool smoking: false
-            visible: root.open && !(smoking && smoke < 0.20)       // only while open, and not before the smoke has covered the whole slab (0.194), however quickly this window arrives
-            onVisibleChanged: if (visible && root.open && root.tab !== "keys") bodyFill.forceActiveFocus()      // hidden items lose focus: take Esc / Tab / number keys back
+            visible: root.open && !(smoking && smoke < Arrival.coverAt + 0.006)       // only while open, and not before the smoke has covered the whole slab
+            // hidden items lose focus: give it back (the Keys tab's filter box, or the body for Esc / Tab / number keys)
+            onVisibleChanged: if (visible && root.open) { if (root.tab === "keys") keysTab.focusFilter(); else bodyFill.forceActiveFocus() }
             Timer {
                 interval: 16; repeat: true
                 running: frame.smoking
@@ -344,6 +342,7 @@ ShellRoot {
                             active: root.open && root.tab === "tray"
                         }
                         KeysTab {
+                            id: keysTab
                             Layout.fillWidth: true
                             visible: root.tab === "keys"
                             active: root.open && root.tab === "keys"

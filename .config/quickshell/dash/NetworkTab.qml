@@ -118,7 +118,7 @@ ColumnLayout {
         interval: 2000
         repeat: true
         running: tab.active
-        onTriggered: tab.refresh(false)
+        onTriggered: if (tab.promptSsid === "") tab.refresh(false)     // not while a password is being typed: a refresh rebuilds the rows and would wipe the field
     }
 
     // ---- actions ---------------------------------------------------------
