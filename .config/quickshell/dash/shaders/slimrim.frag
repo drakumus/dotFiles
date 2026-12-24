@@ -23,9 +23,18 @@ layout(std140, binding = 0) uniform buf {
     float rimW;          // the section's scale: the rim is about 4.6 * rimW across
     float level;         // 0..1: how bright this rim is held (an unselected button's is a little duller)
     float own;           // 0..1: the control's own light (hover, selected), which its rim catches from inside
+    float cham;          // > 0: the corners are cut straight across, this far along each edge (a window frame's); 0: round
 };
 
 float box(vec2 p) {      // signed distance to the centre line; negative inside
+    if (cham > 0.0) {    // a box with its corners cut at 45 degrees, the cuts' ends eased a little
+        vec2 q = abs(p - size * 0.5) - (size * 0.5 - inset - 1.5);
+        q = (q.y > q.x) ? q.yx : q.xy;
+        q.y += cham;
+        if (q.y < 0.0 && q.y + q.x * (1.0 - 1.41421356) < 0.0) return q.x - 1.5;
+        if (q.x < q.y) return (q.x + q.y) * 0.70710678 - 1.5;
+        return length(q) - 1.5;
+    }
     vec2 q = abs(p - size * 0.5) - (size * 0.5 - inset - r);
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }

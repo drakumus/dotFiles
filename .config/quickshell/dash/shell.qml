@@ -55,6 +55,7 @@ ShellRoot {
         function toggle(tab: string): void { root.toggleTab(tab) }
         function close(): void { root.close() }
         function search(): void { root.toggleSearch() }
+        function windowFrame(on: string): void { root.windowFrame = on === "true" }
         function searchOpen(): string { return root.searchOpen ? "open" : "closed" }
         function searchMove(d: int): void { search.move(d) }                 // testing: step the chosen row, as an arrow key does
         function tabHeights(): string { return root.measure() }
@@ -145,6 +146,8 @@ ShellRoot {
     property bool flareHold: false
     Timer { id: flareOff; interval: 1.05 * Arrival.dur; onTriggered: root.flareHold = false }      // after the arrival; the flare's own fade is scheduled in BarTab
     Timer { id: kindleAt; interval: Arrival.catchMs + 90; onTriggered: root.slowIgnite = false }
+    property bool windowFrame: true           // forged rails round the windows, gems lit on the focused one (dash windowFrame true|false)
+    WindowFrame { on: root.windowFrame }
     Variants {
         model: Quickshell.screens
         PanelWindow {

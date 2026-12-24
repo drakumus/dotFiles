@@ -78,7 +78,7 @@ mid_src = open(os.path.join(HERE, "..", "bar3d", "midplate.py")).read()
 exec(mid_src[mid_src.index("CELL = 3.0"):mid_src.index("def field_sd(")])      # hammer(), bead()
 
 PART = os.environ.get("RIM_PART", "base")
-KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole
+KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole; window: a frame for a window
 W, H = float(os.environ.get("RIM_W", "664")), (float(os.environ.get("RIM_H", "994")) if PART == "base" else 200.0)
 ZC = 100.0                     # where a loose part sits (its own image is cut round it)
 OUTER, RW, RO = 11.0, 11.0, 9.0          # the rail: its outer edge in from the image's edge, its width, its corner radius
@@ -318,7 +318,7 @@ PLATES = {"tl": _plate(44.0, 18.0,
                        [_arc((40.0, 6.6), (31.0, 5.4), (23.6, 10.2), 0.5, 1.0)[:-1] + _wind((23.6, 10.2), (18.5, 10.6), 2.25, 1.0, 1),
                         _leaf((27.0, 10.2), (31.0, 11.4), (35.0, 10.0), 0.65)],
                        [_leaf((5.9, 5.9), (8.6, 8.6), (11.6, 11.6), 1.2), _leaf((14.6, 14.6), (16.6, 16.6), (18.4, 18.4), 0.9)])}
-if KIND == "search":
+if KIND in ("search", "window"):      # window: a plain rail with the corner plate at both top corners (a window frame)
     PLATES["tr"] = PLATES["tl"]
 GB = 9.0                       # the plates' outer corner radius
 

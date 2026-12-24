@@ -89,22 +89,23 @@ hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
 
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 10,
+        -- room for the forged rail that stands about 8 px out from every window, with clear space between two rails
+        -- (were 5 and 10, before the rails)
+        gaps_in  = 9,
+        gaps_out = 14,
 
-        border_size = 4,
+        border_size = 3,
 
         col = {
             active_border = {
+                -- the dash's steel: light, falling to its shadow tone and back, as a polished rail catches light
+                -- (was the gold theme's: 595959aa, dec38bff x4, 595959aa)
                 colors = {
-                    "rgba(595959aa)",
-                    "rgba(dec38bff)",
-                    "rgba(dec38bff)",
-                    "rgba(dec38bff)",
-                    "rgba(dec38bff)",
-                    "rgba(595959aa)",
+                    "rgba(e4e9f1ff)",
+                    "rgba(8f98a8ff)",
+                    "rgba(c3cad6ff)",
                 },
-                angle = 45,
+                angle = 0,
             },
             inactive_border = "rgba(595959aa)",
         },
@@ -126,9 +127,9 @@ hl.config({
 
         shadow = {
             enabled        = true,
-            range          = 9,
+            range          = 20,   -- wide enough to show past the forged rail (about 8 px) that stands round the window
             render_power   = 3,
-            color          = "rgba(b88d3e99)",
+            color          = "rgba(a9c8f833)",   -- the corner stones' cool white light (was the gold theme's b88d3e99)
             color_inactive = "rgba(00000000)",
         },
 
