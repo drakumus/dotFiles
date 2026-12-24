@@ -92,7 +92,7 @@ hl.config({
         -- room for the forged rail that stands about 8 px out from every window, with clear space between two rails
         -- (were 5 and 10, before the rails)
         gaps_in  = 9,
-        gaps_out = 14,
+        gaps_out = 9,   -- half the gap between two windows (2 x gaps_in)
 
         border_size = 3,
 

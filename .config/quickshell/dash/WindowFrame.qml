@@ -2,7 +2,8 @@
 // one. Drawn on a click-through layer over the gaps round the windows. Hyprland says where the windows are; a rail
 // cannot follow a moving window frame by frame, so whenever any box changes the rails are put away at once and come
 // back when things have held still for a moment. A change of focus moves nothing: only the gems change. Nothing is
-// drawn for a window with no gap round it, or while a window is fullscreen.
+// drawn for a window with no gap round it, or while a window is fullscreen. While a special workspace is up, only its
+// windows are framed.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -29,7 +30,9 @@ PanelWindow {
     property string focused: ""          // the focused window (its address): the one whose gems are lit
     function heard(list) {
         const ws = Hyprland.focusedWorkspace?.id ?? -1
-        const here = (list || []).filter(c => c.mapped && !c.hidden && c.monitor === 0 && (c.workspace.id === ws || c.pinned))
+        // while a special workspace (the scratchpad) is up, its windows are the ones in view: they cover the rest
+        const here = (list || []).filter(c => c.mapped && !c.hidden && c.monitor === 0
+                                              && (special !== "" ? c.workspace.name === special : (c.workspace.id === ws || c.pinned)))
         let out = [], lit = ""
         if (!here.some(c => c.fullscreen)) for (const c of here) {
             if (c.focusHistoryID === 0) lit = c.address
@@ -47,7 +50,12 @@ PanelWindow {
     // Hyprland's events say when to look; for a short while after one, look often (windows may still be moving)
     JsonPoll { id: poll; command: ["hyprctl", "clients", "-j"]; interval: busy.running ? 90 : 1200; active: wf.on; onGot: j => wf.heard(j) }
     Timer { id: busy; interval: 900 }
-    Connections { target: Hyprland; function onRawEvent(e) { busy.restart(); poll.now() } }
+    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "activespecial") mon.now(); busy.restart(); poll.now() } }
+    // which special workspace is up, if any ("special:scratch"): asked at the start and whenever one is shown or put away
+    property string special: ""
+    JsonPoll { id: mon; command: ["hyprctl", "monitors", "-j"]; active: false
+        onGot: j => { const m = (j || []).find(m => m.id === 0); wf.special = m?.specialWorkspace?.name ?? ""; poll.now() } }
+    Component.onCompleted: mon.now()
 
     Item {
         id: rails
