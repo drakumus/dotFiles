@@ -1,10 +1,10 @@
 add_newline = false
 format = """
-[◖](gold)\
-[◖](fg:deepblue bg:gold)\
-[artorias](bg:deepblue fg:white italic bold)\
-[◗](fg:deepblue bg:gold)\
-[◗](gold)\
+[◖](steel)\
+[◖](fg:slate bg:steel)\
+[artorias](bg:slate fg:bone italic bold)\
+[◗](fg:slate bg:steel)\
+[◗](steel)\
 $custom\
 $fill\
 $directory
@@ -17,11 +17,12 @@ symbol = ' '
 
 [character]
 disabled = false
-success_symbol = '[❯](bold fg:green)'
-error_symbol = '[❯](bold fg:red)'
+success_symbol = '[❯](bold fg:crystal)'
+error_symbol = '[❯](bold fg:garnet)'
 
 [directory]
 truncation_length = 0
+style = "bold fg:steelblue"
 
 [hostname]
 ssh_only = false
@@ -56,3 +57,11 @@ crust = "#11111b"
 gold = "#dec38b"
 deepred = "#850101"
 deepblue = "#316798"
+# the dash's "stone and steel" (kitty/theme/stone-steel.conf). The pill was gold on deepblue: swap steel -> gold and
+# slate -> deepblue in `format` above to bring that back.
+steel = "#c3cad6"
+slate = "#26344f"
+bone = "#ebe5d6"
+crystal = "#7fb4f5"
+garnet = "#c8626d"
+steelblue = "#7fa6dc"

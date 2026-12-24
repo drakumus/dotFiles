@@ -24,6 +24,8 @@ layout(std140, binding = 0) uniform buf {
     float level;         // 0..1: how bright this rim is held (an unselected button's is a little duller)
     float own;           // 0..1: the control's own light (hover, selected), which its rim catches from inside
     float cham;          // > 0: the corners are cut straight across, this far along each edge (a window frame's); 0: round
+    float halo;          // > 0: a light outside the rim, this strong (the active window's glow, over its neighbours)
+    float haloW;         // px: how far it reaches (it has faded to about a third by then)
 };
 
 float box(vec2 p) {      // signed distance to the centre line; negative inside
@@ -77,5 +79,9 @@ void main() {
     // the shadow it casts on whatever it sits on, as the bar's and the panel rim's do
     float ss = box(p - vec2(0.6, 2.0));
     float shadow = 0.55 * smoothstep(outer + 2.6, outer - 0.6, ss) * smoothstep(inner - 2.6, inner + 0.6, ss) * (1.0 - cover);
-    fragColor = vec4(lit * cover, cover + shadow) * qt_Opacity;
+    // the halo: light spilling outward from the rim's outer edge. It is added to whatever it falls on (little of it
+    // covers), so it shows on a neighbour's bright rail as well as on anything dark.
+    float hl = halo * exp(-max(0.0, s - outer) / max(haloW, 0.1)) * smoothstep(outer - 0.5, outer + 0.5, s) * (1.0 - cover);
+    vec3 col = lit * cover + vec3(0.66, 0.78, 0.97) * hl;
+    fragColor = vec4(col, max(cover + shadow * (1.0 - min(1.0, halo * 2.0)), hl * 0.35)) * qt_Opacity;
 }

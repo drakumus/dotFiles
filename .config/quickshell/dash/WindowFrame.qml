@@ -13,7 +13,7 @@ PanelWindow {
     id: wf
     property bool on: true
     readonly property real rimW: 2.1
-    readonly property real pad: 12                      // the item is this much bigger than the window all round
+    readonly property real pad: 22                      // the item is this much bigger than the window all round: room for the glow
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -70,6 +70,7 @@ PanelWindow {
                 width: modelData.w + 2 * wf.pad; height: modelData.h + 2 * wf.pad
                 pad: wf.pad; rimW: wf.rimW
                 active: modelData.a === wf.focused
+                z: active ? 1 : 0                     // the active window's glow lies over the others' rails
             }
         }
     }

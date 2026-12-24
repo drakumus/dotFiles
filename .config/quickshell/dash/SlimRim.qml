@@ -10,6 +10,8 @@ ShaderEffect {
     property real rimW: 1.1
     property real level: 1
     property real own: 0
+    property real halo: 0           // > 0: a light outside the rim, this strong
+    property real haloW: 2.4        // px: how far it reaches
     property real cham: 0           // > 0: corners cut straight across, this far along each edge; 0: round (`r`)
     // where this item is on screen; looked up again whenever the light or the item changes
     readonly property point at: { Light.x; Light.prevX; Light.spread; Light.front; Light.share; width; height; visible; return mapToItem(null, 0, 0) }
@@ -24,5 +26,5 @@ ShaderEffect {
     property real front: Light.front
     property real lift: Light.lift
     property real frontRamp: Light.frontRamp
-    fragmentShader: "shaders/slimrim-v2.frag.qsb"
+    fragmentShader: "shaders/slimrim-v5.frag.qsb"
 }

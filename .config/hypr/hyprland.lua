@@ -89,10 +89,11 @@ hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
 
 hl.config({
     general = {
-        -- room for the forged rail that stands about 8 px out from every window, with clear space between two rails
+        -- the forged rail stands about 8 px out from every window: with the 3 px border, gaps_in 5 puts two windows 16 px apart,
+        -- so their rails meet with no wallpaper between them
         -- (were 5 and 10, before the rails)
-        gaps_in  = 9,
-        gaps_out = 9,   -- half the gap between two windows (2 x gaps_in)
+        gaps_in  = 5,
+        gaps_out = 9,   -- leaves about 4 px between a rail and the screen edge
 
         border_size = 3,
 
@@ -126,6 +127,8 @@ hl.config({
         inactive_opacity = 1.0,
 
         shadow = {
+            -- Hyprland's own glow, drawn underneath the windows: it is what a window without a forged rail has (a lone or
+            -- fullscreen one). Windows with a rail also get a thin line of light on top from the dash (WindowRail).
             enabled        = true,
             range          = 20,   -- wide enough to show past the forged rail (about 8 px) that stands round the window
             render_power   = 3,
