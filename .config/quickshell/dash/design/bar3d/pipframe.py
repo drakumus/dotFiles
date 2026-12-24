@@ -119,8 +119,14 @@ def metal(name, base, rough, bump_s):
     return m
 
 
-me.materials.append(metal("gold", (0.95, 0.80, 0.44, 1), 0.30, 0.22))            # the band: pale gold, the pips' (#f1e5ac)
-me.materials.append(metal("old_gold", (0.42, 0.33, 0.14, 1), 0.46, 0.30))       # the inner square: darker, duller
+SILVER = os.environ.get("FRAME_METAL", "gold") == "silver"            # silver: bright polished silver, to stand off the plate's hammered steel
+if SILVER:
+    SB = tuple(float(v) for v in os.environ.get("FRAME_SILVER", "0.95,0.97,1.0").split(","))
+    me.materials.append(metal("silver", SB + (1,), 0.32, 0.18))         # the band
+    me.materials.append(metal("old_silver", (0.34, 0.38, 0.45, 1), 0.44, 0.30))     # the inner rod: darker, duller
+else:
+    me.materials.append(metal("gold", (0.95, 0.80, 0.44, 1), 0.30, 0.22))            # the band: pale gold
+    me.materials.append(metal("old_gold", (0.42, 0.33, 0.14, 1), 0.46, 0.30))       # the inner rod: darker, duller
 me.materials.append(metal("bed", (0.035, 0.035, 0.04, 1), 0.60, 0.25))          # the blackened bed
 
 # ------------------------------------------------------------------ light + camera: as the bar's
@@ -130,7 +136,7 @@ bg.inputs["Color"].default_value = (0.006, 0.009, 0.016, 1)
 wo = world.node_tree.nodes.get("World Output") or world.node_tree.nodes.new("ShaderNodeOutputWorld")
 world.node_tree.links.new(bg.outputs["Background"], wo.inputs["Surface"])
 E = float(os.environ.get("ARMOUR_EXPOSURE", "1.0"))
-WARM = os.environ.get("FRAME_LIGHT", "warm") == "warm"                # gold under the bar's cold light goes green; warm the lights for it
+WARM = os.environ.get("FRAME_LIGHT", "cold" if SILVER else "warm") == "warm"                # gold under the bar's cold light goes green; warm the lights for it
 tint = (lambda c: (1.0, 0.93, 0.80)) if WARM else (lambda c: c)
 sun_d = bpy.data.lights.new("sun", "SUN"); sun_d.energy = 6.0 * E; sun_d.angle = math.radians(4); sun_d.color = tint((0.72, 0.87, 1.0))
 sun = bpy.data.objects.new("sun", sun_d)

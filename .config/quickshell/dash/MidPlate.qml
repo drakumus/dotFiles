@@ -6,6 +6,7 @@
 // its new length, the line and the V come apart into strands and settle again, and the bands spin and are knocked.
 // Otherwise nothing here moves or repaints.
 import QtQuick
+import QtQuick.Effects
 
 Item {
     id: mid
@@ -43,6 +44,8 @@ Item {
     // workspace's rune to the front; when a workspace is added or taken away it also spins a whole turn (one way for
     // added, the other for taken away) and is knocked along its knob: toward the stone when the plate grows toward it,
     // toward the plate when the plate draws back.
+    property url frameSource: "bar/pip-frame-silver-v3.png"
+    property real frameShadow: 1      // how dark the frame's shadow on the plate is (0 = none)
     property real thread: 2.2     // how thick the resting line and the V's sides are drawn (was 1.1)
     property real turn: 0.05                       // turns; rune i is in front at (i + 0.5) / 10
     property real kick: 0                          // -1 = knocked toward the plate, 1 = toward the stone
@@ -130,10 +133,12 @@ Item {
     RuneBand { x: mid.leftEnd + 21.5 - width / 2 - 2 * mid.kick; y: mid.cy - height / 2; dir: 1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
     RuneBand { x: mid.rightEnd - 21.5 - width / 2 + 2 * mid.kick; y: mid.cy - height / 2; dir: -1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
     // the plate, rendered at its longest: its left half and its right half, pulled together
-    Item { x: mid.width / 2 - mid.half - 4; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
-        Image { width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
-    Item { x: mid.width / 2; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
-        Image { x: parent.width - 464; width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+    Item { anchors.fill: parent; layer.enabled: true; layer.effect: CastShadow {}
+        Item { x: mid.width / 2 - mid.half - 4; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
+            Image { width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+        Item { x: mid.width / 2; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
+            Image { x: parent.width - 464; width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+    }
     // The pips: drawn diamonds, so each sits exactly in the middle of its station. The stations are measured from the
     // plate's moving left end and the frame slides between them at the same pace, so pips, frame and plate travel
     // together while the plate grows or shrinks.
@@ -143,11 +148,17 @@ Item {
         // corner. Under it a darker rod mirrors the bars inward; top and bottom it lies on the plate's inner bar, and
         // the opening between the two is over the plate's seat. The middle is open.
         Image { x: 4 + (mid.selPos + 0.5) * mid.pitch - 22; y: mid.cy - 22; width: 44; height: 44; visible: mid.selIndex >= 0
-            source: "bar/pip-frame-3d-v3.png"; smooth: true; mipmap: true }
+            source: mid.frameSource; smooth: true; mipmap: true
+            // the frame stands proud of the plate: its shadow on the steel under it is what parts the two silvers
+            layer.enabled: mid.frameShadow > 0
+            layer.effect: MultiEffect { shadowEnabled: true; shadowColor: "#00040c"; shadowOpacity: mid.frameShadow; shadowBlur: 0.45; shadowScale: 1.09; shadowVerticalOffset: 1.4; shadowHorizontalOffset: 0.4 } }       // scaled up a little, so it shows on both sides too
         Repeater { model: mid.shown
             Item { x: 4 + index * mid.pitch; y: mid.cy - 23; width: mid.pitch; height: 46
-                Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: 1; width: 9; height: 9; rotation: 45; color: "#6b5a2c" }
-                Rectangle { anchors.centerIn: parent; width: 9; height: 9; rotation: 45       // the frame's gold: its lit colour toward the light (upper left), its mid tone away from it
-                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#ecd9a2" } GradientStop { position: 1; color: "#c9ad6e" } } }
+                // As the old bar drew them, but drawn shapes (a font diamond gets colour fringes): a hollow diamond, filled for the current workspace. The fill follows the frame
+                // itself: it drains from a pip as the frame leaves it and fills the next as the frame comes over it.
+                Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: 1; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: "#56607a" } }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: "#e3e9f2" } }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: "#e3e9f2"
+                    opacity: mid.selIndex < 0 ? 0 : Math.max(0, 1 - Math.abs(mid.selPos - index)); visible: opacity > 0 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mid.picked(modelData.id) } } } }
 }

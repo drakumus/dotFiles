@@ -137,6 +137,67 @@ def bevel(d, w, h, tilt=0.35, c_out=0.7, c_in=0.45):
     return top * min(1.0, d / c_out, (w - d) / c_in)
 
 
+# ------------------------------------------------------------------ the figuring round the clock (v8)
+# The middle plate's work, on this one: the clock keeps a plain hammered tablet, and round it the ground is sunk a
+# little and chased. At each end of the tablet a pair of scrolls face each other across the centre line; each one's
+# tail sweeps round the tablet's corner and runs on along its top (or bottom) as a thin raised line to a bud at the
+# middle. (The clock is 30 px tall, so there is only room for that one line above and below it.) Curves are in (|x - TCX|, |z - GZ|): every quarter gets the same.
+FIG = os.environ.get("PLATE_FIGURE", "1") == "1"
+TCX = 433.5 - (355.0 - 32.0)           # the clock's centre, plate-local (Dims.clockX)
+TAB_X, TAB_Z, TAB_R = 40.0, 15.5, 6.0  # the tablet: half length, half height, corner radius
+EYE = (46.4, 8.2)                      # a scroll's eye
+
+
+def _arc(p0, p1, p2, w0, w1, n=30):
+    return [((1 - i / n) ** 2 * p0[0] + 2 * (i / n) * (1 - i / n) * p1[0] + (i / n) ** 2 * p2[0],
+             (1 - i / n) ** 2 * p0[1] + 2 * (i / n) * (1 - i / n) * p1[1] + (i / n) ** 2 * p2[1], w0 + (w1 - w0) * i / n) for i in range(n + 1)]
+
+
+def _leaf(p0, p1, p2, fat, n=18):
+    return [(x, z, 0.10 + fat * math.sin(math.pi * (i / n)) ** 0.8) for i, (x, z, _) in enumerate(_arc(p0, p1, p2, 0, 0, n))]
+
+
+def _scroll():
+    pts = [(6.5 + 32.5 * i / 30, 18.0, 0.3 + 0.45 * i / 30) for i in range(31)]            # the line along the tablet
+    pts += _arc((39.0, 18.0), (51.2, 18.0), (50.8, 9.0), 0.75, 1.0)[1:]                     # round the corner
+    r0 = math.hypot(50.8 - EYE[0], 9.0 - EYE[1]); t0 = math.atan2(9.0 - EYE[1], 50.8 - EYE[0])
+    for i in range(1, 141):                                                                # and wound up
+        t = 2.25 * math.pi * i / 140; r = r0 * math.exp(-0.29 * t)
+        pts.append((EYE[0] + r * math.cos(t0 - t), EYE[1] + r * math.sin(t0 - t), 1.0 - 0.45 * i / 140))
+    return pts
+
+
+FCURVES = [_scroll(),
+           _leaf((38.5, 17.8), (42.8, 15.8), (42.4, 11.6), 0.85),         # a leaf curling down between tablet and scroll
+           _leaf((0.0, 18.0), (2.6, 18.0), (5.2, 18.0), 0.8),             # the bud at the middle of the line
+           _leaf((43.4, 0.0), (47.0, 0.0), (50.6, 0.0), 1.15)]            # the bud between the two scrolls
+FSEGS = {}
+for _c in FCURVES:
+    for _i in range(len(_c) - 1):
+        for _b in range(int(min(_c[_i][0], _c[_i + 1][0]) // 4) - 1, int(max(_c[_i][0], _c[_i + 1][0]) // 4) + 2):
+            FSEGS.setdefault(_b, []).append((_c[_i], _c[_i + 1]))
+
+
+def figure(x, z, edge, d):
+    """(height of the raised work, how far inside the chased ground 0..1); edge = distance in from the rims, d = from the crystal"""
+    ax, az = abs(x - TCX), abs(z - GZ)
+    qx, qz = ax - (TAB_X - TAB_R), az - (TAB_Z - TAB_R)
+    sd = math.hypot(max(qx, 0.0), max(qz, 0.0)) + min(max(qx, qz), 0.0) - TAB_R
+    zone = smooth((edge - 5.8) / 0.6) * smooth((d - 4.6) / 0.8) * smooth(sd / 0.6) * smooth((x - GXL - 12.0) / 4.0)
+    if zone <= 0:
+        return 0.0, 0.0
+    best, bw = 99.0, 0.0
+    for (x0, z0, w0), (x1, z1, w1) in FSEGS.get(int(ax // 4), ()):
+        dx, dz = x1 - x0, z1 - z0
+        t = max(0.0, min(1.0, ((ax - x0) * dx + (az - z0) * dz) / (dx * dx + dz * dz + 1e-9)))
+        dd = math.hypot(ax - x0 - t * dx, az - z0 - t * dz)
+        if dd < best:
+            best, bw = dd, w0 + (w1 - w0) * t
+    if best > 4.0:
+        return 0.0, zone
+    return 0.92 * min(1.0, 0.5 + 0.6 * bw) * math.exp(-(best / (0.42 + 0.46 * bw)) ** 2) * zone, zone
+
+
 def surf(x, z, s, zb):
     ridge_z = RIDGE_Z0 + (RIDGE_Z1 - RIDGE_Z0) * smooth(s / S_LEN)
     dz = z - ridge_z
@@ -167,6 +228,9 @@ def surf(x, z, s, zb):
     if not RIM:
         er = 999.0
     et = (Z_TOP - z) if RING else 999.0                                   # v4: a rim along the top too, so the face is framed evenly
+    if RING and FIG:
+        rel, zone = figure(x, z, min(eb, et, er - 1.6), d)
+        y += 0.42 * zone * (1 - smooth(rel / 0.3)) - rel                 # the ground is sunk a little and the work stands up out of it
     y -= max(bead(s, wl, 1.5 * flat_l), bead(eb, wb, 1.3 * flat_b), bead(er, wr, 1.6), bead(et, wb, 1.3))
     dg = min(abs(s - wl - 0.5), abs(eb - wb - 0.5), abs(er - wr - 0.5), abs(et - wb - 0.5))
     y += 0.55 * math.exp(-(dg / 0.5) ** 2)                                # deep groove where the bead meets the face
@@ -487,7 +551,7 @@ def stone_mat():
 
 def build(step=0.25):
     ns, nt = int(S_LEN / step) + 1, int(52.0 / step) + 1
-    verts, edist = [], []
+    verts, edist, ground = [], [], []
     for j in range(nt):
         t = j / (nt - 1)
         for i in range(ns):
@@ -497,10 +561,16 @@ def build(step=0.25):
             x = lead(z) * (1 - smooth(s / S_LEN)) + s
             verts.append(Vector((x + XOFF, surf(x, z, s, zb) + YOFF, z)))
             edist.append(min(s, z - zb, S_LEN - s, (Z_TOP - z) if RING else 999.0))
+            if RING and FIG:
+                rel, zone = figure(x, z, min(z - zb, Z_TOP - z, S_LEN - s - 1.6), lozd(x, z))
+                ground.append(zone * (1 - smooth(rel / 0.3)))
+            else:
+                ground.append(0.0)
     faces = [(j * ns + i, j * ns + i + 1, (j + 1) * ns + i + 1, (j + 1) * ns + i)
              for j in range(nt - 1) for i in range(ns - 1)]
     me = bpy.data.meshes.new("plate"); me.from_pydata(verts, [], faces); me.update()
     at = me.attributes.new("edgedist", "FLOAT", "POINT"); at.data.foreach_set("value", edist)
+    me.attributes.new("ground", "FLOAT", "POINT").data.foreach_set("value", ground)     # the chased ground: can be blackened (PLATE_GROUND_DARK, 0..1); left as plain steel, like the middle plate's
     ob = bpy.data.objects.new("plate", me); bpy.context.collection.objects.link(ob)
     sol = ob.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 2.4; sol.offset = 1.0
     bev = ob.modifiers.new("edge", "BEVEL"); bev.width = 0.4; bev.segments = 3; bev.limit_method = "ANGLE"
@@ -581,6 +651,8 @@ def steel():
     col = mix(math_("MULTIPLY", engr, 0.85), col, (0.02, 0.025, 0.035))
     col = mix(math_("MULTIPLY", crud, 0.9), col, (0.010, 0.012, 0.018))
     col = mix(pits, col, (0.006, 0.007, 0.010))
+    ga = N.new("ShaderNodeAttribute"); ga.attribute_name = "ground"                     # 0 on every piece that has no chased ground
+    col = mix(math_("MULTIPLY", ga.outputs["Fac"], float(os.environ.get("PLATE_GROUND_DARK", "0.0"))), col, (0.03, 0.04, 0.065))
     ao = node("ShaderNodeAmbientOcclusion", Distance=3.0)
     col = mix(1.0, col, ramp(ao.outputs["AO"], 0.4, 0.03, 0.93, 1.0), "MULTIPLY")
     geo = N.new("ShaderNodeNewGeometry")
