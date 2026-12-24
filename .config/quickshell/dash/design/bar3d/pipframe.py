@@ -119,8 +119,8 @@ def metal(name, base, rough, bump_s):
     return m
 
 
-me.materials.append(metal("gold", (1.0, 0.70, 0.27, 1), 0.30, 0.22))            # the band
-me.materials.append(metal("old_gold", (0.36, 0.22, 0.07, 1), 0.46, 0.30))       # the inner square: darker, duller
+me.materials.append(metal("gold", (0.95, 0.80, 0.44, 1), 0.30, 0.22))            # the band: pale gold, the pips' (#f1e5ac)
+me.materials.append(metal("old_gold", (0.42, 0.33, 0.14, 1), 0.46, 0.30))       # the inner square: darker, duller
 me.materials.append(metal("bed", (0.035, 0.035, 0.04, 1), 0.60, 0.25))          # the blackened bed
 
 # ------------------------------------------------------------------ light + camera: as the bar's

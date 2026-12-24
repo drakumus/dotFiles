@@ -34,6 +34,10 @@ Item {
     readonly property var rightTabs: [["capture", "\uf030"], ["audio", "\uf028"], ["network", ""], ["system", "\uf2db"]]      // time is the gem set in the steel, not a crystal
 
     FontLoader { id: glyphFont; source: "bar/Metamorphous-Regular.ttf" }
+    // The knobs the bands of runes float round (MidPlate): steel pegs set into the stones' ends, drawn under the
+    // stones so the broken edge overlaps them (design/bar3d/endcap.py, KNOB_ONLY=2)
+    Image { x: Dims.leftW - 35; y: -2; width: 76; height: Dims.barWindowH; source: "bar/end-knob.png"; smooth: true; mipmap: true }
+    Image { x: bar.rx - 41; y: -2; width: 76; height: Dims.barWindowH; source: "bar/end-knob.png"; mirror: true; smooth: true; mipmap: true }
     Image { x: 0; y: -2; width: Dims.leftW; height: Dims.barWindowH; source: "bar/left-hollow2.png"; smooth: true; mipmap: true }
     Image { x: bar.rx; y: -2; width: Dims.rightW; height: Dims.barWindowH; source: "bar/right-v7.png"; smooth: true; mipmap: true }
     // A lit crystal is a light source: abyssal light pools on the slate and steel round it. Drawn as soft
