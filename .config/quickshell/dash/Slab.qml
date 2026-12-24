@@ -1,5 +1,5 @@
 // The panel's body: the stone slab, lit live by the open tab's crystal (shaders/slab.frag: a normal map under
-// the lights described by Light.qml), in its forged rim. `slabX`, `slabY`: where its top-left is on screen.
+// the lights described by Light.qml), in its forged steel rim (RimSteel). `slabX`, `slabY`: where its top-left is on screen.
 import QtQuick
 
 Item {
@@ -25,5 +25,5 @@ Item {
         property real hazeR: Light.hazeRadius
         fragmentShader: "shaders/slab-v7.frag.qsb"
     }
-    MetalRim { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; broken: true; inset: 16; evenLight: true }
+    RimSteel { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; slabX: slab.slabX; slabY: slab.slabY }
 }
