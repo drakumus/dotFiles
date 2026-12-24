@@ -89,10 +89,10 @@ hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
 
 hl.config({
     general = {
-        -- the forged rail stands about 8 px out from every window: with the 3 px border, gaps_in 5 puts two windows 16 px apart,
-        -- so their rails meet with no wallpaper between them
+        -- the forged rail stands about 8 px out from every window: with the 3 px border, gaps_in 7 puts two windows 20 px apart,
+        -- leaving a 4 px slit between their rails, which the rails' black keylines fill (no wallpaper shows)
         -- (were 5 and 10, before the rails)
-        gaps_in  = 5,
+        gaps_in  = 7,
         gaps_out = 9,   -- leaves about 4 px between a rail and the screen edge
 
         border_size = 3,

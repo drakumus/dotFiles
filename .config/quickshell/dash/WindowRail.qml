@@ -18,6 +18,7 @@ Item {
         // the active window's glow: a thin line of light hugging the rail's outer edge, drawn here so that it lies over
         // a neighbour's rail where two windows meet (Hyprland's own glow is drawn underneath them)
         halo: 0.85 * wr.pulse; haloW: 2.4
+        keyline: 2.4                               // black outside the rail: two neighbours' bands fill the slit between their rails
         // its own light: steady, from above the window's top edge, not the bar's crystal
         lightPos: Qt.point(width / 2, -260); lightPosB: Qt.point(0, 0)
         gainA: 1; gainB: 0; spread: 1; reach: 2400; front: 1e6

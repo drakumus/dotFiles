@@ -26,6 +26,7 @@ layout(std140, binding = 0) uniform buf {
     float cham;          // > 0: the corners are cut straight across, this far along each edge (a window frame's); 0: round
     float halo;          // > 0: a light outside the rim, this strong (the active window's glow, over its neighbours)
     float haloW;         // px: how far it reaches (it has faded to about a third by then)
+    float keyline;       // px: a black band this wide outside the rim (fills the slit between two windows' rails); 0: none
 };
 
 float box(vec2 p) {      // signed distance to the centre line; negative inside
@@ -83,5 +84,6 @@ void main() {
     // covers), so it shows on a neighbour's bright rail as well as on anything dark.
     float hl = halo * exp(-max(0.0, s - outer) / max(haloW, 0.1)) * smoothstep(outer - 0.5, outer + 0.5, s) * (1.0 - cover);
     vec3 col = lit * cover + vec3(0.66, 0.78, 0.97) * hl;
-    fragColor = vec4(col, max(cover + shadow * (1.0 - min(1.0, halo * 2.0)), hl * 0.35)) * qt_Opacity;
+    float key = keyline > 0.0 ? smoothstep(outer + keyline + 0.5, outer + keyline - 0.5, s) * (1.0 - cover) * step(inner, s) : 0.0;
+    fragColor = vec4(col, max(max(cover + shadow * (1.0 - min(1.0, halo * 2.0)), key), hl * 0.35)) * qt_Opacity;
 }
