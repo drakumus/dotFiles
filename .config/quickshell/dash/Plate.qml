@@ -23,7 +23,7 @@ Item {
     WoodFace { anchors.fill: parent; size: pl.big ? "big" : "chip"; caught: pl.caught }
     RimLight { anchors.fill: parent; inset: pl.big ? 4.5 : 3.5; r: pl.big ? 4 : 3; srcX: pl.srcX; srcY: pl.srcY; glow: pl.glow }
     Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 3; color: pl.wash; visible: pl.wash.a > 0 }
-    MetalRim { anchors.fill: parent; r: pl.big ? 5 : 4; inset: pl.big ? 2.5 : 2; rimW: pl.big ? 1.5 : 1.1; ornate: false; opacity: pl.big || pl.on ? 1 : 0.75 }
+    SlimRim { anchors.fill: parent; r: pl.big ? 5 : 4; inset: pl.big ? 2.5 : 2; rimW: pl.big ? 1.5 : 1.1; level: pl.big || pl.on ? 1 : 0.8; own: pl.glow }
     Seal { visible: pl.seal; z: 3; x: Math.round(parent.width / 2 - width / 2); y: -7; glow: pl.glow }
     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
 }
