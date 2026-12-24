@@ -10,10 +10,11 @@ Item {
     readonly property string dir: "panel/rim/"
     property real slabX: 0
     property real slabY: 0
+    property string base: "rim"
     property string shader: "shaders/rimrelit-v3.frag.qsb"
     layer.enabled: true; layer.effect: CastShadow {}
-    RimStack { id: tone; anchors.fill: parent; dir: rs.dir }
-    RimStack { id: data; anchors.fill: parent; dir: rs.dir; suffix: "-n" }
+    RimStack { id: tone; anchors.fill: parent; dir: rs.dir; base: rs.base }
+    RimStack { id: data; anchors.fill: parent; dir: rs.dir; base: rs.base; suffix: "-n" }
     ShaderEffect {
         anchors.fill: parent
         readonly property real ox: rs.slabX - Dims.rimOverhang

@@ -12,7 +12,7 @@ import Quickshell
 Singleton {
     id: light
     // ---- constants
-    readonly property real y: Dims.crystalY
+    property real y: Dims.crystalY                 // the bar's crystals; the search slab moves the light to its own while it is open
     readonly property real lift: 150               // how far above the surface the light sits (relief shading)
     readonly property real reachNear: 70
     readonly property real reachSpan: 560

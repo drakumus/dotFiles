@@ -1,6 +1,6 @@
 <b>Apps</b>
 SUPER Q              Terminal (kitty)
-SUPER R / SPACE      Launcher (fuzzel)
+SUPER R / SPACE      Search (launcher)
 SUPER E  then key    Launch: space kitty · F firefox · D discord
                              C code · S steam · B bolt · O obs · K kicad
                              (Esc to cancel)

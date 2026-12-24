@@ -16,7 +16,8 @@ Singleton {
     readonly property var history: server.trackedNotifications.values.slice().reverse()   // newest first
 
     function markRead() { unread = 0 }
-    function clearAll() { for (const n of server.trackedNotifications.values.slice()) n.dismiss() }
+    function clearAll() { for (const n of server.trackedNotifications.values.slice()) n.dismiss(); unread = 0 }
+    onHistoryChanged: if (unread > history.length) unread = history.length      // there cannot be more unread than there are notifications
     function dropPopup(n) { popups = popups.filter(p => p !== n) }
 
     NotificationServer {

@@ -78,7 +78,8 @@ mid_src = open(os.path.join(HERE, "..", "bar3d", "midplate.py")).read()
 exec(mid_src[mid_src.index("CELL = 3.0"):mid_src.index("def field_sd(")])      # hammer(), bead()
 
 PART = os.environ.get("RIM_PART", "base")
-W, H = 664.0, (float(os.environ.get("RIM_H", "994")) if PART == "base" else 200.0)
+KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole
+W, H = float(os.environ.get("RIM_W", "664")), (float(os.environ.get("RIM_H", "994")) if PART == "base" else 200.0)
 ZC = 100.0                     # where a loose part sits (its own image is cut round it)
 OUTER, RW, RO = 11.0, 11.0, 9.0          # the rail: its outer edge in from the image's edge, its width, its corner radius
 MID = OUTER + RW / 2                     # the rail's middle line (MetalRim's inset)
@@ -185,7 +186,20 @@ def leafy(p0, p1, p2, w=2.4, lift=1.0):          # a leaf as a strand: a curved 
     STR.add(dense([p0, ((p0[0] + 2 * p1[0] + p2[0]) / 4, (p0[1] + 2 * p1[1] + p2[1]) / 4), p2], 6), w, 0.9, lift)
 
 
-if PART == "base":
+if PART == "base" and KIND == "search":
+    # The search slab is a formal, whole thing: the corner plate at both top corners, mirrored; in the middle of the
+    # top rail a round collar for the slab's crystal (drawn by the dash), a leaf running out along the rail each side
+    # of it; a cushioned diamond in the middle of the bottom rail with its own two leaves; a bud in each bottom corner.
+    cx_, cz_ = W / 2, MID
+    STR.add([(cx_ + 12.5 * math.cos(a), cz_ + 12.5 * math.sin(a)) for a in (2 * math.pi * k / 72 for k in range(73))], 3.4, 3.4, 1.6)
+    for sg in (-1, 1):
+        leafy((cx_ + sg * 15.0, cz_), (cx_ + sg * 25.0, cz_ - 3.2), (cx_ + sg * 37.0, cz_), 3.0)
+        leafy((cx_ + sg * 14.0, cz_ + 4.0), (cx_ + sg * 21.0, cz_ + 8.0), (cx_ + sg * 29.0, cz_ + 6.0), 2.0)
+    BOSSES.append((W / 2, H - MID, 9.5, 5.6))
+    for sg in (-1, 1):
+        leafy((W / 2 + sg * 10.0, H - MID), (W / 2 + sg * 19.0, H - MID + 2.6), (W / 2 + sg * 29.0, H - MID), 2.6)
+        BOSSES.append((MID + 2.5 if sg < 0 else W - MID - 2.5, H - MID - 2.5, 5.2, 5.2))
+if PART == "base" and KIND == "panel":
     # Each corner is its own thing.
     # Top right: a loop, as at the corners of the bar's pip frame: a round rod ringed over the rail's corner, a leaf off it along each rail
     lx, lz = W - OUTER - RW + 2.0, OUTER + RW - 2.0
@@ -304,6 +318,8 @@ PLATES = {"tl": _plate(44.0, 18.0,
                        [_arc((40.0, 6.6), (31.0, 5.4), (23.6, 10.2), 0.5, 1.0)[:-1] + _wind((23.6, 10.2), (18.5, 10.6), 2.25, 1.0, 1),
                         _leaf((27.0, 10.2), (31.0, 11.4), (35.0, 10.0), 0.65)],
                        [_leaf((5.9, 5.9), (8.6, 8.6), (11.6, 11.6), 1.2), _leaf((14.6, 14.6), (16.6, 16.6), (18.4, 18.4), 0.9)])}
+if KIND == "search":
+    PLATES["tr"] = PLATES["tl"]
 GB = 9.0                       # the plates' outer corner radius
 
 
@@ -392,7 +408,7 @@ class Warp:
 # left of it beyond is a short warped stub, as the drawn rim had, but warped the way thin metal warps.
 #        t     x            zd           twist  flat  lift
 RB = W - MID; BB = H - MID
-WARPS = [] if PART != "base" else [
+WARPS = [] if PART != "base" or KIND != "panel" else [
     # The right rail runs sound to where the stone under it is gone; the stub left hanging over the gap sags outward in
     # one simple sweep, twisting, crushed flatter and lifted as it goes, and its tip kicks back in. (The same recipe as
     # the bottom rail's stub: a more involved bend here did not read.)
@@ -430,7 +446,7 @@ def rim(x, zd):
             dout = RO - (math.hypot(max(qx, 0.0), max(qz, 0.0)) + min(max(qx, qz), 0.0))
             along = x if qz > qx else zd
             e = RW - dout
-            gone = (x > W - 40.0 and zd > H - 62.0) or (zd > H - 40.0 and x > W - 76.0)      # past here the rails are the warped ends below
+            gone = KIND == "panel" and ((x > W - 40.0 and zd > H - 62.0) or (zd > H - 40.0 and x > W - 76.0))     # past here the rails are the warped ends below
             if dout > 0 and e > 0 and best is None and not gone:
                 best = (rail(x, zd, dout, e), min(dout, e), 0, 0.0)
     for w_ in WARPS:
@@ -526,6 +542,6 @@ cam = bpy.data.objects.new("cam", cam_d); cam.location = ((BOX[0] + BOX[1]) / 2,
 cam.rotation_euler = (math.radians(90), 0, 0)
 sc.collection.objects.link(cam); sc.camera = cam
 sc.render.resolution_x, sc.render.resolution_y = int(round((BOX[1] - BOX[0]) * PPU)), int(round((BOX[3] - BOX[2]) * PPU))
-sc.render.filepath = os.path.join(OUT, ("rim" if PART == "base" else "rim-%s" % PART) + {"flat": "", "data": "-n", "lit": "-lit"}[PASS] + ".png")
+sc.render.filepath = os.path.join(OUT, (("rim" if KIND == "panel" else "rim-" + KIND) if PART == "base" else "rim-%s" % PART) + {"flat": "", "data": "-n", "lit": "-lit"}[PASS] + ".png")
 bpy.ops.render.render(write_still=True)
 print("WROTE", sc.render.filepath)

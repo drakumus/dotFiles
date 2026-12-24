@@ -19,6 +19,8 @@ ShellRoot {
     id: root
 
     property bool open: false
+    property bool searchOpen: false          // the search slab (Search.qml); never open together with the panel
+    function toggleSearch() { if (searchOpen) { searchOpen = false; return }; if (open) close(); searchOpen = true }
     // always-on services (singletons are created on first use)
     readonly property bool nightLightActive: NightLight.active
     property string tab: "audio"
@@ -52,6 +54,9 @@ ShellRoot {
         target: "dash"
         function toggle(tab: string): void { root.toggleTab(tab) }
         function close(): void { root.close() }
+        function search(): void { root.toggleSearch() }
+        function searchOpen(): string { return root.searchOpen ? "open" : "closed" }
+        function searchMove(d: int): void { search.move(d) }                 // testing: step the chosen row, as an arrow key does
         function tabHeights(): string { return root.measure() }
         function testScreen(on: string): void { root.testOnHeadless = on === "true" }
         function smokeAt(p: string): void { root.smokeDbg = parseFloat(p) }
@@ -124,6 +129,7 @@ ShellRoot {
     // Opening from closed starts the arrival: smoke pours from the tab's dark crystal, the crystal catches, and its
     // light drives the smoke off (see smokeOver, Light.qml, BarTab). Everything is timed from Arrival.t0.
     function toggleTab(t) {
+        if (root.searchOpen) { root.searchOpen = false; search.release() }      // the light goes back to the bar before the panel needs it
         if (root.open && root.tab === t) { root.close(); return }
         if (root.open) { root.setTab(t); return }
         root.slowIgnite = true; kindleAt.restart()                  // before the tab changes: the crystal reads it as it starts to light
@@ -180,7 +186,7 @@ ShellRoot {
         // up: closed, it shows nothing, takes no clicks (empty mask) and no keys.
         // ...except while a fullscreen window covers the bar: then nothing of the dash sits over it (it comes back if
         // a panel is opened by its keybind).
-        visible: !BarInfo.barHidden || root.open
+        visible: !BarInfo.barHidden || root.open || root.searchOpen
         color: "transparent"
 
         // A full-width, full-height surface; the panel (frame) hangs near the left or right corner, on the side
@@ -198,11 +204,11 @@ ShellRoot {
         // explicit geometry: a Region bound to the item did not follow when the frame (its parent) moved to the other side of the screen
         // Open: everything below the bar is this window's, so a click off the slab closes the panel (closer, below)
         // while clicks on the bar still reach the bar. Closed: nothing.
-        mask: Region { x: 0; y: root.barBottom; width: root.open ? panel.width : 0; height: root.open ? panel.height - root.barBottom : 0 }
+        mask: Region { x: 0; y: root.barBottom; width: root.open || root.searchOpen ? panel.width : 0; height: root.open || root.searchOpen ? panel.height - root.barBottom : 0 }
 
         WlrLayershell.namespace: "quickshell:dash"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.open && !root.testOnHeadless ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: (root.open || root.searchOpen) && !root.testOnHeadless ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         property int lastIndex: 0
         // The tab's crystal is the panel's light (Light.qml). When it changes with the panel open on the same side,
@@ -418,5 +424,6 @@ ShellRoot {
             dpr: panel.screen?.devicePixelRatio ?? 1.25
             hold: root.smokeDbg
         }
+        Search { id: search; anchors.fill: parent; shown: root.searchOpen; restoreX: panel.crystalX; onClosed: root.searchOpen = false }
     }
 }

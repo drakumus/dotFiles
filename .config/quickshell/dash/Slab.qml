@@ -6,7 +6,9 @@ Item {
     id: slab
     property real slabX: 0
     property real slabY: 0
-    Image { id: normals; anchors.fill: parent; source: "panel/slab-normal-640x970.png"; smooth: true; visible: false }
+    property string rim: "rim"                    // which rim (RimStack.base)
+    property rect crop: Qt.rect(0, 0, 640, 970)  // the part of the stone used: a smaller slab takes the top-left of it
+    Image { id: normals; anchors.fill: parent; source: "panel/slab-normal-640x970.png"; sourceClipRect: slab.crop; smooth: true; visible: false }
     ShaderEffect {
         anchors.fill: parent
         readonly property real ly: Light.y - slab.slabY                  // the crystal, in the slab's own coordinates
@@ -25,5 +27,5 @@ Item {
         property real hazeR: Light.hazeRadius
         fragmentShader: "shaders/slab-v7.frag.qsb"
     }
-    RimSteel { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; slabX: slab.slabX; slabY: slab.slabY }
+    RimSteel { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; slabX: slab.slabX; slabY: slab.slabY; base: slab.rim }
 }

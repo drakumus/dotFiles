@@ -23,6 +23,7 @@ hl.monitor({
 local terminal    = "kitty"
 local fileManager = "dolphin"
 local menu        = "fuzzel"
+local search      = "qs -c dash ipc call dash search"   -- the dash's search slab; fuzzel (menu) is the fallback
 local rog         = "rog-control-center"
 
 
@@ -258,10 +259,10 @@ hl.bind(mainMod .. " + C",     hl.dsp.window.close())
 -- SUPER+M (exit Hyprland, no confirmation) removed 2026-12-20.
 hl.bind(mainMod .. " + L",     hl.dsp.exec_cmd("loginctl lock-session"))  -- hyprlock via hypridle
 hl.bind(mainMod .. " + V",     hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R",     hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + R",     hl.dsp.exec_cmd(search))
 hl.bind(mainMod .. " + P",     hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J",     hl.dsp.layout("togglesplit")) -- dwindle only
-hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))        -- Launcher
+hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(search))      -- Launcher: the dash's search slab
 
 -- Window state
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
