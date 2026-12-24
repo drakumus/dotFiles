@@ -239,7 +239,8 @@ ColumnLayout {
                     color: rowHov.hovered ? Theme.hover : Theme.surface
                     border.color: rowHov.hovered ? Theme.line(0.45) : "transparent"
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { HoverFade { on: rowHov.hovered } }
+                    Behavior on border.color { HoverFade { on: rowHov.hovered } }
                     HoverHandler { id: rowHov; cursorShape: Qt.PointingHandCursor }
                     MouseArea {
                         anchors.fill: parent
@@ -275,12 +276,15 @@ ColumnLayout {
                             implicitWidth: Theme.sp(24); implicitHeight: Theme.sp(24)
                             radius: 12
                             opacity: rowHov.hovered ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: rowHov.hovered ? Theme.hoverIn : Theme.hoverOut } }
+                            Behavior on color { HoverFade { on: delHov.hovered } }
                             color: delHov.hovered ? Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.25) : "transparent"
                             HoverHandler { id: delHov }
                             Text {
                                 anchors.centerIn: parent
                                 text: "\uf00d"
                                 color: delHov.hovered ? Theme.critical : Theme.textDim
+                                Behavior on color { HoverFade { on: delHov.hovered } }
                                 font { family: Theme.font; pixelSize: Theme.iconS }
                             }
                             MouseArea {

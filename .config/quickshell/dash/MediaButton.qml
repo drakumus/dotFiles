@@ -15,7 +15,7 @@ Rectangle {
                : (bh.hovered ? Theme.hover : "transparent")
     border.color: big ? Theme.accent : "transparent"
     border.width: 1
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { HoverFade { on: bh.hovered } }
     HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: if (b.enabledBtn) b.clicked() }
     scale: tapScale.pressed ? 0.92 : 1

@@ -91,7 +91,8 @@ ColumnLayout {
                 color: tiHov.hovered ? Theme.hover : Theme.surface
                 border.color: tiHov.hovered ? Theme.line(0.45) : "transparent"
                 border.width: 1
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { HoverFade { on: tiHov.hovered } }
+                Behavior on border.color { HoverFade { on: tiHov.hovered } }
                 HoverHandler {
                     id: tiHov
                     cursorShape: Qt.PointingHandCursor

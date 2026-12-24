@@ -33,7 +33,7 @@ Rectangle {
     color: hov.hovered ? Qt.rgba(1, 1, 1, 0.06) : Theme.surface
     border.color: critical ? Theme.critical : Theme.line(compact ? 0.18 : 0.45)
     border.width: 1
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { HoverFade { on: hov.hovered } }
     HoverHandler { id: hov; cursorShape: c.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor }
     TapHandler {
         onTapped: {
@@ -90,6 +90,7 @@ Rectangle {
                 Text {
                     text: "\uf00d"
                     color: xh.hovered ? Theme.title : Theme.textDim
+                    Behavior on color { HoverFade { on: xh.hovered } }
                     font { family: Theme.font; pixelSize: Theme.iconS }
                     HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
                     MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: { c.notif.dismiss(); c.closed() } }     // takes the press: the card's own tap must not fire too

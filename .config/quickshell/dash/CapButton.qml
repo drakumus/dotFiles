@@ -28,7 +28,7 @@ Plate {
             id: glyphText
             Layout.preferredWidth: 36; Layout.preferredHeight: 36
             d: 36; glyph: b.glyph; seed: 4
-            glow: b.live ? 0.25 : b.t
+            glow: b.live ? 0.25 : b.src
             SequentialAnimation on opacity {      // pulsing while recording
                 running: b.live
                 loops: Animation.Infinite

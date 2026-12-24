@@ -7,9 +7,11 @@ Canvas {
     id: rl
     property real srcX: width / 2; property real srcY: height / 2
     property real glow: 0; property real inset: 6; property real r: 4
+    property real spread: 1            // 0..1: how far the light has got from the source; 1 = everywhere
+    onSpreadChanged: requestPaint()
     onGlowChanged: requestPaint(); onSrcXChanged: requestPaint(); onSrcYChanged: requestPaint(); onWidthChanged: requestPaint()
     onPaint: {
-        const c = getContext("2d"); c.reset(); const k = glow; if (k <= 0) return
+        const c = getContext("2d"); c.reset(); const k = glow; if (k <= 0 || spread <= 0) return
         const x0 = inset, y0 = inset, w = width - inset * 2, h = height - inset * 2
         const face = () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(x0 + w - r, y0); c.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r)
             c.lineTo(x0 + w, y0 + h - r); c.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h); c.lineTo(x0 + r, y0 + h)
@@ -35,5 +37,11 @@ Canvas {
         const lip = c.createRadialGradient(sx, sy, 0, sx, sy, Math.max(w, h) * 0.7)
         lip.addColorStop(0, "rgba(140,200,255," + (0.16 * k) + ")"); lip.addColorStop(1, "rgba(140,200,255,0)")
         face(); c.strokeStyle = lip; c.lineWidth = inset * 1.6; c.stroke(); c.restore()
+        if (spread < 1) {      // the light is still spreading: nothing beyond its front, which has a soft edge
+            const ramp = 34, far = Math.hypot(Math.max(sx, width - sx), Math.max(sy, height - sy)), R = spread * (far + ramp)
+            const mk = c.createRadialGradient(sx, sy, 0, sx, sy, R)
+            mk.addColorStop(0, "rgba(0,0,0,1)"); mk.addColorStop(Math.max(0, (R - ramp) / R), "rgba(0,0,0,1)"); mk.addColorStop(1, "rgba(0,0,0,0)")
+            c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = mk; c.fillRect(0, 0, width, height); c.restore()
+        }
     }
 }

@@ -20,7 +20,7 @@ Rectangle {
     implicitHeight: col.implicitHeight + 14
     radius: 8
     color: hov.hovered ? Theme.hover : "transparent"
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { HoverFade { on: hov.hovered } }
     HoverHandler { id: hov }
 
     ColumnLayout {

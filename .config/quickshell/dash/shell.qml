@@ -396,6 +396,7 @@ ShellRoot {
                                                       system: ["kitty", "-e", "htop"], time: ["xdg-open", "https://wttr.in"] })[root.tab]
                         text: ({ tray: "", capture: "recordings", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
                         color: footHov.hovered ? Theme.title : Theme.textDim
+                        Behavior on color { HoverFade { on: footHov.hovered } }
                         HoverHandler { id: footHov; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: {

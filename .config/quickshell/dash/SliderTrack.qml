@@ -31,10 +31,11 @@ Item {
     Crystal {
         d: 18; glyph: ""; seed: 3; castR: 32
         hint: tr.active ? 1 : 0
+        Behavior on hint { NumberAnimation { duration: tr.active ? Theme.hoverIn : Theme.hoverOut; easing.type: Easing.InOutSine } }
         glow: tr.dark ? 0 : 1
         opacity: tr.dark ? 0.7 : 1
         x: tr.knobX - 9; y: tr.lineY - 9
         scale: tr.pressed ? 1.2 : (tr.active ? 1.1 : 1.0)
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuint } }
+        Behavior on scale { NumberAnimation { duration: tr.pressed ? 120 : Theme.hoverIn; easing.type: Easing.OutCubic } }
     }
 }

@@ -10,6 +10,10 @@ Singleton {
     // the stone's base tone, for fades and fills that must sit on it unnoticed
     readonly property color bg:       "#1d1f2d"
     readonly property color surface:  Qt.rgba(0, 0, 0, 0.20)   // sunk stone
+    // hover transitions: the source lights almost at once, its light spreads; going off is slower
+    readonly property int kindle: 70       // a light source coming on
+    readonly property int hoverIn: 420     // ...and its light spreading
+    readonly property int hoverOut: 480
     readonly property color hover:    Qt.rgba(120 / 255, 170 / 255, 255 / 255, 0.10)
     readonly property color text:     "#ebe5d6"
     readonly property color dim:      "#8f8a7e"

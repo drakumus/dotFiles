@@ -7,6 +7,6 @@ Rectangle {
     readonly property bool hovered: hov.hovered
     radius: 6
     color: hot ? Theme.line(0.10) : (hov.hovered ? Theme.hover : "transparent")
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { HoverFade { on: hov.hovered } }
     HoverHandler { id: hov }
 }

@@ -115,7 +115,7 @@ Item {
         scale: btnMa.pressed ? 0.93 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
         hint: btnMa.containsMouse ? 1 : 0
-        Behavior on hint { NumberAnimation { duration: 160 } }
+        Behavior on hint { NumberAnimation { duration: btnMa.containsMouse ? Theme.hoverIn : Theme.hoverOut; easing.type: Easing.InOutSine } }
         MouseArea { id: btnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.centerClicked() }
     }
     // the knob: a small matching crystal at the end of the line
@@ -124,6 +124,7 @@ Item {
         d: Math.round(d.size * 0.105); glyph: ""; seed: 9; glow: d.dimmed ? 0 : 1
         castR: 30
         hint: ma.containsMouse || ma.pressed ? 1 : 0
+        Behavior on hint { NumberAnimation { duration: (ma.containsMouse || ma.pressed) ? Theme.hoverIn : Theme.hoverOut; easing.type: Easing.InOutSine } }
         x: d.cx + Math.cos(d.a0 + d.sw * d.shown) * d.r - width / 2
         y: d.cy + Math.sin(d.a0 + d.sw * d.shown) * d.r - height / 2
     }
