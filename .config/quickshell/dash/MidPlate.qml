@@ -1,0 +1,145 @@
+// The middle of the bar: the workspaces. A forged, pierced steel plate (design/bar3d/midplate.py) carries the gold
+// pips and the frame round the current one; it is held between the two stones by magic. A band of runes between two
+// rings of light is wrapped round each stone's end, half of it hanging past the end; a line runs from it and parts
+// into a half-clear V whose sides run into the plate's horn tips. When a workspace is made or removed the plate
+// slides to its new length and, while it does, the line and the V unravel into fine strands and wind back up.
+// Otherwise nothing here moves or repaints.
+import QtQuick
+
+Item {
+    id: mid
+    property var workspaces: []            // [{ id }] in order
+    property int activeWorkspace: 0
+    property real leftEnd: 0               // x where the left stone ends, and where the right one starts
+    property real rightEnd: width
+    signal picked(int id)
+
+    readonly property var shown: workspaces.slice(0, 10)                       // the plate is rendered long enough for ten
+    readonly property int n: Math.max(1, shown.length)
+    readonly property real pitch: 36                                           // one station per workspace (the plate's seats are cut to this)
+    readonly property real cy: Dims.crystalY
+    readonly property int moveMs: 200              // as long as Hyprland takes to change workspace (workspacesOut: speed 1.94 = 194 ms)
+    property real half: n * pitch / 2 + 46.5       // centre to horn tip; the render's ends are 46.5 px beyond the stations
+    property real strand: 0                        // 0 = line and V, 1 = strands
+    property real lit: 0.35                        // how bright the magic is; flares when the workspaces change
+    readonly property int selIndex: { for (let i = 0; i < shown.length; i++) if (shown[i].id === activeWorkspace) return i; return -1 }
+    property real selPos: Math.max(0, selIndex)    // where the frame is, in stations; it travels at the plate's pace
+    property bool ready: false
+    Behavior on half { enabled: mid.ready; NumberAnimation { duration: mid.moveMs; easing.type: Easing.InOutCubic } }
+    Behavior on selPos { enabled: mid.ready; NumberAnimation { duration: mid.moveMs; easing.type: Easing.InOutCubic } }
+    property bool shrinking: false                 // the last change took a workspace away: the V is pushed in rather than drawn out
+    property int lastN: n
+    onNChanged: { shrinking = n < lastN; lastN = n; if (ready) shift.restart() }
+    SequentialAnimation { id: shift
+        ParallelAnimation {
+            NumberAnimation { target: mid; property: "strand"; to: 1; duration: 100; easing.type: Easing.InOutSine }
+            NumberAnimation { target: mid; property: "lit"; to: 1; duration: 100 } }
+        PauseAnimation { duration: mid.moveMs - 100 }                                   // the strands are out for as long as the plate is moving
+        ParallelAnimation {
+            NumberAnimation { target: mid; property: "strand"; to: 0; duration: 450; easing.type: Easing.InOutSine }
+            NumberAnimation { target: mid; property: "lit"; to: 0.35; duration: 550; easing.type: Easing.InOutSine } } }
+    Component.onCompleted: ready = true
+    onHalfChanged: magic.requestPaint()
+    onStrandChanged: magic.requestPaint()
+    onLitChanged: magic.requestPaint()
+    onLeftEndChanged: magic.requestPaint()
+    onRightEndChanged: magic.requestPaint()
+
+    Canvas { id: magic; anchors.fill: parent
+        readonly property string runes: "\u16a0\u16b1\u16c9\u16df\u16c7\u16d2\u16a8\u16be\u16c3\u16de"
+        onPaint: { const c = getContext("2d"); c.reset()
+            const cx = width / 2, cy = mid.cy, k = mid.lit, s = mid.strand, ry = 26, rw = 7, yt = 24, gap = 18
+            const bright = 0.4 + 0.6 * k, lerp = (a, b, t) => a + (b - a) * t
+            const glow = (path, core, m) => { c.lineCap = "round"
+                for (const [w, a] of [[core + 9, 0.07], [core + 4, 0.16], [core, 0.9]]) { c.strokeStyle = "rgba(" + (w === core ? "170,218,255," : "60,140,255,") + (a * m * bright) + ")"; c.lineWidth = w; path(); c.stroke() } }
+            let side = 0
+            for (const [xe, xp, dir] of [[mid.leftEnd - 3, cx - mid.half, 1], [mid.rightEnd + 3, cx + mid.half, -1]]) {
+                // The band round the stone's end: two thick rings with runes between them. It straddles the end, so the
+                // inner ring lies on the stone (only its near half shows) and the outer ring hangs in the air, where
+                // its far half shows too, dimmer.
+                const ring = (xr, front, m) => {
+                    const sg = front ? dir : -dir, arc = (ta, tb) => { c.beginPath(); for (let i = 0; i <= 24; i++) { const t = ta + (tb - ta) * i / 24; c[i ? "lineTo" : "moveTo"](xr + sg * rw * Math.cos(t), cy + ry * Math.sin(t)) } }
+                    c.lineCap = "butt"; c.lineJoin = "round"
+                    for (const [w, col, a] of [[14, "60,140,255,", 0.08], [9, "60,140,255,", 0.20], [4.6, "150,205,255,", 0.85]]) { c.strokeStyle = "rgba(" + col + (a * m * bright) + ")"; c.lineWidth = w; arc(-Math.PI / 2, Math.PI / 2); c.stroke() }
+                    c.strokeStyle = "rgba(225,240,255," + (0.75 * m * bright) + ")"; c.lineWidth = 2.0; arc(-0.95, 0.95); c.stroke() }      // brightest where it is nearest
+                const xin = xe - gap / 2 * dir, xout = xe + gap / 2 * dir
+                ring(xout, false, 0.30); ring(xin, true, 1); ring(xout, true, 1)
+                c.font = "bold 11px 'Noto Sans Runic'"; c.textAlign = "center"; c.textBaseline = "middle"
+                for (let i = 0; i < 5; i++) { const t = (i - 2) * 0.41, near = Math.cos(t)            // runes round the band, turning away toward the top and bottom
+                    c.save(); c.translate(xe + dir * rw * near, cy + ry * Math.sin(t)); c.scale(1, 0.35 + 0.65 * near)
+                    const ch = magic.runes[(i + side * 5) % magic.runes.length]
+                    c.shadowColor = "rgba(60,140,255," + 0.9 * bright + ")"; c.shadowBlur = 5
+                    c.fillStyle = "rgba(190,226,255," + (0.35 + 0.6 * near) * bright + ")"; c.fillText(ch, 0, 0); c.restore() }
+                // From the band to the plate. At rest: one line that parts into a V whose two sides run into the horn
+                // tips, with a thin veil of light between them. Changing: fine strands that arch out and land along the
+                // plate's whole end. It is one set of strands throughout. Each has a place at rest ON one of the V's two
+                // sides (the upper ones on the upper side, the lower on the lower): to settle, its foot slides along the
+                // crescent to the horn tip, its arch flattens onto the side and its root zips up into the shared line.
+                // A side grows brighter as strands arrive on it, and the veil is whatever lies between the two outermost
+                // strands, so the still picture is what the strands turn into, not something faded in over them.
+                // When a workspace is taken away the plate's end draws back, and the strands' other pose is used instead:
+                // the V is pushed in toward the plate -- the line runs on almost to the plate and the two sides are
+                // squeezed toward the centre line -- and it comes apart into its threads, spread over the plate's end.
+                const x0 = xout + rw * dir * 0.6, L = (xp - x0) * dir, xf = xp - Math.min(62, L * 0.6) * dir
+                const cres = u => xp + dir * 16 * (1 - Math.pow(Math.abs(u), 2.4))                  // the plate's end at height u (-1 top .. 1 bottom)
+                let sd = 7 + side * 40; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+                let sd2 = 91 + side * 17; const rnd2 = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647
+                const N = 16, st = [], push = mid.shrinking, xk = xp - Math.min(30, L * 0.3) * dir          // pushed in, the threads part this close to the plate
+                for (let i = 0; i < N; i++) { const u = (i / (N - 1)) * 2 - 1, sy = u < 0 ? -1 : 1
+                    const a1 = 0.25 + 0.5 * rnd(), w = 0.5 + 0.6 * rnd(), far = 0.45 + 0.3 * rnd(), lift = u * (10 + 9 * rnd()) + (rnd() - 0.5) * 7, j = (rnd() - 0.5) * 5, back = Math.min(70 + 40 * rnd(), L * 0.5)
+                    let lag = rnd(); if (i === 0 || i === N - 1) lag = 0.15                           // the outermost two lead the way home: they carry the veil
+                    // each strand keeps its own time. p: 0 = at rest on its side of the V, 1 = out on its arch
+                    const q = Math.max(0, Math.min(1, s * 1.5 - lag * 0.5)), pp = q * q * (3 - 2 * q), ue = lerp(sy, u, pp)
+                    const r1 = rnd2(), r2 = rnd2()
+                    st.push(push ? { i: i, a1: a1, w: w, p: pp, ue: ue, xj: lerp(xf, xk, pp),
+                        c1x: lerp(xf + 30 * dir, xk + (9 + 5 * r1) * dir, pp), c1y: lerp(cy, cy + j * 0.5, pp),
+                        c2x: lerp(xp - 5 * dir, cres(u) - (9 + 7 * r2) * dir, pp), c2y: lerp(cy + sy * 6, cy + u * yt * 0.30 + (r1 - 0.5) * 3, pp),
+                        ex: cres(ue), ey: cy + ue * (yt - 0.5 * pp) }
+                    : { i: i, a1: a1, w: w, p: pp, ue: ue, xj: lerp(xf, x0, pp),
+                        c1x: lerp(xf + 30 * dir, x0 + L * far * dir, pp), c1y: lerp(cy, cy + j, pp),
+                        c2x: lerp(xp - 5 * dir, cres(u) - back * dir, pp), c2y: lerp(cy + sy * 6, cy + lift * 1.25, pp),
+                        ex: cres(ue), ey: cy + ue * (yt - 0.5 * pp) }) }
+                const trace = o => { c.moveTo(x0, cy); c.lineTo(o.xj, cy); c.bezierCurveTo(o.c1x, o.c1y, o.c2x, o.c2y, o.ex, o.ey) }
+                let home = 0, arrived = [0, 0]
+                for (const o of st) { home += (1 - o.p) / N; arrived[o.i < N / 2 ? 0 : 1] += Math.max(0, 1 - o.p / 0.3) / (N / 2) }
+                // the veil: between the two outermost strands, its mouth along the plate's crescent
+                const A = st[0], B = st[N - 1], veil = push ? 0.45 + 0.55 * home * home : home * home      // pushed in, the veil stays: it is squeezed, not gone
+                const g = c.createLinearGradient(xf, 0, xp + 16 * dir, 0); g.addColorStop(0, "rgba(120,180,255,0)"); g.addColorStop(0.4, "rgba(110,170,255," + 0.30 * veil + ")"); g.addColorStop(1, "rgba(70,130,255," + 0.15 * veil + ")")
+                c.fillStyle = g; c.beginPath(); c.moveTo(A.xj, cy); c.bezierCurveTo(A.c1x, A.c1y, A.c2x, A.c2y, A.ex, A.ey)
+                for (let m = 1; m < 20; m++) { const u = lerp(A.ue, B.ue, m / 20); c.lineTo(cres(u), cy + u * yt) }
+                c.lineTo(B.ex, B.ey); c.bezierCurveTo(B.c2x, B.c2y, B.c1x, B.c1y, B.xj, cy); c.closePath(); c.fill()
+                // the V's two sides, each as bright as the share of its strands that have come home to it
+                const sideTo = sy => c.bezierCurveTo(xf + 30 * dir, cy, xp - 5 * dir, cy + sy * 6, xp, cy + sy * yt)
+                for (const sy of [-1, 1]) { const m = arrived[sy < 0 ? 0 : 1]; if (m > 0) glow(() => { c.beginPath(); c.moveTo(x0, cy); c.lineTo(xf, cy); sideTo(sy) }, 1.1, 0.62 * m) }
+                if (s > 0) { c.lineCap = "round"
+                    for (const o of st) { const al = Math.min(1, o.p * 3.4)                          // a strand only gives up its own light as it lies down on the side
+                        if (al <= 0) continue
+                        c.beginPath(); trace(o)
+                        c.strokeStyle = "rgba(70,140,255," + 0.09 * al * bright + ")"; c.lineWidth = o.w + 3; c.stroke()
+                        c.strokeStyle = "rgba(" + (o.i % 3 ? "170,215,255," : "214,200,255,") + o.a1 * al + ")"; c.lineWidth = o.w; c.stroke() } }
+                side++
+            } } }
+    // the plate, rendered at its longest: its left half and its right half, pulled together
+    Item { x: mid.width / 2 - mid.half - 4; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
+        Image { width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+    Item { x: mid.width / 2; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
+        Image { x: parent.width - 464; width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+    // The pips: drawn diamonds, so each sits exactly in the middle of its station. The stations are measured from the
+    // plate's moving left end and the frame slides between them at the same pace, so pips, frame and plate travel
+    // together while the plate grows or shrinks.
+    Item { id: field; x: mid.width / 2 - (mid.half - 46.5) - 4; y: 0; width: 2 * (mid.half - 46.5) + 8; height: Dims.barH; clip: true
+        // The gold frame round the current workspace: the old frame remade in the round to the plate's measurements
+        // (design/bar3d/pipframe.py). One gold rod is the whole knot: a trapezoid bar on each side and a loop at each
+        // corner. Under it a darker rod mirrors the bars inward; top and bottom it lies on the plate's inner bar, and
+        // the opening between the two is over the plate's seat. The middle is open.
+        Image { x: 4 + (mid.selPos + 0.5) * mid.pitch - 22; y: mid.cy - 22; width: 44; height: 44; visible: mid.selIndex >= 0
+            source: "bar/pip-frame-3d-v2.png"; smooth: true; mipmap: true }
+        Repeater { model: mid.shown
+            Item { x: 4 + index * mid.pitch; y: mid.cy - 23; width: mid.pitch; height: 46
+                readonly property bool sel: modelData.id === mid.activeWorkspace
+                Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: 1; width: 9; height: 9; rotation: 45; color: parent.sel ? "#806f3a" : "transparent"; border { width: 1.6; color: "#806f3a" }
+                    Behavior on color { ColorAnimation { duration: mid.moveMs } } }
+                Rectangle { anchors.centerIn: parent; width: 9; height: 9; rotation: 45; color: parent.sel ? "#f1e5ac" : "transparent"; border { width: 1.6; color: "#f1e5ac" }
+                    Behavior on color { ColorAnimation { duration: mid.moveMs } } }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mid.picked(modelData.id) } } } }
+}

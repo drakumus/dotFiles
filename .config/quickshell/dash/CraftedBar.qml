@@ -94,16 +94,10 @@ Item {
         px: bar.workspaceName.length > 2 ? 13 : 23 }
     Text { x: Dims.leftW + 10; y: Dims.crystalY - height / 2; visible: bar.submap !== ""; text: bar.submap; color: "#d07a6e"
         font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true } }
-    // workspaces in the centre: the pips and the selected one's frame
-    Row { anchors.horizontalCenter: parent.horizontalCenter; y: 0; height: 46
-        Repeater { model: bar.workspaces
-            Item { width: sel ? 38 : 34; height: 46
-                readonly property bool sel: modelData.id === bar.activeWorkspace
-                // the original frame, drawn once and whole (tiling its edges doubled the scallops)
-                Image { visible: parent.sel; anchors.centerIn: parent; width: 38; height: 37; source: "bar/tab_selected.png"; smooth: true }
-                Text { anchors.centerIn: parent; text: parent.sel ? "\u25c6" : "\u25c7"; color: "#f1e5ac"; font { pixelSize: 15; bold: true }
-                    style: Text.Raised; styleColor: "#806f3a" }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bar.workspaceClicked(modelData.id) } } } }
+    // workspaces in the centre: the pierced plate with the pips, held between the stones by magic. The stones' rough
+    // ends stop about 11 px short of their images' edges.
+    MidPlate { anchors.fill: parent; workspaces: bar.workspaces; activeWorkspace: bar.activeWorkspace; leftEnd: Dims.leftW - 11; rightEnd: bar.rx + 11
+        onPicked: id => bar.workspaceClicked(id) }
     // the clock, etched on the shoulder; blue while its tab is open
     // Two copies, white and abyssal blue, cross-faded on the render thread in step with the time crystal: when the
     // tab opens from closed the numerals stay white while the crystal is dark and turn with it as it catches.
