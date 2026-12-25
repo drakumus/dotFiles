@@ -13,6 +13,9 @@ stands out of the cap's end along the bar's centre line, toward the plate; the b
 centred on the knob's shaft, between the collar at its root and the bead near its tip. The steel is the plates'
 (plate3.py's steel()), and so is the hammering and the forged bead (midplate.py's).
 Rendered for the left stone; the right one is this image mirrored.
+HEAD=spear (with KNOB_ONLY=2), the day bar's: in the knob's place the head of Ornstein's spear, cross, guard and blade, pointing at the
+plate -> bar/day/spear.png. Its shape is spear.npz, cut out of the wallpaper's model (solidt, Thingiverse 1458990, CC Attribution;
+not in the repository). The model's blade is cut off at its base, so its point is made here.
 Units: 1 = 1 logical bar px. The image is W x 62 px, laid over the bar window like the other pieces (y = -2).
 In image px: the cap covers x CAP0..CAP1 (the stone's end belongs at STONE_X), the knob's shaft runs CAP1..TIP,
 the band's middle is at BAND_X.
@@ -44,7 +47,8 @@ src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "plate3.py")
 exec(src[src.index("def steel():"):src.index("STEEL = steel()")])      # the plates' steel, so they cannot drift apart
 STEEL = steel()
 
-X0, W = 200.0, 76.0            # where the image's left edge is in the scene; its width
+SPEAR = os.environ.get("HEAD") == "spear"
+X0, W = 200.0, 150.0 if SPEAR else 76.0            # where the image's left edge is in the scene; its width
 CZ = -26.0                     # the bar's centre line
 CAP0, CAP1 = 12.0, 33.0        # the cap: its trimmed edge and its end, in image px
 ROLL = 7.5                     # the radius of the corner between the cap's end and its bottom edge
@@ -136,9 +140,23 @@ else:                                                                 # the ston
 KY = -15.0                                                            # the knob's axis: set back in the stone's thickness, behind the cap's face (-28), so it comes out of the rolled end
 if not BARE:
     rod("collar", "x", CAP1 + 1.5, CAP1 + 5.5, KR + 2.6, (KY, CZ), 1.5)
-elif BARE == "2":
+elif BARE == "2" and not SPEAR:
     rod("collar", "x", STONE_X - 6.0, STONE_X + 5.0, KR + 2.4, (KY, CZ), 1.5)   # the collar at the knob's root
-if BARE:                                                              # past the collar the knob is as long as the capped one's was; the band's middle (45.5) is the middle of that length
+if SPEAR:
+    import numpy as np
+    SK, CROSS_X, PT0, PT1 = 1.60, 41.0, 30.0, 50.0                     # px per model unit; where the cross stands; the blade narrows to its point from PT0 to PT1
+    z = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "spear.npz")); V, F = z["V"].copy(), z["F"]
+    t = np.clip((V[:, 0] - PT0) / (PT1 - PT0), 0, 1); V[:, 1:] *= (1 - t ** 1.5)[:, None]
+    F = F[(V[F, 0].min(1) > -30) & (V[F, 0].max(1) < PT1)]
+    bm = bmesh.new(); vs = [bm.verts.new((X0 + CROSS_X + (a + 11.9) * SK, KY - d * SK, CZ + b * SK)) for a, b, d in V]
+    for f in F:
+        try: bm.faces.new([vs[i] for i in f])
+        except ValueError: pass
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+    for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)      # the print's ripples
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); add("spear", bm, 0.0, 38)
+elif BARE:                                                            # past the collar the knob is as long as the capped one's was; the band's middle (45.5) is the middle of that length
     TIP = 58.0
     rod("shaft", "x", 4.0, TIP, KR, (KY, CZ))
     rod("ringlet", "x", TIP - 2.4, TIP + 0.2, KR + 1.3, (KY, CZ), 1.1)
@@ -181,10 +199,17 @@ strip("fill", (120, -260, -160), (260, 160), 0.15e5 * E, (0.30, 0.50, 0.62))
 # what it reflects: this puts a bright line down the roll, with the dark of the turn after it, so the metal is seen
 # to bend over the end.
 ed = bpy.data.lights.new("edge", "AREA"); ed.shape = "RECTANGLE"; ed.size, ed.size_y = 14, 220
-ed.energy = float(os.environ.get("CAP_EDGE", "9e4")) * E; ed.color = (0.80, 0.90, 1.0)
+ed.energy = (0.35 if SPEAR else 1.0) * float(os.environ.get("CAP_EDGE", "9e4")) * E; ed.color = (0.80, 0.90, 1.0)
 eo = bpy.data.objects.new("edge", ed); eo.location = (X0 + CAP1 + 150, -150, CZ)
 eo.rotation_euler = (Vector((X0 + CAP1, -24, CZ)) - eo.location).to_track_quat("-Z", "Z").to_euler()
 sc.collection.objects.link(eo)
+
+if SPEAR:                                                              # the blade is two long flats that face half up and half down: they mirror what is straight above and below
+    for nm, dz, en in (("over", 260, 2.6e6), ("under", -260, 0.9e6)):
+        ld = bpy.data.lights.new(nm, "AREA"); ld.shape = "RECTANGLE"; ld.size, ld.size_y = 420, 260
+        ld.energy = float(os.environ.get("SPEAR_LIGHT", "0.25")) * en * E; ld.color = (0.78, 0.88, 1.0)
+        lo = bpy.data.objects.new(nm, ld); lo.location = (X0 + 75, -70, CZ + dz); lo.rotation_euler = (Vector((X0 + 75, KY, CZ)) - lo.location).to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(lo)
 
 ZT, ZB = 2.0, -60.0
 cam_d = bpy.data.cameras.new("cam"); cam_d.type = "ORTHO"; cam_d.ortho_scale = W; cam_d.clip_end = 3000
@@ -192,6 +217,6 @@ cam = bpy.data.objects.new("cam", cam_d); cam.location = (X0 + W / 2, -900, (ZT 
 cam.rotation_euler = (math.radians(90), 0, 0)
 sc.collection.objects.link(cam); sc.camera = cam
 sc.render.resolution_x, sc.render.resolution_y = int(W * PPU), int((ZT - ZB) * PPU)
-sc.render.filepath = os.path.join(OUT, "knob%s.png" % BARE if BARE else "endcap.png")
+sc.render.filepath = os.path.join(OUT, ("spear.png" if SPEAR else "knob%s.png" % BARE) if BARE else "endcap.png")
 bpy.ops.render.render(write_still=True)
 print("WROTE", sc.render.filepath)

@@ -13,6 +13,8 @@ Item {
     property real len: 420
     property real peak: 0.5
     property real t: 0
+    property color tint: "#dec38b"       // the body of the streak...
+    property color headTint: "#f1e5ac"   // ...and its bright head
     readonly property bool busy: run.running
     readonly property real span: vertical ? spanH : spanW
     // head travels from just before one edge to just past the other
@@ -41,9 +43,9 @@ Item {
             gradient: Gradient {
                 orientation: st.vertical ? Gradient.Vertical : Gradient.Horizontal
                 // tail -> head, in the direction of travel
-                GradientStop { position: 0; color: st.dir > 0 ? "transparent" : "#f1e5ac" }
-                GradientStop { position: st.dir > 0 ? 0.85 : 0.15; color: "#dec38b" }
-                GradientStop { position: 1; color: st.dir > 0 ? "#f1e5ac" : "transparent" }
+                GradientStop { position: 0; color: st.dir > 0 ? "transparent" : st.headTint }
+                GradientStop { position: st.dir > 0 ? 0.85 : 0.15; color: st.tint }
+                GradientStop { position: 1; color: st.dir > 0 ? st.headTint : "transparent" }
             }
         }
     }

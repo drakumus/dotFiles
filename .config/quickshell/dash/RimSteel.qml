@@ -11,7 +11,7 @@ Item {
     property real slabX: 0
     property real slabY: 0
     property string base: "rim"
-    property string shader: "shaders/rimrelit-v3.frag.qsb"
+    property string shader: "shaders/rimrelit-v5.frag.qsb"
     layer.enabled: true; layer.effect: CastShadow {}
     RimStack { id: tone; anchors.fill: parent; dir: rs.dir; base: rs.base }
     RimStack { id: data; anchors.fill: parent; dir: rs.dir; base: rs.base; suffix: "-n" }
@@ -33,6 +33,7 @@ Item {
         property real lift: Light.lift
         property real frontRamp: Light.frontRamp
         property real hazeR: Light.hazeRadius
+        property real day: Theme.day ? 1 : 0          // warm light and gold by day
         fragmentShader: rs.shader
     }
 }

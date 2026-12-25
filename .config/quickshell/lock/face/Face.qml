@@ -15,7 +15,10 @@ Item {
 
     // ---- inputs from the host ----
     property string mode: "lock"            // lock | login
-    property url wallpaper: Qt.resolvedUrl("assets/wallpaper.png")
+    // Ornstein by day, Artorias by night. If the day picture (or the gold frame) is not there, the night one stands in.
+    property url wallpaperNight: Qt.resolvedUrl("assets/wallpaper.png")
+    property url wallpaperDay: Qt.resolvedUrl("assets/wallpaper-day.png")
+    property string dayHint: ""             // "day" | "night": the host's word on it (the dash held at one, or the sun times not in yet); "": go by the sun
     property real pixel: 1                  // logical px per physical px
     property string userName: ""
     property bool busy: false
@@ -54,7 +57,8 @@ Item {
     readonly property color silver: "#c9ccd4"
     readonly property color silverSoft: "#e9edf4"
     readonly property real nowMin: timeOverride >= 0 ? timeOverride : clock.now.getHours() * 60 + clock.now.getMinutes()
-    readonly property bool day: nowMin >= (stats?.sunrise ?? 420) && nowMin < (stats?.sunset ?? 1140)
+    readonly property bool day: dayHint !== "" && timeOverride < 0 ? dayHint === "day"
+                                : nowMin >= (stats?.sunrise ?? 420) && nowMin < (stats?.sunset ?? 1140)
     readonly property color metal: day ? gold : silver
     readonly property color metalSoft: day ? goldSoft : silverSoft
     readonly property color glow: day ? amber : Qt.rgba(201 / 255, 204 / 255, 212 / 255, 0.6)
@@ -75,25 +79,27 @@ Item {
     Rectangle { anchors.fill: parent; color: face.navy }
     Image {
         anchors.fill: parent
-        source: face.wallpaper
+        property bool lost: false
+        source: face.day && !lost ? face.wallpaperDay : face.wallpaperNight
+        onStatusChanged: if (status === Image.Error && face.day) lost = true
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
         cache: false
     }
-    // navy wash on the left third only, so the text reads; the art stays clear
+    // a wash on the left third only, so the text reads; the art stays clear: navy by night, warm near-black by day
     Rectangle {
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
         width: parent.width * 0.55
         visible: !face.ringOnly
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.72) }
-            GradientStop { position: 0.6; color: Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.35) }
+            GradientStop { position: 0.0; color: face.day ? Qt.rgba(10 / 255, 7 / 255, 5 / 255, 0.60) : Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.72) }
+            GradientStop { position: 0.6; color: face.day ? Qt.rgba(10 / 255, 7 / 255, 5 / 255, 0.25) : Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.35) }
             GradientStop { position: 1.0; color: "transparent" }
         }
     }
 
-    // ---- frame: gold filigree corners joined by a thin gold rule ----
+    // ---- frame ----
     Item {
         id: frame
         anchors { fill: parent; margins: face.m }
@@ -101,9 +107,14 @@ Item {
         readonly property real ch: 30 * face.ck
         readonly property color line: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.75)
 
-        // the forged frame (dash/design/panel3d/rim.py, RIM_KIND=lock): chased corner plates, a diamond on each rail,
-        // vines along the top and bottom. Rendered for the frame's size with 11 px of clear margin all round.
-        Image { anchors.fill: parent; anchors.margins: -16.5 * face.u; source: "assets/frame-steel-1.png"; smooth: true; mipmap: true }
+        // the forged frame (dash/design/panel3d/rim.py, RIM_KIND=lock), 11 px of clear margin all round it. Night: silver,
+        // the wolf, the grave and the pendants. Day: gold (dash/design/gold), the lion and the cathedral hall.
+        Image {
+            property bool lost: false
+            anchors.fill: parent; anchors.margins: -16.5 * face.u; smooth: true; mipmap: true
+            source: face.day && !lost ? "assets/frame-gold-6.png" : "assets/frame-steel-1.png"
+            onStatusChanged: if (status === Image.Error && face.day) lost = true
+        }
     }
 
     // moon age from a known new moon (2000-01-06 18:14 UTC), synodic month
@@ -116,7 +127,7 @@ Item {
     ColumnLayout {
         id: timeCol
         visible: !face.ringOnly
-        anchors { right: parent.right; rightMargin: 96 * face.u; top: parent.top; topMargin: 58 * face.u }
+        anchors { right: parent.right; rightMargin: 96 * face.u; top: parent.top; topMargin: 34 * face.u }
         spacing: 0
 
         // clock with a warm glow
@@ -186,7 +197,7 @@ Item {
     ColumnLayout {
         id: sunCol
         visible: !face.ringOnly && face.stats?.sunrise !== undefined && face.stats?.sunset !== undefined
-        anchors { left: parent.left; leftMargin: 96 * face.u; top: parent.top; topMargin: 58 * face.u }
+        anchors { left: parent.left; leftMargin: 96 * face.u; top: parent.top; topMargin: 34 * face.u }
         spacing: 0
         readonly property color silver: "#c9ccd4"
         readonly property real nowMin: face.timeOverride >= 0 ? face.timeOverride
@@ -230,8 +241,8 @@ Item {
     ColumnLayout {
         id: pwCol
         visible: !face.ringOnly
-        x: 540 * face.u
-        y: 505 * face.u
+        x: (face.day ? 440 : 540) * face.u          // by day a little left and lower: clear of the plume and the armour
+        y: (face.day ? 560 : 505) * face.u
         spacing: 0
 
         RowLayout {   // the user: its glyph stands over the lock glyph, its name over the password's first letter
@@ -268,22 +279,13 @@ Item {
                 NumberAnimation { target: shakeX; property: "x"; to: 0; duration: 60 }
             }
             Rectangle {   // dark fill inside the ring
-                anchors { fill: parent; margins: face.day ? 6 * face.k : 5 * face.u }
-                radius: face.day ? 4 * face.k : 3 * face.u
-                color: Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.85)
+                anchors { fill: parent; margins: 5 * face.u }
+                radius: 3 * face.u
+                color: face.day ? Qt.rgba(26 / 255, 21 / 255, 15 / 255, 0.85) : Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.85)
             }
-            ArtBorder {   // by day: the gold knotwork
-                visible: face.day
-                anchors.fill: parent
-                k: face.k
-                source: "assets/tab_selected.png"
-                sliceLeft: 20; sliceRight: 20; sliceTop: 20; sliceBottom: 19
-                opacity: pw.activeFocus ? 1 : 0.7
-            }
-            Image {   // by night: the frame's own steel rail (dash design/panel3d/rim.py, RIM_KIND=field), its outer edge on the box's
-                visible: !face.day
+            Image {   // the frame's own rail (dash design/panel3d/rim.py, RIM_KIND=field), its outer edge on the box's
                 anchors { fill: parent; margins: -7.33 * face.u }
-                source: "assets/field-steel-1.png"
+                source: face.day ? "assets/field-gold-1.png" : "assets/field-steel-1.png"
                 smooth: true; mipmap: true
                 opacity: pw.activeFocus ? 1 : 0.8
             }
@@ -349,6 +351,8 @@ Item {
         u: face.u
         stats: face.stats
         moonPhase: face.moon
+        streakCol: face.metal
+        streakHead: face.metalSoft
         spiralOnly: face.ringOnly
         spiralGeom: face.spiralGeom
         replayN: face.replayN

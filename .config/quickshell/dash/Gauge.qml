@@ -47,7 +47,7 @@ Item {
         }
 
         // a trough of abyssal light cut in the stone, under an engraved steel rule (ticks light up to the value)
-        Canvas {
+        Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();
             id: bar
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
@@ -68,17 +68,17 @@ Item {
                 // i.e. up to the value; past that the cut reads by its own depth (hard dark edge, shadow under the top edge).
                 const W = 11, xp = x0 + (x1 - x0) * shown, on = shown > 0.005 && !dim
                 c.lineCap = "round"
-                c.strokeStyle = "rgba(190,205,235,0.10)"; c.lineWidth = W; line(x0, x1, y)(0.9, 1.1); c.stroke()             // lip, unlit
+                c.strokeStyle = Theme.lc("rgba(190,205,235,0.10)"); c.lineWidth = W; line(x0, x1, y)(0.9, 1.1); c.stroke()             // lip, unlit
                 if (on) { c.save(); c.beginPath(); c.rect(0, 0, xp + 1, height); c.clip()
-                    c.strokeStyle = warn ? "rgba(255,170,130,0.40)" : "rgba(150,200,255,0.42)"; c.lineWidth = W; line(x0, x1, y)(0.9, 1.2); c.stroke(); c.restore() }   // lip, lit by the glow
-                c.strokeStyle = "#010207"; c.lineWidth = W; line(x0, x1, y)(0, 0); c.stroke()                               // the cut's hard edge
-                c.strokeStyle = "#0d1220"; c.lineWidth = W - 2.6; line(x0, x1, y)(0.5, 0.9); c.stroke()                     // its floor, a little lighter toward the bottom
-                c.lineCap = "butt"; c.strokeStyle = "rgba(0,0,0,0.55)"; c.lineWidth = 2.2; line(x0 + 2, x1 - 2, y - W / 2 + 2.1)(0, 0); c.stroke()   // shadow under the top edge
+                    c.strokeStyle = Theme.lc(warn ? "rgba(255,170,130,0.40)" : "rgba(150,200,255,0.42)"); c.lineWidth = W; line(x0, x1, y)(0.9, 1.2); c.stroke(); c.restore() }   // lip, lit by the glow
+                c.strokeStyle = Theme.lc("#010207"); c.lineWidth = W; line(x0, x1, y)(0, 0); c.stroke()                               // the cut's hard edge
+                c.strokeStyle = Theme.lc("#0d1220"); c.lineWidth = W - 2.6; line(x0, x1, y)(0.5, 0.9); c.stroke()                     // its floor, a little lighter toward the bottom
+                c.lineCap = "butt"; c.strokeStyle = Theme.lc("rgba(0,0,0,0.55)"); c.lineWidth = 2.2; line(x0 + 2, x1 - 2, y - W / 2 + 2.1)(0, 0); c.stroke()   // shadow under the top edge
                 if (on) Craft.light(c, line(x0, xp, y), 4.5, warn)
                 // the rule: engraved (dark) along its whole length, bright only as far as the value, like its ticks
                 c.lineCap = "butt"
-                c.strokeStyle = "rgba(210,222,245,0.28)"; c.lineWidth = 1.2; line(x0, x1, ry)(0.8, 0.8); c.stroke()
-                c.strokeStyle = "#05060a"; c.lineWidth = 1.5; line(x0, x1, ry)(0, 0); c.stroke()
+                c.strokeStyle = Theme.lc("rgba(210,222,245,0.28)"); c.lineWidth = 1.2; line(x0, x1, ry)(0.8, 0.8); c.stroke()
+                c.strokeStyle = Theme.lc("#05060a"); c.lineWidth = 1.5; line(x0, x1, ry)(0, 0); c.stroke()
                 if (on) Craft.steel(c, line(x0, xp, ry), 1.4)
                 for (let i = 0; i <= g.segments; i++) {
                     const x = x0 + (x1 - x0) * i / g.segments, major = i % (g.segments / 4) === 0

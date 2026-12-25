@@ -93,6 +93,15 @@ ShellRoot {
     // ---- read-only readouts for the right side (lockstats.sh: hardware
     // aggregates + cached weather; no names/content, no network) ----
     property var stats: ({})
+    // Day or night, for the face: normally it goes by the sun. The dash can be held at one (dash theme day|night), and
+    // before the first readings are in (they carry the sun times) what the dash last showed is the best guess.
+    FileView { id: themeMode; path: Quickshell.env("HOME") + "/.local/state/dash/theme-mode"; printErrors: false; blockLoading: true }
+    FileView { id: themeNow; path: Quickshell.env("HOME") + "/.local/state/dash/theme-now"; printErrors: false; blockLoading: true }
+    readonly property string dayHint: {
+        const held = (themeMode.text() ?? "").trim(), now = (themeNow.text() ?? "").trim()
+        if (held === "day" || held === "night") return held
+        return stats.sunrise === undefined && (now === "day" || now === "night") ? now : ""
+    }
     property bool fakeDay: false
     property bool forceGrid: false
     property real fakeMin: -1                  // preview: pretend time (minutes after midnight)

@@ -7,8 +7,10 @@ Item {
     property string dir: ""
     property string suffix: ""
     property string base: "rim"          // "rim": the panel's, with its clasp and rune strap; "rim-search": the search slab's
+    // the tone has a gold twin (in day/); the surface data is the same metal shape either way
+    function art(n) { return st.dir + (suffix === "" && Theme.day ? "day/" : "") + n + st.suffix + ".png" }
     readonly property bool extras: base === "rim"
-    Image { anchors.fill: parent; source: st.dir + st.base + st.suffix + ".png"; smooth: true; mipmap: true }
-    Image { visible: st.extras; x: 9.5; y: Math.round(st.height / 2) - 34; width: 28; height: 68; source: st.dir + "rim-clasp" + st.suffix + ".png"; smooth: true; mipmap: true }
-    Image { visible: st.extras; x: st.width - 25.5; y: Math.round(st.height * 0.42) - 14; width: 18; height: 28; source: st.dir + "rim-rune" + st.suffix + ".png"; smooth: true; mipmap: true }
+    Image { anchors.fill: parent; source: art(st.base); smooth: true; mipmap: true }
+    Image { visible: st.extras; x: 9.5; y: Math.round(st.height / 2) - 34; width: 28; height: 68; source: art("rim-clasp"); smooth: true; mipmap: true }
+    Image { visible: st.extras; x: st.width - 25.5; y: Math.round(st.height * 0.42) - 14; width: 18; height: 28; source: art("rim-rune"); smooth: true; mipmap: true }
 }

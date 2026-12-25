@@ -36,7 +36,7 @@ Item {
     property real shown: clamped
     Behavior on shown { enabled: !d.dragging; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
 
-    Canvas {
+    Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();
         id: cv
         anchors.fill: parent
         readonly property bool act: d.interactive && (ma.pressed || ma.containsMouse)

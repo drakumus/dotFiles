@@ -21,6 +21,7 @@ Face {
     spiralGeom: f.lockRoot?.spiralGeom ?? null
     replayN: f.lockRoot?.replayN ?? 0
     timeOverride: f.lockRoot?.fakeMin ?? -1
+    dayHint: f.lockRoot?.dayHint ?? ""
     forceGrid: f.lockRoot?.forceGrid ?? false
     onSubmit: pw => f.lockRoot.auth(pw)
     // preview only: Esc on an empty field closes it (does nothing when really locked)

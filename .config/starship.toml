@@ -57,11 +57,12 @@ crust = "#11111b"
 gold = "#dec38b"
 deepred = "#850101"
 deepblue = "#316798"
-# the dash's "stone and steel" (kitty/theme/stone-steel.conf). The pill was gold on deepblue: swap steel -> gold and
+# the dash's metals. Numbers, not colours: kitty defines them (theme/stone-steel.conf at night, stone-gold.conf by
+# day), so the prompt turns with the terminal. The pill was gold on deepblue: swap steel -> gold and
 # slate -> deepblue in `format` above to bring that back.
-steel = "#c3cad6"
-slate = "#26344f"
-bone = "#ebe5d6"
-crystal = "#7fb4f5"
-garnet = "#c8626d"
-steelblue = "#7fa6dc"
+steel = "188"
+slate = "17"
+bone = "15"
+crystal = "104"
+garnet = "1"
+steelblue = "103"

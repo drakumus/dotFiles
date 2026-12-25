@@ -20,9 +20,13 @@ layout(std140, binding = 0) uniform buf {
     float frontRamp;     // px: the front's soft edge
     float hazeR;         // px: the haze's radius
     float gainA;         // 0..1: the current light
+    float day;           // 0 = night, 1 = day: white light (and, where the metal is made here, gold)
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D normals;
+
+// By day the magic is white (for now): the same strength as Craft.js lc() gives it. Only ever given light, not metal.
+vec3 lc(vec3 c) { float L = 0.5 * c.b + 0.5 * dot(c, vec3(0.30, 0.59, 0.11)); return mix(c, L * vec3(1.0, 0.98, 0.945), day); }
 
 void main() {
     vec4 t = texture(source, qt_TexCoord0);            // premultiplied
@@ -47,11 +51,11 @@ void main() {
     float sheen = pow(hA, 14.0) * sA + pow(hB, 14.0) * sB;
     float glint = pow(hA, 110.0) * sA + pow(hB, 110.0) * sB;
     float amb = (0.15 + 0.18 * n.z) * (0.45 + 0.55 * ao);
-    vec3 tone = t.rgb * vec3(0.84, 0.93, 1.05);
-    vec3 lit = tone * (amb + 1.05 * lam + 0.85 * sheen) + t.a * ao * glint * 1.15 * vec3(0.80, 0.91, 1.0);
+    vec3 tone = t.rgb * lc(vec3(0.84, 0.93, 1.05));
+    vec3 lit = tone * (amb + 1.05 * lam + 0.85 * sheen) + t.a * ao * glint * 1.15 * lc(vec3(0.80, 0.91, 1.0));
     float tA = d / hazeR, tB = dB / hazeR;
     float zA = (0.16 * exp(-9.0 * tA) + 0.18 * exp(-1.9 * tA) * sqrt(max(0.0, 1.0 - tA))) * 0.5 * gainA * inFront;
     float zB = (0.16 * exp(-9.0 * tB) + 0.18 * exp(-1.9 * tB) * sqrt(max(0.0, 1.0 - tB))) * 0.5 * gainB;
-    lit = mix(lit, vec3(0.39, 0.65, 0.98) * t.a, clamp(zA + zB, 0.0, 1.0));
+    lit = mix(lit, lc(vec3(0.39, 0.65, 0.98)) * t.a, clamp(zA + zB, 0.0, 1.0));
     fragColor = vec4(lit, t.a) * qt_Opacity;
 }

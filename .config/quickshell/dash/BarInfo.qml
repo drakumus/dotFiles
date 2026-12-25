@@ -20,13 +20,14 @@ Singleton {
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     readonly property var sink: Pipewire.defaultAudioSink?.audio ?? null
     readonly property string volumeIcon: {
-        const dir = Quickshell.env("HOME") + "/.config/waybar/volume/"
+        const dir = Theme.day ? Quickshell.shellDir + "/assets/volume-day/" : Quickshell.env("HOME") + "/.config/waybar/volume/"      // the same icons, their accent amber by day
         if (!sink || sink.muted) return dir + "vol-mute.svg"
         return dir + "vol-" + Math.max(0, Math.min(6, Math.ceil(sink.volume * 6 - 0.001))) + ".svg"
     }
 
     // ---- battery: a bar filled to the exact charge. Green on AC (charging or held at the charge limit), garnet at
     // 15% and under on battery, white otherwise; a blue band round it while the dGPU is awake (drawing power).
+    // By day the crystal is garnet, so red is amber and the band is gilt.
     // Charge and AC come from UPower (events, no polling). The dGPU's state is only ever READ from runtime_status,
     // which never wakes it.
     readonly property int batPct: Math.round(100 * (UPower.displayDevice?.percentage ?? 0))
@@ -36,8 +37,9 @@ Singleton {
         onLoaded: st.dgpuAwake = text().trim() === "active" }
     Timer { interval: 3000; running: true; repeat: true; onTriggered: dgpu.reload() }
     readonly property string batteryIcon: {
-        const fill = onAC ? "#7fd18b" : (batPct <= 15 ? "#c0616b" : "#ffffff"), w = (13.8 * Math.min(100, batPct) / 100).toFixed(2)
-        const ring = dgpuAwake ? '<rect x="1.55" y="5.85" width="19.5" height="12.3" rx="3.4" fill="none" stroke="#7cc4ff" stroke-width="1.7"/><rect x="20.3" y="8.4" width="3.2" height="7.2" rx="1.3" fill="#7cc4ff"/>' : ""
+        const fill = onAC ? "#7fd18b" : (batPct <= 15 ? (Theme.day ? "#ffb03a" : "#c0616b") : "#ffffff"), w = (13.8 * Math.min(100, batPct) / 100).toFixed(2)
+        const awake = Theme.day ? "#f4c25f" : "#7cc4ff"
+        const ring = dgpuAwake ? '<rect x="1.55" y="5.85" width="19.5" height="12.3" rx="3.4" fill="none" stroke="' + awake + '" stroke-width="1.7"/><rect x="20.3" y="8.4" width="3.2" height="7.2" rx="1.3" fill="' + awake + '"/>' : ""
         return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.6 4.9 23.2 14.2" width="23.2" height="14.2">' + ring
             + '<rect x="3.1" y="7.4" width="16.4" height="9.2" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4"/><rect x="20.2" y="10.1" width="1.7" height="3.8" rx="0.6" fill="#ffffff"/>'
             + '<rect x="4.4" y="8.7" width="' + w + '" height="6.6" rx="1" fill="' + fill + '"/></svg>')

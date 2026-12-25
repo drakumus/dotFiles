@@ -14,7 +14,7 @@ Item {
     property bool pressed: false
     property var rivets: []                 // x of each stop
 
-    Canvas {
+    Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();
         id: cv
         anchors.fill: parent
         readonly property var watch: [tr.knobX, tr.dark, tr.active, tr.rivets, tr.lineY]

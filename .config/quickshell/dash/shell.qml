@@ -98,6 +98,9 @@ ShellRoot {
                 osdPopup.show(kind)
             }
         }
+        // gold by day, silver by night: follow the sun, or hold it at one (remembered)
+        function theme(mode: string): void { Theme.setMode(mode) }
+        function themeState(): string { return JSON.stringify({ mode: Theme.mode, day: Theme.day, sunrise: Weather.sunrise, sunset: Weather.sunset }) }
         // Accent colour, live (demo/preview): dash setAccent "#6fb7a8"
         function setAccent(c: string): void { Theme.accent = c }
         // Demo/screenshot helper: open the password row for a network.

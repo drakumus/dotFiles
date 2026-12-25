@@ -53,6 +53,8 @@ Item {
     readonly property real nightFrac: Math.max(0, Math.min(1, (((nowMin - setMin) % 1440 + 1440) % 1440) / Math.max(1, 1440 - (setMin - riseMin))))
     function hhmm(m) { m = Math.round(m); return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }
     readonly property color dayCol: Theme.gold
+    property color streakCol: Theme.gold         // the streaks: the host gives the clock's metal, gold by day and silver by night
+    property color streakHead: Theme.goldSoft
     readonly property color nightCol: "#c9ccd4"          // silver: the moon side
     function rgba(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 
@@ -162,7 +164,7 @@ Item {
                 }
             }
 
-            Repeater { id: streaks; model: 5; Streak { } }
+            Repeater { id: streaks; model: 5; Streak { tint: ro.streakCol; headTint: ro.streakHead } }
             function fireOne() {
                 const n = lines.length
                 // outer lines a little more often than the tight inner ones

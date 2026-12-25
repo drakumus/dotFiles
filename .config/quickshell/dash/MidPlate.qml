@@ -5,6 +5,9 @@
 // half-clear V whose sides run into the plate's horn tips. When a workspace is made or removed the plate slides to
 // its new length, the line and the V come apart into strands and settle again, and the bands spin and are knocked.
 // Otherwise nothing here moves or repaints.
+// By day there are no knobs, line, V or runes, and no light at rest. The heads of Ornstein's spears stand in the stones' ends.
+// A workspace made: lightning strikes from both spears and meets at the middle of the plate. One closed: the plate's charge
+// runs back out into the spears (Bolt.qml). A move between two: a streak of lightning along the pips' line rides with the frame (Zap.qml).
 import QtQuick
 import QtQuick.Effects
 
@@ -31,7 +34,7 @@ Item {
     Behavior on selPos { enabled: mid.ready; NumberAnimation { duration: mid.moveMs; easing.type: Easing.InOutCubic } }
     property bool shrinking: false                 // the last change took a workspace away: the V is pushed in rather than drawn out
     property int lastN: n
-    onNChanged: { shrinking = n < lastN; lastN = n; if (ready) { shift.restart(); spin = shrinking ? -1 : 1; knock.restart(); Qt.callLater(roll) } }
+    onNChanged: { shrinking = n < lastN; lastN = n; if (ready) { shift.restart(); if (Theme.day) settle.restart(); spin = shrinking ? -1 : 1; knock.restart(); Qt.callLater(roll) } }
     SequentialAnimation { id: shift
         ParallelAnimation {
             NumberAnimation { target: mid; property: "strand"; to: 1; duration: 100; easing.type: Easing.InOutSine }
@@ -44,7 +47,7 @@ Item {
     // workspace's rune to the front; when a workspace is added or taken away it also spins a whole turn (one way for
     // added, the other for taken away) and is knocked along its knob: toward the stone when the plate grows toward it,
     // toward the plate when the plate draws back.
-    property url frameSource: "bar/pip-frame-silver-v3.png"
+    property url frameSource: Theme.day ? "bar/pip-frame-3d-v3.png" : "bar/pip-frame-silver-v3.png"
     property real frameShadow: 1      // how dark the frame's shadow on the plate is (0 = none)
     property real thread: 2.2     // how thick the resting line and the V's sides are drawn (was 1.1)
     property real turn: 0.05                       // turns; rune i is in front at (i + 0.5) / 10
@@ -59,15 +62,45 @@ Item {
     SequentialAnimation { id: knock
         NumberAnimation { target: mid; property: "kick"; to: mid.shrinking ? -1 : 1; duration: 90; easing.type: Easing.OutQuad }
         NumberAnimation { target: mid; property: "kick"; to: 0; duration: 560; easing.type: Easing.OutElastic; easing.amplitude: 1.1; easing.period: 0.45 } }
-    onActiveWorkspaceChanged: Qt.callLater(roll)
-    Component.onCompleted: { roll(); ready = true }
+    onActiveWorkspaceChanged: { Qt.callLater(roll); if (ready && Theme.day) settle.restart() }
+    Component.onCompleted: { roll(); wasIds = workspaces.map(w => w.id); wasSel = selIndex; ready = true }
     onHalfChanged: magic.requestPaint()
     onStrandChanged: magic.requestPaint()
     onLitChanged: magic.requestPaint()
     onLeftEndChanged: magic.requestPaint()
     onRightEndChanged: magic.requestPaint()
 
-    Canvas { id: magic; anchors.fill: parent
+    // By day (see the top). Hyprland reports a move and the workspace it makes or closes one after the other, so what happened is
+    // read a moment later, from the plate as it was and as it is.
+    // One made and another closed at once (leaving an empty workspace for a new one): both play, as one swing. The plate's charge
+    // runs out into the spears, and as it reaches them they strike back.
+    property var wasIds: []
+    property int wasSel: -1
+    readonly property int swingMs: 330             // from the closing's start to the making's: the first bolts are just arriving
+    Timer { id: settle; interval: 25; onTriggered: {
+        const ids = mid.workspaces.map(w => w.id), made = mid.wasIds.length > 0 && ids.some(i => !mid.wasIds.includes(i)), closed = mid.wasIds.some(i => !ids.includes(i))
+        const a = mid.wasSel, b = mid.selIndex, s = 1 + Math.floor(Math.random() * 400); mid.wasIds = ids; mid.wasSel = b
+        const now = Date.now()
+        if (made || closed) zap.stop()
+        if (closed) { boltOut.strike(true, s); sparksOut.strike(true, s); mid.outAt = now
+            if (!made && now - mid.inAt < 200) { bolt.stop(); sparks.stop(); mid.strikeSoon() } }      // reported a little after the making: that waits its turn after all
+        if (made) mid.strikeSoon()
+        else if (!closed && a >= 0 && b >= 0 && a !== b) zap.go(mid.pipX(a), mid.pipX(b), s) } }
+    property real outAt: 0                         // when the last closing and making began
+    property real inAt: 0
+    function strikeSoon() { const wait = outAt + swingMs - Date.now(); if (wait > 0) { swing.interval = wait; swing.restart() } else { swing.stop(); strikeIn() } }
+    Timer { id: swing; onTriggered: mid.strikeIn() }
+    function strikeIn() { const s = 1 + Math.floor(Math.random() * 400); inAt = Date.now(); bolt.strike(false, s); sparks.strike(false, s) }
+    function pipX(i) { return width / 2 + (i + 0.5 - n / 2) * pitch - zap.x }
+    property real hold: -1                         // testing: >= 0 freezes the effect there
+    property int holdKind: 0                       // ...0 made, 1 closed, 2 moved (from pip 1 to pip `selIndex`), 3 closed and made at once
+    onHoldChanged: if (hold >= 0) { const ms = hold * (holdKind === 3 ? swingMs + bolt.dur : bolt.dur), at = m => Math.max(0, Math.min(1, m / bolt.dur))
+        for (const b of [bolt, sparks]) { b.seed = 7; b.t = holdKind === 0 ? at(ms) : holdKind === 3 ? at(ms - swingMs) : 1 }
+        for (const b of [boltOut, sparksOut]) { b.seed = 21; b.undo = 1; b.t = holdKind === 1 || holdKind === 3 ? at(ms) : 1 }
+        if (holdKind === 2) { zap.xa = Qt.binding(() => pipX(0)); zap.xb = Qt.binding(() => pipX(selIndex)); zap.seed = 7; zap.t = hold } }
+    Bolt { id: bolt; anchors.fill: parent; visible: Theme.day; cy: mid.cy; xl: mid.leftEnd + 2; xr: mid.rightEnd - 4.5; xm: mid.width / 2; plate: mid.half }          // a workspace made
+    Bolt { id: boltOut; anchors.fill: parent; visible: Theme.day; cy: mid.cy; xl: bolt.xl; xr: bolt.xr; xm: bolt.xm; plate: mid.half }      // one closed
+    Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint(); id: magic; anchors.fill: parent; visible: !Theme.day
         onPaint: { const c = getContext("2d"); c.reset()
             const cx = width / 2, cy = mid.cy, k = mid.lit, s = mid.strand, yt = 24
             const bright = 0.4 + 0.6 * k, lerp = (a, b, t) => a + (b - a) * t
@@ -77,7 +110,7 @@ Item {
                 const hot = Math.max(0, (k - 0.35) / 0.65)
                 for (const [w, a, col] of [[core + 14, 0.06 * hot, "50,120,255,"], [core + 9, 0.07 + 0.05 * hot, "60,140,255,"], [core + 4, 0.16 + 0.12 * hot, "70,150,255,"], [core, 0.9 + 0.1 * hot, "170,218,255,"], [core * 0.45, 1.5 * hot, "240,248,255,"]]) {
                     if (a <= 0) continue
-                    c.strokeStyle = "rgba(" + col + Math.min(1, a * m * bright) + ")"; c.lineWidth = w; path(); c.stroke() } }
+                    c.strokeStyle = Theme.lc("rgba(" + col + Math.min(1, a * m * bright) + ")"); c.lineWidth = w; path(); c.stroke() } }
             let side = 0
             for (const [xe, xp, dir] of [[mid.leftEnd - 3, cx - mid.half, 1], [mid.rightEnd + 3, cx + mid.half, -1]]) {
                 // From the tip of the stone's knob to the plate. At rest: one line that parts into a V whose two sides run into the horn
@@ -114,7 +147,7 @@ Item {
                 for (const o of st) { home += (1 - o.p) / N; arrived[o.i < N / 2 ? 0 : 1] += Math.max(0, 1 - o.p / 0.3) / (N / 2) }
                 // the veil: between the two outermost strands, its mouth along the plate's crescent
                 const A = st[0], B = st[N - 1], veil = push ? 0.45 + 0.55 * home * home : home * home      // pushed in, the veil stays: it is squeezed, not gone
-                const g = c.createLinearGradient(xf, 0, xp + 16 * dir, 0); g.addColorStop(0, "rgba(120,180,255,0)"); g.addColorStop(0.4, "rgba(110,170,255," + 0.30 * veil + ")"); g.addColorStop(1, "rgba(70,130,255," + 0.15 * veil + ")")
+                const g = c.createLinearGradient(xf, 0, xp + 16 * dir, 0); g.addColorStop(0, Theme.lc("rgba(120,180,255,0)")); g.addColorStop(0.4, Theme.lc("rgba(110,170,255," + 0.30 * veil + ")")); g.addColorStop(1, Theme.lc("rgba(70,130,255," + 0.15 * veil + ")"))
                 c.fillStyle = g; c.beginPath(); c.moveTo(A.xj, cy); c.bezierCurveTo(A.c1x, A.c1y, A.c2x, A.c2y, A.ex, A.ey)
                 for (let m = 1; m < 20; m++) { const u = lerp(A.ue, B.ue, m / 20); c.lineTo(cres(u), cy + u * yt) }
                 c.lineTo(B.ex, B.ey); c.bezierCurveTo(B.c2x, B.c2y, B.c1x, B.c1y, B.xj, cy); c.closePath(); c.fill()
@@ -125,19 +158,19 @@ Item {
                     for (const o of st) { const al = Math.min(1, o.p * 3.4)                          // a strand only gives up its own light as it lies down on the side
                         if (al <= 0) continue
                         c.beginPath(); trace(o)
-                        c.strokeStyle = "rgba(70,140,255," + 0.09 * al * bright + ")"; c.lineWidth = o.w + 3; c.stroke()
-                        c.strokeStyle = "rgba(" + (o.i % 3 ? "170,215,255," : "214,200,255,") + o.a1 * al + ")"; c.lineWidth = o.w; c.stroke() } }
+                        c.strokeStyle = Theme.lc("rgba(70,140,255," + 0.09 * al * bright + ")"); c.lineWidth = o.w + 3; c.stroke()
+                        c.strokeStyle = Theme.lc("rgba(" + (o.i % 3 ? "170,215,255," : "214,200,255,") + o.a1 * al + ")"); c.lineWidth = o.w; c.stroke() } }
                 side++
             } } }
     // The band of runes floating round each stone's knob, between its collar and the bead at its tip.
-    RuneBand { x: mid.leftEnd + 21.5 - width / 2 - 2 * mid.kick; y: mid.cy - height / 2; dir: 1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
-    RuneBand { x: mid.rightEnd - 21.5 - width / 2 + 2 * mid.kick; y: mid.cy - height / 2; dir: -1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
+    RuneBand { visible: !Theme.day; x: mid.leftEnd + 21.5 - width / 2 - 2 * mid.kick; y: mid.cy - height / 2; dir: 1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
+    RuneBand { visible: !Theme.day; x: mid.rightEnd - 21.5 - width / 2 + 2 * mid.kick; y: mid.cy - height / 2; dir: -1; turn: mid.turn; lit: mid.lit; spread: 1 + 0.14 * Math.abs(mid.kick) }
     // the plate, rendered at its longest: its left half and its right half, pulled together
     Item { anchors.fill: parent; layer.enabled: true; layer.effect: CastShadow {}
         Item { x: mid.width / 2 - mid.half - 4; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
-            Image { width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+            Image { width: 464; height: Dims.barWindowH; source: Theme.art("bar/mid-plate-v2.png"); smooth: true; mipmap: true } }
         Item { x: mid.width / 2; y: -2; width: mid.half + 4; height: Dims.barWindowH; clip: true
-            Image { x: parent.width - 464; width: 464; height: Dims.barWindowH; source: "bar/mid-plate-v2.png"; smooth: true; mipmap: true } }
+            Image { x: parent.width - 464; width: 464; height: Dims.barWindowH; source: Theme.art("bar/mid-plate-v2.png"); smooth: true; mipmap: true } }
     }
     // The pips: drawn diamonds, so each sits exactly in the middle of its station. The stations are measured from the
     // plate's moving left end and the frame slides between them at the same pace, so pips, frame and plate travel
@@ -156,9 +189,12 @@ Item {
             Item { x: 4 + index * mid.pitch; y: mid.cy - 23; width: mid.pitch; height: 46
                 // As the old bar drew them, but drawn shapes (a font diamond gets colour fringes): a hollow diamond, filled for the current workspace. The fill follows the frame
                 // itself: it drains from a pip as the frame leaves it and fills the next as the frame comes over it.
-                Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: 1; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: "#56607a" } }
-                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: "#e3e9f2" } }
-                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: "#e3e9f2"
+                Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: 1; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: Theme.lc("#56607a") } }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: "transparent"; border { width: 1.1; color: Theme.lc("#e3e9f2") } }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; rotation: 45; antialiasing: true; color: Theme.lc("#e3e9f2")
                     opacity: mid.selIndex < 0 ? 0 : Math.max(0, 1 - Math.abs(mid.selPos - index)); visible: opacity > 0 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mid.picked(modelData.id) } } } }
+    Bolt { id: sparks; front: true; anchors.fill: parent; visible: Theme.day; cy: mid.cy; xl: bolt.xl; xr: bolt.xr; xm: bolt.xm; plate: mid.half }
+    Bolt { id: sparksOut; front: true; anchors.fill: parent; visible: Theme.day; cy: mid.cy; xl: bolt.xl; xr: bolt.xr; xm: bolt.xm; plate: mid.half }
+    Zap { id: zap; xk: mid.pipX(mid.selPos); x: mid.width / 2 - mid.half; width: 2 * mid.half; height: Dims.barH; cy: mid.cy + 0.5; visible: Theme.day }
 }

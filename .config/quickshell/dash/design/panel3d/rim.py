@@ -502,6 +502,16 @@ if PART == "base" and KIND == "lock":
     wolf = (wm[iy, ix] * (1 - tx_) + wm[iy, ix + 1] * tx_) * (1 - ty_) + (wm[iy + 1, ix] * (1 - tx_) + wm[iy + 1, ix + 1] * tx_) * ty_
     wolf = np.clip((wolf - 0.5) * 4.0 + 0.5, 0.0, 1.0)
     P.lit = np.where(rr < RP - 4.8, wolf, 0.0)                             # the wolf and its rock bright, on a dark ground, as the grave is
+    if os.environ.get("RIM_TOP") in ("lion", "leo"):
+        # The day frame (gold) is Ornstein's: the lion of his helm and ring in the wolf's place, face on and roaring.
+        # lion-lit.npy is how bright each point is, from a public-domain heraldic drawing (see gold/README.md).
+        # leo: the running lion of his own ring instead, traced from the user's screenshot of it, as the wolf was from
+        # the other knight's ring (leo-ring.npy; kept out of the repository).
+        lm = np.load(os.path.join(HERE, "leo-ring.npy" if os.environ["RIM_TOP"] == "leo" else "lion-lit.npy")); LN = lm.shape[0] - 1; LR = 28.8 if os.environ["RIM_TOP"] == "leo" else 27.6
+        fx_ = np.clip((P.U / LR + 1.0) * LN / 2, 0.0, LN - 0.002); fy_ = np.clip(((P.V - vc) / LR + 1.0) * LN / 2, 0.0, LN - 0.002)
+        ix, iy = fx_.astype(int), fy_.astype(int); tx_, ty_ = fx_ - ix, fy_ - iy
+        lion = (lm[iy, ix] * (1 - tx_) + lm[iy, ix + 1] * tx_) * (1 - ty_) + (lm[iy + 1, ix] * (1 - tx_) + lm[iy + 1, ix + 1] * tx_) * ty_
+        P.lit = np.where(rr < RP - 4.8, lion, 0.0)
     etched_plate("wolf", cx, top, [(RP * math.sin(a), vc - RP * math.cos(a)) for a in (2 * math.pi * k / 72 for k in range(72))], P, raised=("lit" if os.environ.get("RIM_WOLF_RAISED", "1") == "1" else None), lift=1.0, mirror=os.environ.get("RIM_WOLF_MIRROR") == "1", dome=1.3 if os.environ.get("RIM_WOLF_MIRROR") == "1" else 0.0, dome_r=RP, worn=True)      # the face is the frame's own steel, flat; the mirror-polished face (RIM_WOLF_MIRROR=1) was tried and dropped
     volutes(top, 1, 40.2)
 
@@ -556,8 +566,63 @@ if PART == "base" and KIND == "lock":
         pob = bpy.data.objects.new(name, pme); bpy.context.collection.objects.link(pob)
         psol = pob.modifiers.new("thick", "SOLIDIFY"); psol.thickness = 2.2; psol.offset = 1.0
         volutes(rail_x, s_, 30.4, True, (-1, 1), True, patina=True)
-    hang("pendant-l", 1, MID, OUTER)
-    hang("pendant-r", -1, W - MID, W - OUTER)
+
+    # -- the day frame's sides: Ornstein's helm, face on, in relief. helm-front.npz is measured from the model the day
+    #    wallpaper is made with (solidt, Thingiverse 1458990, CC Attribution): h = height 0..1, mask = the outline,
+    #    cav = its hollows. The model's left half is used for both, so it is symmetrical. RIM_HELM=in: on its side, the chin toward the middle of the screen, the rail crossing it at the peak of the V
+    #    on its brow, the crown beyond that cut off by the rail's outer edge, a curl against the crest each side; up: upright, beside the rail;
+    #    out (the default, the user's choice): turned about, the crown into the screen, between the first two curls, its lowest spikes along the rail's outer edge, the tip of the chin hanging off.
+    def helm(name, s_, rail_x, edge):
+        hz = np.load(os.path.join(HERE, "helm-front.npz")); hh, hm, hc = hz["h"].astype(float), hz["mask"].astype(float), hz["cav"].astype(float)
+        up = os.environ.get("RIM_HELM", "out") == "up"; out = os.environ.get("RIM_HELM", "out") == "out"
+        HL = float(os.environ.get("RIM_HELM_L", "50" if out else "72"))                     # its length, crest tip to chin
+        k = 769.0 / HL                                                     # the file's px per unit; the crest's tip is at row 22, its axis at column 370
+        if up:
+            ox, oz = edge + s_ * (351.0 / k + 0.3), H / 2 - HL / 2
+            look = lambda a, wx, wz: grid(a, 370.0 + (wx - ox) * k, 22.0 + (wz - oz) * k)
+            bx = (ox - 34, 68.0, oz - 2, HL + 4)
+        elif out:                                                          # the chin on the rail, the crown into the screen, the horns between the two first curls
+            ox, oz = edge - s_ * (791.0 - 711.0) / k, H / 2                   # its lowest pair of spikes along the rail's outer edge: only the tip of the chin hangs off
+            look = lambda a, wx, wz: grid(a, 370.0 + (wz - oz) * k, 791.0 - s_ * (wx - ox) * k)
+            hw_ = 354.0 / k + 1.0; bx = (min(ox, ox + s_ * (HL + 2)) - 1, HL + 4, oz - hw_, 2 * hw_)
+        else:
+            ox, oz = rail_x - s_ * (float(os.environ.get("RIM_HELM_V", "308")) - 22.0) / k, H / 2      # the rail's middle crosses it at the peak of the V on its brow
+            look = lambda a, wx, wz: grid(a, 370.0 + (wz - oz) * k, 22.0 + s_ * (wx - ox) * k)
+            hw_ = 354.0 / k + 1.0; bx = (min(ox, ox + s_ * (HL + 2)) - 1, HL + 4, oz - hw_, 2 * hw_)
+        def grid(a, c_, r_):
+            ok = (c_ >= 0) & (c_ < a.shape[1] - 1.001) & (r_ >= 0) & (r_ < a.shape[0] - 1.001)
+            c_ = np.clip(c_, 0, a.shape[1] - 1.001); r_ = np.clip(r_, 0, a.shape[0] - 1.001)
+            ic, ir = c_.astype(int), r_.astype(int); tc, tr = c_ - ic, r_ - ir
+            return ok * ((a[ir, ic] * (1 - tc) + a[ir, ic + 1] * tc) * (1 - tr) + (a[ir + 1, ic] * (1 - tc) + a[ir + 1, ic + 1] * tc) * tr)
+        gx, gz = np.meshgrid(bx[0] + (np.arange(int(bx[1] * 10)) + 0.5) / 10, bx[2] + (np.arange(int(bx[3] * 10)) + 0.5) / 10)
+        # its hollows are darkened, and what stands farther back a little, so that the face reads at this size
+        gd = look(hc, gx, gz) ** 0.6 * float(os.environ.get("RIM_HELM_CAV", "1.0")) + float(os.environ.get("RIM_HELM_FAR", "0")) * (1.0 - look(hh, gx, gz)) ** 1.6
+        slot = ground_slot(name, np.clip(gd, 0, 1), *bx, late=float(os.environ.get("RIM_HELM_LATE", "0.75")))
+        PF = 10
+        mx_, mz_ = np.meshgrid(bx[0] + np.arange(int(bx[1] * PF)) / PF, bx[2] + np.arange(int(bx[3] * PF)) / PF)
+        mk = (look(hm, mx_, mz_) > 0.5) & (s_ * (mx_ - edge) >= (-OUTER + 0.2 if out else 0.4))
+        mh = 1.6 + float(os.environ.get("RIM_HELM_H", "13")) * min(1.0, HL / 66.0) * look(hh, mx_, mz_)
+        ids = np.full(mk.shape, -1, dtype=np.int64); ids[mk] = np.arange(int(mk.sum()))
+        qa, qb, qc, qd = ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]
+        okq = (qa >= 0) & (qb >= 0) & (qc >= 0) & (qd >= 0)
+        pme = bpy.data.meshes.new(name)
+        pme.from_pydata(np.column_stack((mx_[mk], -25.0 - mh[mk], -mz_[mk])).tolist(), [], np.column_stack((qa[okq], qd[okq], qc[okq], qb[okq])).tolist()); pme.update()
+        pme.polygons.foreach_set("use_smooth", [True] * len(pme.polygons))
+        pme.attributes.new("edgedist", "FLOAT", "POINT").data.foreach_set("value", [99.0] * len(pme.vertices))
+        pme.attributes.new("ground", "FLOAT", "POINT").data.foreach_set("value", [0.0] * len(pme.vertices))
+        pme.materials.append(ETCHES[slot - 3])
+        pob = bpy.data.objects.new(name, pme); bpy.context.collection.objects.link(pob)
+        psol = pob.modifiers.new("thick", "SOLIDIFY"); psol.thickness = 2.2; psol.offset = 1.0
+        if up:                                                             # a curl above, against the crest's shoulder; one below, under the horn
+            volutes(rail_x, s_, 23.0, True, (-1,), True, patina=True); volutes(rail_x, s_, 35.0, True, (1,), True, patina=True)
+        else:
+            volutes(rail_x, s_, float(os.environ.get("RIM_HELM_CURL", "31.5" if out else "28.0")), True, (-1, 1), True, patina=True)
+    if os.environ.get("RIM_SIDES") == "helm":
+        helm("helm-l", 1, MID, OUTER)
+        helm("helm-r", -1, W - MID, W - OUTER)
+    else:
+        hang("pendant-l", 1, MID, OUTER)
+        hang("pendant-r", -1, W - MID, W - OUTER)
 
     # -- bottom: the grave. A tall rough-hewn monolith with rows of scrawled writing, on a mound of earth with a hammered
     #    fill; three swords planted at a lean each side.
@@ -599,6 +664,46 @@ if PART == "base" and KIND == "lock":
                 u_ = min(hw_, u_ + wr.uniform(0.6, 1.0)); word.append((u_, v_ + wr.uniform(-1.25, 1.25)))
             P.dark(P.dline(word), 0.3, 0.9, st_in)
             u_ += wr.uniform(0.9, 1.6)
+    if os.environ.get("RIM_BOTTOM") == "hall":
+        # The day frame's: the cathedral hall he guards. Columns stand back in pairs down a paved floor to a pointed
+        # arch with the sun in it.
+        P = Paint(-62.0, 62.0, -72.0, 6.0)
+        eye = (0.0, -17.0)                                                 # where the hall's lines run to
+        floor = lambda u: -1.5 - 9.5 * (1.0 - abs(u) / 56.0) ** 1.3        # the foot of what stands at u
+        for u in (-40.0, -23.0, -8.0, 8.0, 23.0, 40.0):                    # the paving's joints
+            P.bright(P.dseg((u, 0.0), (u * 0.24, -8.6)), 0.42, 0.8)
+        P.bright(P.dseg((-27.0, -4.6), (27.0, -4.6)), 0.36, 0.7)
+        for sg in (-1, 1):
+            cols = ((46.5, 3.5, -27.5), (32.5, 2.7, -31.0), (21.8, 2.0, -34.0))        # each column: where, half width, its head
+            for k, (u, w, hd) in enumerate(cols):
+                ft = floor(u); k_ = 1.0 - 0.13 * k
+                body = [(sg * (u - w), ft), (sg * (u - 0.86 * w), hd), (sg * (u + 0.86 * w), hd), (sg * (u + w), ft)]
+                P.lit = np.where(P.inside(body), 0.70 * k_, P.lit)
+                for q in (-0.42, 0.42):                                    # flutes
+                    P.dark(P.dseg((sg * (u + q * w), ft - 1.6), (sg * (u + q * 0.86 * w), hd + 1.2)), 0.11 * w, 0.75)
+                P.bright(P.dseg((sg * (u - 1.35 * w), ft), (sg * (u + 1.35 * w), ft)), 0.30 * w, 0.95 * k_)            # base
+                P.bright(P.dseg((sg * (u - 1.35 * w), hd), (sg * (u + 1.35 * w), hd)), 0.28 * w, k_)                  # head
+            def rib(u0, v0, u1, v1, rise, w_):                             # a pointed arch from one head to the next
+                um, vm = (u0 + u1) / 2, min(v0, v1) - rise
+                for a_, b_ in (((u0, v0), (u0 + (um - u0) * 0.10, vm + rise * 0.30)), ((u1, v1), (u1 + (um - u1) * 0.10, vm + rise * 0.30))):
+                    P.bright(P.dline([((1 - t) ** 2 * a_[0] + 2 * t * (1 - t) * b_[0] + t * t * um, (1 - t) ** 2 * a_[1] + 2 * t * (1 - t) * b_[1] + t * t * vm) for t in (i_ / 14 for i_ in range(15))]), w_, 0.9)
+            rib(sg * 46.5, -28.5, sg * 32.5, -32.0, 5.2, 0.55)
+            rib(sg * 32.5, -32.0, sg * 21.8, -35.0, 6.0, 0.48)
+            rib(sg * 21.8, -35.0, sg * 13.2, -36.0, 7.5, 0.42)
+        # the arch at the end: two mouldings, and the sun standing in it
+        def pointed(w, foot, spring, tip):
+            side = lambda sg: [(sg * w, foot), (sg * w, spring)] + [(sg * w * math.cos(t * math.pi / 2) ** 0.72, spring + (tip - spring) * math.sin(t * math.pi / 2) ** 1.12) for t in (i_ / 16 for i_ in range(1, 17))]
+            return side(-1) + side(1)[::-1]
+        outer_, inner_ = pointed(13.2, -9.6, -34.0, -61.0), pointed(10.4, -9.6, -33.0, -56.5)
+        P.bright(P.dline(outer_), 0.85); P.bright(P.dline(inner_), 0.40, 0.85)
+        opening = P.inside(inner_)
+        sv = -33.0; rs_ = np.hypot(P.U, P.V - sv)
+        for k in range(24):                                                # its rays, long and short by turns
+            a_ = 2 * math.pi * k / 24; r1 = 21.0 if k % 2 == 0 else 12.5
+            ray = P.aa(P.dseg((7.0 * math.sin(a_), sv - 7.0 * math.cos(a_)), (r1 * math.sin(a_), sv - r1 * math.cos(a_))), 0.5 if k % 2 == 0 else 0.36)
+            P.lit = np.where(opening, np.maximum(P.lit, 0.9 * ray), P.lit)
+        P.bright(rs_, 5.2)
+        P.bright(P.dseg((-13.6, -9.4), (13.6, -9.4)), 0.7)
     etched_plate("grave", cx, bot + 7.0, arch(1.0, 0), P, raised="lit", lift=1.0)
     volutes(bot, -1, 71.6)
 if PART == "base" and KIND == "panel":

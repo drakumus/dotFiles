@@ -227,7 +227,7 @@ ColumnLayout {
                     T { role: "title2"; text: "↓ " + tab.human(tab.rxRate) }
                     T { role: "body"; text: "↑ " + tab.human(tab.txRate); color: Theme.textDim }
                 }
-                Canvas {
+                Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();
                     id: spark
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
@@ -240,7 +240,7 @@ ColumnLayout {
                         const ctx = getContext("2d")
                         ctx.reset()
                         // faint baseline so an empty history doesn't look broken
-                        ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.10)
+                        ctx.strokeStyle = Theme.lc(Qt.rgba(1, 1, 1, 0.10))
                         ctx.lineWidth = 1
                         ctx.beginPath(); ctx.moveTo(0, height - 1.5); ctx.lineTo(width, height - 1.5); ctx.stroke()
                         const all = rx.concat(tx)
@@ -254,12 +254,12 @@ ColumnLayout {
                                 const x = x0 + i * stepX, y = height - 2 - (v / max) * (height - 4)
                                 i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
                             })
-                            ctx.strokeStyle = color
+                            ctx.strokeStyle = Theme.lc(color)
                             ctx.lineWidth = 1.6
                             ctx.stroke()
                             if (fill) {
                                 ctx.lineTo(width, height); ctx.lineTo(x0, height); ctx.closePath()
-                                ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                ctx.fillStyle = Theme.lc(Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
                                 ctx.fill()
                             }
                         }

@@ -86,7 +86,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             radius: 32
-            color: Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.42)
+            color: Theme.lc(Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.42))
         }
 
         ColumnLayout {

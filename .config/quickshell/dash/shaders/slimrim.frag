@@ -27,6 +27,7 @@ layout(std140, binding = 0) uniform buf {
     float halo;          // > 0: a light outside the rim, this strong (the active window's glow, over its neighbours)
     float haloW;         // px: how far it reaches (it has faded to about a third by then)
     float keyline;       // px: a black band this wide outside the rim (fills the slit between two windows' rails); 0: none
+    float day;           // 0 = night, 1 = day: white light (and, where the metal is made here, gold)
 };
 
 float box(vec2 p) {      // signed distance to the centre line; negative inside
@@ -47,6 +48,9 @@ float sect(float s) {
     float b = (s + 1.05 * rimW) / (1.25 * rimW);         // inner band, lower
     return max(sqrt(max(0.0, 1.0 - a * a)), 0.62 * sqrt(max(0.0, 1.0 - b * b)));
 }
+
+// By day the magic is white (for now): the same strength as Craft.js lc() gives it. Only ever given light, not metal.
+vec3 lc(vec3 c) { float L = 0.5 * c.b + 0.5 * dot(c, vec3(0.30, 0.59, 0.11)); return mix(c, L * vec3(1.0, 0.98, 0.945), day); }
 
 void main() {
     vec2 p = qt_TexCoord0 * size;
@@ -74,16 +78,16 @@ void main() {
     float amb = (0.15 + 0.18 * n.z) * (0.45 + 0.55 * ao);
     // the control's own light, from inside: the faces that look inward take it
     float inward = max(0.0, dot(n.xy, -g)) * own;
-    vec3 tone = vec3(0.62, 0.66, 0.72) * vec3(0.84, 0.93, 1.05);
-    vec3 lit = tone * (amb + 1.05 * lam + 0.85 * sheen) * level + ao * glint * 1.15 * level * vec3(0.80, 0.91, 1.0)
-             + vec3(0.42, 0.66, 1.0) * inward * 0.9;
+    vec3 tone = mix(vec3(0.62, 0.66, 0.72), vec3(0.76, 0.64, 0.38), day) * lc(vec3(0.84, 0.93, 1.05));
+    vec3 lit = tone * (amb + 1.05 * lam + 0.85 * sheen) * level + ao * glint * 1.15 * level * lc(vec3(0.80, 0.91, 1.0))
+             + lc(vec3(0.42, 0.66, 1.0)) * inward * 0.9;
     // the shadow it casts on whatever it sits on, as the bar's and the panel rim's do
     float ss = box(p - vec2(0.6, 2.0));
     float shadow = 0.55 * smoothstep(outer + 2.6, outer - 0.6, ss) * smoothstep(inner - 2.6, inner + 0.6, ss) * (1.0 - cover);
     // the halo: light spilling outward from the rim's outer edge. It is added to whatever it falls on (little of it
     // covers), so it shows on a neighbour's bright rail as well as on anything dark.
     float hl = halo * exp(-max(0.0, s - outer) / max(haloW, 0.1)) * smoothstep(outer - 0.5, outer + 0.5, s) * (1.0 - cover);
-    vec3 col = lit * cover + vec3(0.66, 0.78, 0.97) * hl;
+    vec3 col = lit * cover + lc(vec3(0.66, 0.78, 0.97)) * hl;
     float key = keyline > 0.0 ? smoothstep(outer + keyline + 0.5, outer + keyline - 0.5, s) * (1.0 - cover) * step(inner, s) : 0.0;
     fragColor = vec4(col, max(max(cover + shadow * (1.0 - min(1.0, halo * 2.0)), key), hl * 0.35)) * qt_Opacity;
 }

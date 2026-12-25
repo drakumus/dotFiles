@@ -17,5 +17,6 @@ ShaderEffect {
     property var source: ShaderEffectSource { sourceItem: Image { source: "bar/rune-band.png"; visible: false }      // repeating, so it can turn without a seam
         wrapMode: ShaderEffectSource.Repeat; mipmap: true; smooth: true; hideSource: true }
     width: 84; height: 2 * radius
-    fragmentShader: "shaders/runeband-v4.frag.qsb"
+    property real day: Theme.day ? 1 : 0          // warm light and gold by day
+    fragmentShader: "shaders/runeband-v6.frag.qsb"
 }

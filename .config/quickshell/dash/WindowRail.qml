@@ -45,19 +45,19 @@ Item {
             y: wr.pad + (modelData[1] ? wr.height - 2 * wr.pad - k : k) - 12
             width: 24; height: 24
             readonly property real over: Math.max(0, wr.pulse - 1)             // how far past steady the light is
-            Canvas {      // the stone's bloom on what is round it: faint when steady, swelling with the flare
+            Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();      // the stone's bloom on what is round it: faint when steady, swelling with the flare
                 anchors.centerIn: parent; width: 64; height: 64
                 opacity: Math.min(1, 0.30 * Math.min(1, wr.pulse) + 1.1 * st.over)
                 scale: 0.8 + 0.5 * st.over
                 visible: opacity > 0.01
                 onPaint: { const c = getContext("2d"); c.reset()
                     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
-                    g.addColorStop(0, "rgba(215,232,255,0.85)"); g.addColorStop(0.3, "rgba(160,200,255,0.38)"); g.addColorStop(1, "rgba(120,170,255,0)")
+                    g.addColorStop(0, Theme.lc("rgba(215,232,255,0.85)")); g.addColorStop(0.3, Theme.lc("rgba(160,200,255,0.38)")); g.addColorStop(1, Theme.lc("rgba(120,170,255,0)"))
                     c.fillStyle = g; c.fillRect(0, 0, 64, 64) }
             }
             Item { anchors.fill: parent; rotation: st.modelData[2]
-                Image { anchors.fill: parent; source: "panel/row-stone-dark.png"; smooth: true; mipmap: true }
-                Image { anchors.fill: parent; source: "panel/row-stone.png"; smooth: true; mipmap: true; opacity: Math.min(1, wr.pulse) } }
+                Image { anchors.fill: parent; source: Theme.day ? "panel/day/row-garnet-dark.png" : "panel/row-stone-dark.png"; smooth: true; mipmap: true }
+                Image { anchors.fill: parent; source: Theme.day ? "panel/day/row-garnet.png" : "panel/row-stone.png"; smooth: true; mipmap: true; opacity: Math.min(1, wr.pulse) } }
         }
     }
 }

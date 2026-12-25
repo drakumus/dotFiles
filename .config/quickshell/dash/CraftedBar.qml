@@ -37,27 +37,31 @@ Item {
     FontLoader { id: clockFace; source: "bar/EtchedMono-Regular.ttf" }
     // The knobs the bands of runes float round (MidPlate): steel pegs set into the stones' ends, drawn under the
     // stones so the broken edge overlaps them (design/bar3d/endcap.py, KNOB_ONLY=2)
-    Image { x: Dims.leftW - 35; y: -2; width: 76; height: Dims.barWindowH; source: "bar/end-knob.png"; smooth: true; mipmap: true }
-    Image { x: bar.rx - 41; y: -2; width: 76; height: Dims.barWindowH; source: "bar/end-knob.png"; mirror: true; smooth: true; mipmap: true }
-    Image { x: 0; y: -2; width: Dims.leftW; height: Dims.barWindowH; source: "bar/left-hollow2.png"; smooth: true; mipmap: true; layer.enabled: true; layer.effect: CastShadow {} }
-    Image { x: bar.rx; y: -2; width: Dims.rightW; height: Dims.barWindowH; source: "bar/right-v8.png"; smooth: true; mipmap: true; layer.enabled: true; layer.effect: CastShadow {} }
+    Image { visible: !Theme.day; x: Dims.leftW - 35; y: -2; width: 76; height: Dims.barWindowH; source: Theme.art("bar/end-knob.png"); smooth: true; mipmap: true }
+    Image { visible: !Theme.day; x: bar.rx - 41; y: -2; width: 76; height: Dims.barWindowH; source: Theme.art("bar/end-knob.png"); mirror: true; smooth: true; mipmap: true }
+    // By day the heads of Ornstein's spears instead, pointing at the plate (endcap.py, HEAD=spear). Set back so the cross
+    // rests in the broken edge; the two edges differ, so the two depths do (design/bar3d/sink.py shades the metal there)
+    Image { visible: Theme.day; x: Dims.leftW - 50; y: -2; width: 150; height: Dims.barWindowH; source: "bar/day/spear-v2.png"; smooth: true; mipmap: true }
+    Image { visible: Theme.day; x: bar.rx - 102.5; y: -2; width: 150; height: Dims.barWindowH; source: "bar/day/spear-v2.png"; mirror: true; smooth: true; mipmap: true }
+    Image { x: 0; y: -2; width: Dims.leftW; height: Dims.barWindowH; source: Theme.art("bar/left-hollow2.png"); smooth: true; mipmap: true; layer.enabled: true; layer.effect: CastShadow {} }
+    Image { x: bar.rx; y: -2; width: Dims.rightW; height: Dims.barWindowH; source: Theme.art("bar/right-v8.png"); smooth: true; mipmap: true; layer.enabled: true; layer.effect: CastShadow {} }
     // A lit crystal is a light source: abyssal light pools on the slate and steel round it. Drawn as soft
     // discs, masked by the bar's own shape so nothing lights the air beyond the stone's edge.
     Item { id: barMask; anchors.fill: parent; visible: false; layer.enabled: true
-        Image { x: 0; y: -2; width: Dims.leftW; height: Dims.barWindowH; source: "bar/left-hollow2.png" }
-        Image { x: bar.rx; y: -2; width: Dims.rightW; height: Dims.barWindowH; source: "bar/right-v8.png" } }
+        Image { x: 0; y: -2; width: Dims.leftW; height: Dims.barWindowH; source: Theme.art("bar/left-hollow2.png") }
+        Image { x: bar.rx; y: -2; width: Dims.rightW; height: Dims.barWindowH; source: Theme.art("bar/right-v8.png") } }
     Item { id: barLight; anchors.fill: parent; visible: false; layer.enabled: true
         Repeater { model: Dims.tabOrder
-            Canvas {
+            Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();
                 x: bar.tabX[modelData] - 170; y: Dims.crystalY - 170; width: 340; height: 340
                 opacity: bar.activeTab === modelData ? 1 : 0      // which crystal (not `visible`: a canvas that starts hidden in this hidden layer never paints); the arrival's fade is on the composed light below
                 Behavior on opacity { enabled: !bar.jump; NumberAnimation { duration: Light.crossFadeMs; easing.type: Easing.InOutSine } }     // switching tabs on one side: a level cross-fade, like the light on the panel
                 onPaint: { const c = getContext("2d"); c.reset()
                     const w = c.createRadialGradient(170, 170, 16, 170, 170, 170)          // the wide soft source behind
-                    w.addColorStop(0, "rgba(105,170,255,0.22)"); w.addColorStop(0.35, "rgba(90,150,245,0.12)"); w.addColorStop(0.7, "rgba(75,135,235,0.045)"); w.addColorStop(1, "rgba(60,120,230,0)")
+                    w.addColorStop(0, Theme.lc("rgba(105,170,255,0.22)")); w.addColorStop(0.35, Theme.lc("rgba(90,150,245,0.12)")); w.addColorStop(0.7, Theme.lc("rgba(75,135,235,0.045)")); w.addColorStop(1, Theme.lc("rgba(60,120,230,0)"))
                     c.fillStyle = w; c.fillRect(0, 0, 340, 340)
                     const f = c.createRadialGradient(170, 170, 16, 170, 170, 62)             // the intense light at the crystal
-                    f.addColorStop(0, "rgba(125,195,255,0.55)"); f.addColorStop(0.45, "rgba(95,160,250,0.20)"); f.addColorStop(1, "rgba(60,120,230,0)")
+                    f.addColorStop(0, Theme.lc("rgba(125,195,255,0.55)")); f.addColorStop(0.45, Theme.lc("rgba(95,160,250,0.20)")); f.addColorStop(1, Theme.lc("rgba(60,120,230,0)"))
                     c.fillStyle = f; c.fillRect(0, 0, 340, 340) } } } }
     MultiEffect { id: pool; anchors.fill: parent; source: barLight; maskEnabled: true; maskSource: barMask; opacity: 0 }
     // Fades with the orb, on the render thread: arriving from closed it stays dark until the orb catches. Started by
@@ -80,19 +84,19 @@ Item {
             onPicked: t => bar.tabClicked(t) } }
     // the time crystal: round and symbol-less, claw-set in the steel; the claws are drawn over it
     BarTab { tab: "time"; cx: bar.tabX.time; seed: 12; igniteMs: bar.igniteMs; flareHold: bar.flareHold; quick: bar.jump; on: bar.activeTab === "time"; onPicked: t => bar.tabClicked(t) }
-    Image { x: bar.rx + 310; y: -2; width: 90; height: 62; source: "bar/right-claws-v7.png"; smooth: true; mipmap: true }
+    Image { x: bar.rx + 310; y: -2; width: 90; height: 62; source: Theme.art("bar/right-claws-v7.png"); smooth: true; mipmap: true }
     Rectangle {                              // recording: a garnet dot on the capture crystal
         visible: bar.recording
-        x: bar.tabX.capture + 9; y: 9; width: 8; height: 8; radius: 4; color: "#d0505c"; border.color: "#0a0d16"; border.width: 1
+        x: bar.tabX.capture + 9; y: 9; width: 8; height: 8; radius: 4; color: Theme.day ? "#ffb03a" : "#d0505c"; border.color: "#0a0d16"; border.width: 1
     }
     // workspace name in its carved ring on the left piece; submap after it
-    Canvas {                                // phi, the golden-ratio rune: the special / scratchpad workspace
+    Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPaint();                                // phi, the golden-ratio rune: the special / scratchpad workspace
         visible: bar.special
         x: Dims.hollowX - 16; y: Dims.crystalY - 16; width: 32; height: 32
         onVisibleChanged: requestPaint()
         onPaint: { const c = getContext("2d"); c.reset(); const cx = 16, cy = 16, R = 6.4
             c.lineCap = "round"
-            const draw = (w, col) => { c.strokeStyle = col; c.lineWidth = w; Craft.phi(c, cx, cy, R); c.stroke() }
+            const draw = (w, col) => { c.strokeStyle = Theme.lc(col); c.lineWidth = w; Craft.phi(c, cx, cy, R); c.stroke() }
             draw(7, "rgba(223,233,255,0.07)"); draw(4.4, "rgba(223,233,255,0.14)"); draw(2.6, "rgba(4,6,10,0.55)"); draw(1.9, "#f6f9ff") }
     }
     Etched { visible: !bar.special; x: Dims.hollowX - 5; y: Dims.crystalY - 6; width: 10; height: 10; t: bar.workspaceName; fam: glyphFont.name       // in the carved ring, etched like the clock

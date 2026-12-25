@@ -25,7 +25,8 @@ Item {
         property real lift: Light.lift
         property real frontRamp: Light.frontRamp
         property real hazeR: Light.hazeRadius
-        fragmentShader: "shaders/slab-v7.frag.qsb"
+        property real day: Theme.day ? 1 : 0          // warm light and gold by day
+        fragmentShader: "shaders/slab-v9.frag.qsb"
     }
     RimSteel { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; slabX: slab.slabX; slabY: slab.slabY; base: slab.rim }
 }

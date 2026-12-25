@@ -126,7 +126,7 @@ ColumnLayout {
             anchors.centerIn: parent
             width: 210; height: 210
             now: tab.now
-            night: !tab.isDay
+            night: !Theme.day
         }
 
         ColumnLayout {   // the weather, its lines starting at the timepiece: big line, body lines, caption lines

@@ -27,5 +27,6 @@ ShaderEffect {
     property real front: Light.front
     property real lift: Light.lift
     property real frontRamp: Light.frontRamp
-    fragmentShader: "shaders/slimrim-v6.frag.qsb"
+    property real day: Theme.day ? 1 : 0          // warm light and gold by day
+    fragmentShader: "shaders/slimrim-v8.frag.qsb"
 }

@@ -3,23 +3,47 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import "Craft.js" as Craft
 
 Singleton {
-    readonly property color gold:     "#c3cad6"   // the structure metal: outlines, fills, rules. Steel now; the token keeps its old name
+    // ---- Day and night ---------------------------------------------------
+    // Gold, garnet and white light from sunrise to sunset; silver under the crystals' blue light at night. `mode` can hold it
+    // at either (dash theme auto|day|night); it is remembered in ~/.local/state/dash/theme-mode.
+    property string mode: "auto"
+    readonly property real nowMin: clk.hours * 60 + clk.minutes
+    readonly property bool sunUp: isNaN(Weather.sunrise) || isNaN(Weather.sunset) ? clk.hours >= 7 && clk.hours < 17
+                                  : nowMin >= Weather.sunrise && nowMin < Weather.sunset
+    readonly property bool day: mode === "day" || (mode !== "night" && sunUp)
+    SystemClock { id: clk; precision: SystemClock.Minutes }
+    FileView { id: modeFile; path: Quickshell.env("HOME") + "/.local/state/dash/theme-mode"; printErrors: false; blockLoading: true
+        onLoaded: { const m = text().trim(); if (["auto", "day", "night"].includes(m)) mode = m } }
+    function setMode(m) { if (!["auto", "day", "night"].includes(m)) return; mode = m
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state/dash && echo \"$0\" > ~/.local/state/dash/theme-mode", m]) }
+    // Craft.js holds the mapping (it is a library, with no access to this): told before anything repaints
+    function lc(c) { Craft.day = day; return Craft.lc(c) }        // a night colour, metal or light, as it is now
+    function gem(c) { Craft.day = day; return Craft.gem(c) }      // the same for a gem's own body: garnet by day
+    function art(p) { return day ? p.replace(/([^/]+)$/, "day/$1") : p }      // an image that has a gold twin beside it, in day/
+    // The rest of the desktop follows: window borders and terminals (theme-apply.sh)
+    onDayChanged: { Craft.day = day; follow.restart() }
+    Component.onCompleted: { Craft.day = day; follow.restart() }
+    Timer { id: follow; interval: 400; onTriggered: Quickshell.execDetached([Quickshell.shellDir + "/theme-apply.sh", day ? "day" : "night"]) }
+
+    readonly property color gold:     day ? "#dec38b" : "#c3cad6"   // the structure metal: outlines, fills, rules
     readonly property color gray:     "#595959"   // inactive_border
     // the stone's base tone, for fades and fills that must sit on it unnoticed
-    readonly property color bg:       "#1d1f2d"
+    readonly property color bg:       day ? "#232120" : "#1d1f2d"
     readonly property color surface:  Qt.rgba(0, 0, 0, 0.20)   // sunk stone
     // hover transitions: the source lights almost at once, its light spreads; going off is slower
     readonly property int kindle: 70       // a light source coming on
     readonly property int hoverIn: 420     // ...and its light spreading
     readonly property int hoverOut: 480
-    readonly property color hover:    Qt.rgba(120 / 255, 170 / 255, 255 / 255, 0.10)
+    readonly property color hover:    lc(Qt.rgba(120 / 255, 170 / 255, 255 / 255, 0.10))
     readonly property color text:     "#ebe5d6"
-    readonly property color dim:      "#8f8a7e"
+    readonly property color dim:      day ? "#a89f8c" : "#8f8a7e"      // a little lighter by day: the sunlit stone is brighter
     // Second colour: live / on / connected states only; the structure metal stays the structure.
     // Live: dash setAccent <hex>
-    property color accent:            "#6aa6f4"   // abyssal blue: the crystal light
+    property color accent:            day ? "#f4c25f" : "#6aa6f4"   // live / on: gilt by day, the crystals' abyssal blue by night
     readonly property color critical: "#c0616b"   // garnet: low battery, errors
     // Demo/recording mode: masks IPs, network names, location and hostname
     // in the UI (dash setDemo true|false). Display only, nothing else changes.
@@ -68,7 +92,7 @@ Singleton {
     readonly property color textBright:   "#ebe5d6"   // emphasis: selected, connected, typed input
     readonly property color textDim:      dim         // captions, metadata, empty states, muted
     readonly property color title:        "#d6cfbd"   // headings and readouts: bone ink
-    readonly property color accentText:   "#8eaee6"   // cobalt ink: live / on, as text
+    readonly property color accentText:   day ? "#ecc774" : "#8eaee6"   // live / on, as text: gilt by day, cobalt by night
     readonly property color criticalText: "#d07a6e"   // madder ink: errors, warnings
 
     // Roles: size, weight, colour, small caps + tracking.

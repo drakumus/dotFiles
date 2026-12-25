@@ -23,6 +23,9 @@ hl.monitor({
 local terminal    = "kitty"
 local fileManager = "dolphin"
 local menu        = "fuzzel"
+-- day or night, as the dash last had it (gold by day, silver by night): so a config reload keeps the right colours
+local isDay = (function() local f = io.open(os.getenv("HOME") .. "/.local/state/dash/theme-now"); if not f then return false end
+    local t = f:read("l"); f:close(); return t == "day" end)()
 local search      = "qs -c dash ipc call dash search"   -- the dash's search slab; fuzzel (menu) is the fallback
 local rog         = "rog-control-center"
 
@@ -101,11 +104,9 @@ hl.config({
             active_border = {
                 -- the dash's steel: light, falling to its shadow tone and back, as a polished rail catches light
                 -- (was the gold theme's: 595959aa, dec38bff x4, 595959aa)
-                colors = {
-                    "rgba(e4e9f1ff)",
-                    "rgba(8f98a8ff)",
-                    "rgba(c3cad6ff)",
-                },
+                -- (by day its gold; the dash sets these live as day turns, see quickshell/dash/theme-apply.sh)
+                colors = isDay and { "rgba(f6e3b0ff)", "rgba(9a7430ff)", "rgba(dec38bff)" }
+                               or  { "rgba(e4e9f1ff)", "rgba(8f98a8ff)", "rgba(c3cad6ff)" },
                 angle = 0,
             },
             inactive_border = "rgba(595959aa)",
@@ -132,7 +133,7 @@ hl.config({
             enabled        = true,
             range          = 20,   -- wide enough to show past the forged rail (about 8 px) that stands round the window
             render_power   = 3,
-            color          = "rgba(a9c8f833)",   -- the corner stones' cool white light (was the gold theme's b88d3e99)
+            color          = isDay and "rgba(fff3e233)" or "rgba(a9c8f833)",   -- the corner stones' cool white light (was the gold theme's b88d3e99)
             color_inactive = "rgba(00000000)",
         },
 

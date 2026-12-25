@@ -140,8 +140,8 @@ Item {
             highlight: Item {
                 RowLight { anchors.fill: parent }
                 // the timepiece's white minute stone (design/search3d/crystal.py), lying along the row
-                Image { source: "panel/row-stone.png"; width: 24; height: 24; x: 8; y: parent.height / 2 - 12; smooth: true; mipmap: true }
-                Image { source: "panel/row-stone.png"; width: 24; height: 24; x: parent.width - 32; y: parent.height / 2 - 12; smooth: true; mipmap: true; mirror: true }
+                Image { source: Theme.day ? "panel/day/row-garnet.png" : "panel/row-stone.png"; width: 24; height: 24; x: 8; y: parent.height / 2 - 12; smooth: true; mipmap: true }
+                Image { source: Theme.day ? "panel/day/row-garnet.png" : "panel/row-stone.png"; width: 24; height: 24; x: parent.width - 32; y: parent.height / 2 - 12; smooth: true; mipmap: true; mirror: true }
             }
             delegate: Item {
                 id: row
