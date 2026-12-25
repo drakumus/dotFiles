@@ -29,7 +29,7 @@ from mathutils import Vector, noise as mn
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "/tmp/rim"
-PPU = int(argv[1]) if len(argv) > 1 else 2
+PPU = float(argv[1]) if len(argv) > 1 else 2
 os.makedirs(OUT, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -78,7 +78,7 @@ mid_src = open(os.path.join(HERE, "..", "bar3d", "midplate.py")).read()
 exec(mid_src[mid_src.index("CELL = 3.0"):mid_src.index("def field_sd(")])      # hammer(), bead()
 
 PART = os.environ.get("RIM_PART", "base")
-KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole; window: a frame for a window
+KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole; window: a frame for a window; lock: the lock screen's, ornate, round the whole screen
 W, H = float(os.environ.get("RIM_W", "664")), (float(os.environ.get("RIM_H", "994")) if PART == "base" else 200.0)
 ZC = 100.0                     # where a loose part sits (its own image is cut round it)
 OUTER, RW, RO = 11.0, 11.0, 9.0          # the rail: its outer edge in from the image's edge, its width, its corner radius
@@ -180,6 +180,8 @@ def lozenge(dx, dz, a, b):     # a cushioned diamond boss, a wide and b tall (ha
 BOSSES = []                    # (x, zd, half width, half height)
 ROUNDS = []                    # domes: (x, zd, radius, height of what it stands on, its own height)
 TABLETS = []                   # (x, zd, half width, half height, rune strokes)
+SHAPES = []                    # free shapes: (height at (x, zd) or 0, material: 0 steel, 1 black enamel, 3 steel with a painted ground)
+ETCHES = []                    # those steels, one to a painted plate
 
 
 def leafy(p0, p1, p2, w=2.4, lift=1.0):          # a leaf as a strand: a curved stroke, fat at its root, drawn to a point
@@ -199,6 +201,198 @@ if PART == "base" and KIND == "search":
     for sg in (-1, 1):
         leafy((W / 2 + sg * 10.0, H - MID), (W / 2 + sg * 19.0, H - MID + 2.6), (W / 2 + sg * 29.0, H - MID), 2.6)
         BOSSES.append((MID + 2.5 if sg < 0 else W - MID - 2.5, H - MID - 2.5, 5.2, 5.2))
+if PART == "base" and KIND == "lock":
+    # The lock screen's frame, round the whole screen. The chased plate in all four corners; on the rails, emblems
+    # for the knight on the wallpaper and the wolf that kept his grave, each our own drawing of the idea:
+    #   top     a wolf's mask, face on
+    #   sides   a crescent moon and stars
+    #   bottom  the grave: a tall stone and the swords planted round it
+    # each etched on a plate that stands on its rail
+    cx, top, bot = W / 2, MID, H - MID
+
+    def emboss(pts, lift, rise, bevel, extra=None):
+        """A raised plaque with the outline pts (a closed polygon): cushioned in from its edge; extra(x, zd, d) adds detail."""
+        x0_, x1_ = min(p[0] for p in pts), max(p[0] for p in pts); z0_, z1_ = min(p[1] for p in pts), max(p[1] for p in pts)
+        edges = list(zip(pts, pts[1:] + pts[:1]))
+        def h(x, zd):
+            if x < x0_ or x > x1_ or zd < z0_ or zd > z1_:
+                return 0.0
+            ins = False; d = 1e9
+            for (ax, az), (bx, bz) in edges:
+                if (az > zd) != (bz > zd) and x < ax + (zd - az) * (bx - ax) / (bz - az):
+                    ins = not ins
+                ex, ez = bx - ax, bz - az
+                t = max(0.0, min(1.0, ((x - ax) * ex + (zd - az) * ez) / (ex * ex + ez * ez + 1e-9)))
+                d = min(d, math.hypot(x - ax - t * ex, zd - az - t * ez))
+            if not ins:
+                return 0.0
+            return max(0.4, lift + rise * min(1.0, d / bevel) ** 0.55 + (extra(x, zd, d) if extra else 0.0))
+        return h
+
+    # -- Etched plates (after etched and gilt parade armour: a darkened ground, the picture left bright).
+    #    The pictures are PAINTED, not modelled: at this size (about 2 screen px to a unit) relief cannot hold them. A
+    #    mask is drawn at 10 px to a unit and the plate's steel takes its darkened ground from it.
+    import numpy as np
+    ETCHES = []
+
+    class Paint:
+        """A picture in a plate's own (u, v), v down: lit is how bright each point is left, 0 the dark ground .. 1."""
+        def __init__(self, u0, u1, v0, v1, px=10):
+            self.box = (u0, u1, v0, v1)
+            self.U, self.V = np.meshgrid(u0 + (np.arange(int((u1 - u0) * px)) + 0.5) / px, v0 + (np.arange(int((v1 - v0) * px)) + 0.5) / px)
+            self.lit = np.zeros(self.U.shape)
+        def dseg(self, a, b):
+            ex, ez = b[0] - a[0], b[1] - a[1]
+            t = np.clip(((self.U - a[0]) * ex + (self.V - a[1]) * ez) / (ex * ex + ez * ez + 1e-9), 0.0, 1.0)
+            return np.hypot(self.U - a[0] - t * ex, self.V - a[1] - t * ez)
+        def dline(self, pts):
+            d = np.full(self.U.shape, 1e9)
+            for a, b in zip(pts, pts[1:]):
+                d = np.minimum(d, self.dseg(a, b))
+            return d
+        def inside(self, poly):
+            ins = np.zeros(self.U.shape, bool)
+            for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+                if az != bz:
+                    ins ^= ((az > self.V) != (bz > self.V)) & (self.U < ax + (self.V - az) * (bx - ax) / (bz - az))
+            return ins
+        @staticmethod
+        def aa(d, w):
+            return np.clip((w - d) / 0.14 + 0.5, 0.0, 1.0)
+        def bright(self, d, w, k=1.0):
+            self.lit = np.maximum(self.lit, k * self.aa(d, w))
+        def dark(self, d, w, k=0.9, where=None):
+            cut = np.minimum(self.lit, 1.0 - k * self.aa(d, w))
+            self.lit = cut if where is None else np.where(where, cut, self.lit)
+
+    def etched_plate(name, ox, oz, outline, P):
+        """Stand a plate with the outline (its own u, v) at (ox, oz): a rolled rim, a fine line inside it, P's picture on its face."""
+        d_in = P.dline(outline + outline[:1])
+        P.lit = np.where(d_in < 4.8, 0.0, P.lit)                           # nothing in the margin between the rim and its line
+        P.bright(np.abs(d_in - 4.8), 0.42)
+        g = np.flipud(1.0 - P.lit).astype(np.float32)                      # the ground: 1 dark, 0 bright; image rows run bottom up
+        img = bpy.data.images.new("etch-" + name, g.shape[1], g.shape[0], alpha=False); img.colorspace_settings.name = "Non-Color"
+        img.pixels.foreach_set(np.repeat(g[:, :, None], 4, axis=2).ravel())
+        img.filepath_raw = os.path.join(OUT, "etch-%s.png" % name); img.file_format = "PNG"; img.save()
+        mat = STEEL
+        if PASS != "data":
+            mat = STEEL.copy(); nt = mat.node_tree; u0, u1, v0, v1 = P.box
+            gn = [n for n in nt.nodes if n.type == "ATTRIBUTE" and n.attribute_name == "ground"][0]
+            pos = nt.nodes.new("ShaderNodeNewGeometry"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); cb = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(pos.outputs["Position"], sp.inputs[0])
+            for k, (ax, lo, span) in enumerate((("X", ox + u0, u1 - u0), ("Z", -(oz + v1), v1 - v0))):
+                m = nt.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY_ADD"; m.inputs[1].default_value = 1.0 / span; m.inputs[2].default_value = -lo / span
+                nt.links.new(sp.outputs[ax], m.inputs[0]); nt.links.new(m.outputs[0], cb.inputs[k])
+            tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = img; tx.extension = "EXTEND"; tx.interpolation = "Cubic"
+            nt.links.new(cb.outputs[0], tx.inputs["Vector"])
+            for l in list(gn.outputs["Fac"].links):
+                nt.links.new(tx.outputs["Color"], l.to_socket)
+        ETCHES.append(mat); slot = 2 + len(ETCHES)                        # the mesh's materials: steel, enamel, then these
+        world = [(ox + u, oz + v) for u, v in outline]
+        pl = emboss(world, 1.7, 2.0, 4.5, lambda x, zd, d: (1.5 * math.sqrt(max(0.0, 1.0 - ((d - 1.1) / 1.1) ** 2)) if d < 2.2 else 0.3 * math.sqrt(min(1.0, d / 30.0))) - 2.0 * min(1.0, d / 4.5) ** 0.55)
+        rimd = emboss(world, 1.0, 0.0, 1.0, lambda x, zd, d: 1.0 if d < 2.4 else -9.0)      # over 1 only on the rolled rim
+        SHAPES.append((lambda x, zd: pl(x, zd) if rimd(x, zd) > 1.0 else 0.0, 0))
+        SHAPES.append((lambda x, zd: pl(x, zd) if 0.0 < rimd(x, zd) <= 1.0 else 0.0, slot))  # the face: painted
+
+    ARCH = [(60.0, 4.0), (60.0, -22.0), (56.0, -32.0), (46.0, -39.0), (34.0, -43.0), (22.0, -50.0), (10.0, -62.0), (0.0, -70.0)]     # half the plates' outline: its foot on the rail, a stepped arch
+    def arch(k, turn):             # the outline at scale k: turn 0 standing up from the bottom rail, 1 hanging from the top, 2 out from the left, 3 out from the right
+        o = [(u * k, v * k) for u, v in ARCH] + [(-u * k, v * k) for u, v in reversed(ARCH[:-1])]
+        return [(u, v) if turn == 0 else (u, -v) if turn == 1 else (-v, u) if turn == 2 else (v, u) for u, v in o]
+    def volutes(zr, inward, x0, upright=False):
+        """The scrollwork beside a plate, each side: a run of curls laid ON the rail, its middle line through their
+        eyes, the largest against the plate and each one after it smaller until they are no wider than the rail and
+        are lost in it. Each curl's tail sweeps on to touch the next; the tails leave from alternate sides.
+        x0 = how far from the plate's middle the first curl's eye sits; inward = +1 where the screen is at larger zd.
+        upright: the run lies on a side rail whose middle line is x = zr, above and below a plate at mid height; inward = +1 where the screen is at larger x."""
+        put = (lambda sg, u, v: (zr + inward * v, H / 2 + sg * u)) if upright else (lambda sg, u, v: (cx + sg * u, zr + inward * v))
+        radii = [10.0, 7.6, 5.7, 4.3, 3.2]
+        x_ = x0
+        for k, r_ in enumerate(radii):
+            s_ = 1 if k % 2 == 0 else -1
+            turn = math.radians(560.0)
+            curl = [(x_ + (1.7 * (r_ / 1.7) ** t) * math.cos(s_ * (math.pi / 2 + (1 - t) * turn)), (1.7 * (r_ / 1.7) ** t) * math.sin(s_ * (math.pi / 2 + (1 - t) * turn))) for t in (i / 54 for i in range(55))]
+            nr = radii[k + 1] if k + 1 < len(radii) else 0.0
+            gap = r_ + nr + 2.0
+            p0, p1, p2 = (x_, s_ * r_), (x_ + 0.62 * gap, s_ * r_), ((x_ + gap - 0.25 * nr, s_ * 0.96 * nr) if nr else (x_ + 3.4 * r_, s_ * 1.2))
+            tail = [((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]) for t in (i / 20 for i in range(21))]
+            w_ = 0.36 * r_ + 0.3
+            for sg in (-1, 1):
+                STR.add([put(sg, u, v) for u, v in curl], 1.1, w_, 1.7)
+                STR.add([put(sg, u, v) for u, v in tail], w_, 0.55, 1.7)
+                ROUNDS.append(put(sg, x_, 0.0) + (0.5 + 0.13 * r_, 1.5, 1.2))
+            x_ += gap
+
+    # -- top: the wolf of the ring that remembers him: a round plate with a bright field, and dark on it the wolf
+    #    howling, upright on level ground. The silhouette is wolf-mask.npy (400 x 400 over the circle, 1 = wolf or ground),
+    #    traced from the user's screenshot of that ring at their request, turned upright, its hind legs redrawn.
+    P = Paint(-37.0, 37.0, -14.0, 58.0)
+    vc, RP = 22.0, 34.0                                                    # the medallion's middle and radius
+    rr = np.hypot(P.U, P.V - vc)
+    P.lit = np.where(rr < RP - 4.8, 0.80 + 0.07 * np.sin(P.U * 0.55 + 1.7 * np.sin(P.V * 0.41)) * np.sin(P.V * 0.63 + 1.3 * np.sin(P.U * 0.37)), 0.0)   # the field: bright, a little uneven
+    wm = np.load(os.path.join(HERE, os.environ.get("RIM_WOLF", "wolf-mask") + ".npy"))
+    fx_ = np.clip((P.U / 31.5 + 1.0) * 199.5, 0.0, 398.999); fy_ = np.clip(((P.V - vc) / 31.5 + 1.0) * 199.5, 0.0, 398.999)
+    ix, iy = fx_.astype(int), fy_.astype(int); tx_, ty_ = fx_ - ix, fy_ - iy
+    wolf = (wm[iy, ix] * (1 - tx_) + wm[iy, ix + 1] * tx_) * (1 - ty_) + (wm[iy + 1, ix] * (1 - tx_) + wm[iy + 1, ix + 1] * tx_) * ty_
+    wolf = np.clip((wolf - 0.5) * 4.0 + 0.5, 0.0, 1.0)
+    P.lit = P.lit * (1.0 - wolf) + 0.05 * wolf
+    etched_plate("wolf", cx, top, [(RP * math.sin(a), vc - RP * math.cos(a)) for a in (2 * math.pi * k / 72 for k in range(72))], P)
+    volutes(top, 1, 40.5)
+
+    # -- sides: the night he walks in: a crescent moon, its horns turned into the screen, and three stars
+    for turn, ox, s_ in ((2, MID, 1), (3, W - MID, -1)):
+        P = Paint(-5.0 if s_ > 0 else -46.0, 46.0 if s_ > 0 else 5.0, -39.0, 39.0)
+        da = np.hypot(P.U - s_ * 20.5, P.V); db = np.hypot(P.U - s_ * 26.5, P.V + 1.5)
+        moon = P.aa(da, 12.5) * (1.0 - P.aa(db, 11.0))
+        P.lit = np.maximum(P.lit, 0.7 * moon); P.bright(np.abs(da - 12.5), 0.45, 1.0); P.lit = np.where(P.aa(db, 11.0) > 0.5, np.where(np.abs(db - 11.0) < 0.5, P.lit, 0.0), P.lit)
+        P.bright(np.where(da < 12.5, np.abs(db - 11.0), 9.0), 0.45)
+        for (u, v, r_) in ((27.0, -1.5, 3.0), (10.0, -22.0, 2.0), (12.0, 23.0, 1.6)):
+            P.bright(P.dseg((s_ * u - r_, v), (s_ * u + r_, v)), 0.36); P.bright(P.dseg((s_ * u, v - r_), (s_ * u, v + r_)), 0.36)
+            P.bright(np.hypot(P.U - s_ * u, P.V - v), 0.75)
+        etched_plate("moon%d" % turn, ox - s_ * 4.0, H / 2, arch(0.62, turn), P)
+        volutes(ox, s_, 48.5, True)
+
+    # -- bottom: the grave. A tall rough-hewn monolith with rows of scrawled writing, on a mound of earth with a hammered
+    #    fill; three swords planted at a lean each side.
+    P = Paint(-62.0, 62.0, -72.0, 6.0)
+    mound = lambda u: -4.0 - 5.0 * math.cos(math.pi * u / 100.0)
+    for sg in (-1, 1):                                                     # the swords: blade, guard, grip, pommel
+        for (rx_, ang, ln) in ((17.0, 9.0, 27.0), (27.5, 26.0, 24.0), (36.5, 43.0, 15.5)):
+            ux, uz = sg * math.sin(math.radians(ang)), -math.cos(math.radians(ang))
+            at = lambda f: (sg * rx_ + ux * ln * f, mound(rx_) + 0.5 + uz * ln * f)
+            g0 = at(0.64)
+            P.bright(P.dseg(at(0.0), at(0.62)), 0.88)
+            P.bright(P.dseg((g0[0] - uz * 3.7, g0[1] + ux * 3.7), (g0[0] + uz * 3.7, g0[1] - ux * 3.7)), 0.68)
+            P.bright(P.dseg(at(0.64), at(0.92)), 0.55)
+            P.bright(P.dseg(at(0.985), at(1.0)), 1.12)
+            P.dark(P.dseg(at(0.06), at(0.56)), 0.17, 0.8)                  # the fuller, a dark line down the blade
+    earth = P.V > (-4.0 - 5.0 * np.cos(np.pi * P.U / 100.0))               # everything under the mound's line is earth, so nothing shows below it
+    fill = np.full(P.U.shape, 0.50)
+    er = random.Random(11)
+    for _ in range(420):                                                   # hammer marks: small dark dimples, each with a bright lip under it
+        eu, ev, r_ = er.uniform(-58.0, 58.0), er.uniform(-10.0, 2.0), er.uniform(0.55, 1.0)
+        q = np.hypot(P.U - eu, (P.V - ev) * 1.25)
+        fill = np.where(q < r_, 0.30, fill); fill = np.maximum(fill, 0.74 * P.aa(np.abs(np.hypot(P.U - eu, (P.V - ev - 0.3) * 1.25) - r_), 0.14) * (P.V > ev))
+    P.lit = np.where(earth, fill, P.lit)
+    P.bright(P.dline([(u, mound(u)) for u in [-58.0 + 116.0 * k / 46 for k in range(47)]]), 0.5)
+    stone = [(-9.4, -8.2), (-8.6, -29.0), (-7.4, -47.0), (-5.0, -55.5), (-0.8, -60.0), (3.4, -57.0), (6.6, -49.5), (8.2, -29.0), (9.6, -8.2)]
+    st_in = P.inside(stone)
+    P.lit = np.where(st_in, 0.66, P.lit)                                   # the monolith: a pale stone...
+    P.bright(P.dline(stone + stone[:1]), 0.6)                              # ...with a bright edge...
+    wr = random.Random(7)
+    for k in range(11):                                                    # ...and rows of scrawl, dark on it
+        v_ = -12.5 - 4.1 * k
+        hw_ = 6.6 - 0.07 * max(0.0, -v_ - 30.0) ** 1.35
+        if hw_ < 2.0:
+            break
+        u_ = -hw_ + wr.uniform(0.0, 0.8)
+        while u_ < hw_ - 1.0:
+            n_ = wr.randint(2, 5); word = [(u_, v_ + wr.uniform(-0.3, 0.3))]
+            for _ in range(n_):
+                u_ = min(hw_, u_ + wr.uniform(0.6, 1.0)); word.append((u_, v_ + wr.uniform(-1.25, 1.25)))
+            P.dark(P.dline(word), 0.3, 0.9, st_in)
+            u_ += wr.uniform(0.9, 1.6)
+    etched_plate("grave", cx, bot + 7.0, arch(1.0, 0), P)
+    volutes(bot, -1, 72.0)
 if PART == "base" and KIND == "panel":
     # Each corner is its own thing.
     # Top right: a loop, as at the corners of the bar's pip frame: a round rod ringed over the rail's corner, a leaf off it along each rail
@@ -318,8 +512,10 @@ PLATES = {"tl": _plate(44.0, 18.0,
                        [_arc((40.0, 6.6), (31.0, 5.4), (23.6, 10.2), 0.5, 1.0)[:-1] + _wind((23.6, 10.2), (18.5, 10.6), 2.25, 1.0, 1),
                         _leaf((27.0, 10.2), (31.0, 11.4), (35.0, 10.0), 0.65)],
                        [_leaf((5.9, 5.9), (8.6, 8.6), (11.6, 11.6), 1.2), _leaf((14.6, 14.6), (16.6, 16.6), (18.4, 18.4), 0.9)])}
-if KIND in ("search", "window"):      # window: a plain rail with the corner plate at both top corners (a window frame)
+if KIND in ("search", "window", "lock"):      # window: a plain rail with the corner plate at both top corners (a window frame)
     PLATES["tr"] = PLATES["tl"]
+if KIND == "lock":
+    PLATES["bl"] = PLATES["br"] = PLATES["tl"]
 GB = 9.0                       # the plates' outer corner radius
 
 
@@ -430,6 +626,12 @@ def rim(x, zd):
         dd = math.hypot(x - rx_, zd - rz_)
         if dd < rr_:
             best = (rb_ + rh_ * math.sqrt(1 - (dd / rr_) ** 2) - 0.35 * math.exp(-((dd - rr_ * 0.62) / 0.4) ** 2), 99.0, 0, 0.0)
+    for fn_, mat_ in SHAPES:
+        hs_ = fn_(x, zd); dk_ = 0.0
+        if isinstance(hs_, tuple):                                       # a shape may say how dark its ground is, too
+            hs_, dk_ = hs_
+        if hs_ > 0 and (best is None or hs_ > best[0]):
+            best = (hs_, 99.0, mat_, dk_)
     for tx, tz, ta, tb, strokes in TABLETS:
         best = tablet(x - tx, zd - tz, ta, tb, strokes) or best
     if PART == "base":
@@ -459,17 +661,18 @@ def rim(x, zd):
     return best
 
 
-def build(step=1 / 3):
+def build(step=1 / float(os.environ.get("RIM_FINE", "3"))):
     verts, edist, mats, dark, index, faces = [], [], [], [], {}, []
     if PART == "base":
         x0, x1, z0, z1 = 0.0, W, 0.0, H
     else:
         x0, x1, z0, z1 = MID - 12, MID + 24, ZC - 36, ZC + 36
-    band = 62.0
+    band = 82.0 if KIND == "lock" else 62.0
     for j in range(int(z0 / step), int(z1 / step) + 1):
         zd = j * step
         full = PART != "base" or zd < band or zd > H - 116.0
-        cols = range(int(x0 / step), int(x1 / step) + 1) if full else list(range(int(8 / step), int(26 / step))) + list(range(int((W - 26) / step), int((W - 8) / step)))
+        side = (64.0 if abs(zd - H / 2) < 46.0 else 32.0 if abs(zd - H / 2) < 135.0 else 26.0) if KIND == "lock" else 26.0      # the side plates, and the curls beside them, stand wider than the rail
+        cols = range(int(x0 / step), int(x1 / step) + 1) if full else list(range(int(2 / step), int(side / step))) + list(range(int((W - side) / step), int((W - 2) / step)))
         for i in cols:
             r = rim(i * step, zd)
             if r is not None:
@@ -483,10 +686,13 @@ def build(step=1 / 3):
         me = bpy.data.meshes.new("rim"); me.from_pydata(verts, [], faces); me.update()
         me.attributes.new("edgedist", "FLOAT", "POINT").data.foreach_set("value", edist)
         me.attributes.new("ground", "FLOAT", "POINT").data.foreach_set("value", dark)
-        me.materials.append(STEEL); me.materials.append(ENAMEL)
+        me.materials.append(STEEL); me.materials.append(ENAMEL); [me.materials.append(m_) for m_ in ETCHES]
         for p in me.polygons:
             p.use_smooth = True
-            if all(mats[vi] for vi in p.vertices):
+            m0 = mats[p.vertices[0]]
+            if m0 >= 3 and all(mats[vi] == m0 for vi in p.vertices):
+                p.material_index = m0 - 1
+            elif all(mats[vi] == 1 for vi in p.vertices):
                 p.material_index = 1
         ob = bpy.data.objects.new("rim", me); bpy.context.collection.objects.link(ob)
         sol = ob.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 2.2; sol.offset = 1.0
