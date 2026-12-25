@@ -34,6 +34,7 @@ Item {
     readonly property var rightTabs: [["capture", "\uf030"], ["audio", "\uf028"], ["network", ""], ["system", "\uf2db"]]      // time is the gem set in the steel, not a crystal
 
     FontLoader { id: glyphFont; source: "bar/Metamorphous-Regular.ttf" }
+    FontLoader { id: clockFace; source: "bar/EtchedMono-Regular.ttf" }
     // The knobs the bands of runes float round (MidPlate): steel pegs set into the stones' ends, drawn under the
     // stones so the broken edge overlaps them (design/bar3d/endcap.py, KNOB_ONLY=2)
     Image { x: Dims.leftW - 35; y: -2; width: 76; height: Dims.barWindowH; source: "bar/end-knob.png"; smooth: true; mipmap: true }
@@ -97,7 +98,7 @@ Item {
     Etched { visible: !bar.special; x: Dims.hollowX - 5; y: Dims.crystalY - 6; width: 10; height: 10; t: bar.workspaceName; fam: glyphFont.name       // in the carved ring, etched like the clock
         px: bar.workspaceName.length > 2 ? 13 : 23 }
     Text { x: Dims.leftW + 10; y: Dims.crystalY - height / 2; visible: bar.submap !== ""; text: bar.submap; color: "#d07a6e"
-        font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true } }
+        font { family: Theme.font; pixelSize: Theme.body; bold: true } }
     // workspaces in the centre: the pierced plate with the pips, held between the stones by magic. The stones' rough
     // ends stop about 11 px short of their images' edges.
     MidPlate { anchors.fill: parent; workspaces: bar.workspaces; activeWorkspace: bar.activeWorkspace; leftEnd: Dims.leftW - 11; rightEnd: bar.rx + 11

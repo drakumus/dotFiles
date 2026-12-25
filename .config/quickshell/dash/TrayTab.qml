@@ -27,7 +27,8 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         // clear all: greyed out when there is nothing to clear
         Pill {
-            implicitHeight: 24
+            implicitHeight: Theme.sp(24)
+            padH: 18
             text: "\uf1f8  clear all"
             enabled: Notifs.history.length > 0
             opacity: enabled ? 1 : 0.4
@@ -35,7 +36,8 @@ ColumnLayout {
             onClicked: Notifs.clearAll()
         }
         Pill {
-            implicitHeight: 24
+            implicitHeight: Theme.sp(24)
+            padH: 18
             on: Notifs.dnd
             text: (on ? "\uf1f6" : "\uf0f3") + "  " + (on ? "do not disturb" : "alerts on")
             onClicked: Notifs.dnd = !Notifs.dnd

@@ -16,7 +16,7 @@ Item {
         text: ar.up ? "\uf077" : "\uf078"
         color: hov.hovered ? Theme.title : Theme.textBright
         opacity: hov.hovered ? 1 : 0.85
-        font { family: Theme.font; pixelSize: 14 }
+        font { family: Theme.font; pixelSize: Theme.small }
         style: Text.Outline; styleColor: Qt.rgba(0.02, 0.03, 0.06, 0.6)
         Behavior on color { HoverFade { on: hov.hovered } }
         Behavior on opacity { NumberAnimation { duration: hov.hovered ? Theme.kindle : Theme.hoverOut } }

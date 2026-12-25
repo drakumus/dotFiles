@@ -78,7 +78,7 @@ mid_src = open(os.path.join(HERE, "..", "bar3d", "midplate.py")).read()
 exec(mid_src[mid_src.index("CELL = 3.0"):mid_src.index("def field_sd(")])      # hammer(), bead()
 
 PART = os.environ.get("RIM_PART", "base")
-KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole; window: a frame for a window; lock: the lock screen's, ornate, round the whole screen
+KIND = os.environ.get("RIM_KIND", "panel")        # panel: the dropdown's rim. search: the search slab's, smaller and whole; window: a frame for a window; lock: the lock screen's, ornate, round the whole screen; field: a plain rail, for the lock screen's password box
 W, H = float(os.environ.get("RIM_W", "664")), (float(os.environ.get("RIM_H", "994")) if PART == "base" else 200.0)
 ZC = 100.0                     # where a loose part sits (its own image is cut round it)
 OUTER, RW, RO = 11.0, 11.0, 9.0          # the rail: its outer edge in from the image's edge, its width, its corner radius
@@ -182,6 +182,7 @@ ROUNDS = []                    # domes: (x, zd, radius, height of what it stands
 TABLETS = []                   # (x, zd, half width, half height, rune strokes)
 SHAPES = []                    # free shapes: (height at (x, zd) or 0, material: 0 steel, 1 black enamel, 3 steel with a painted ground)
 ETCHES = []                    # those steels, one to a painted plate
+OVERLAYS = []                  # (x0, x1, z0, z1, material): plain steel inside the box wears this painted steel instead (the chasing on the curls)
 
 
 def leafy(p0, p1, p2, w=2.4, lift=1.0):          # a leaf as a strand: a curved stroke, fat at its root, drawn to a point
@@ -205,7 +206,7 @@ if PART == "base" and KIND == "lock":
     # The lock screen's frame, round the whole screen. The chased plate in all four corners; on the rails, emblems
     # for the knight on the wallpaper and the wolf that kept his grave, each our own drawing of the idea:
     #   top     a wolf's mask, face on
-    #   sides   a crescent moon and stars
+    #   sides   the silver pendant, in relief, one each side
     #   bottom  the grave: a tall stone and the swords planted round it
     # each etched on a plate that stands on its rail
     cx, top, bot = W / 2, MID, H - MID
@@ -265,62 +266,228 @@ if PART == "base" and KIND == "lock":
             cut = np.minimum(self.lit, 1.0 - k * self.aa(d, w))
             self.lit = cut if where is None else np.where(where, cut, self.lit)
 
-    def etched_plate(name, ox, oz, outline, P):
-        """Stand a plate with the outline (its own u, v) at (ox, oz): a rolled rim, a fine line inside it, P's picture on its face."""
-        d_in = P.dline(outline + outline[:1])
-        P.lit = np.where(d_in < 4.8, 0.0, P.lit)                           # nothing in the margin between the rim and its line
-        P.bright(np.abs(d_in - 4.8), 0.42)
-        g = np.flipud(1.0 - P.lit).astype(np.float32)                      # the ground: 1 dark, 0 bright; image rows run bottom up
+    def ground_slot(name, ground, x0, wx, z0, wz, relief=None, depth=1.0, polish=None, mirror=False, worn=None, late=0.0):
+        """A copy of the steel whose darkened ground is the picture `ground` (rows top down, 1 dark .. 0 bright), laid
+        over the box x0.., z0.. of the work; returns the value a shape gives as its material to wear it. relief (same
+        layout, 0 low .. 1 high) is chasing too fine for the mesh: the steel takes its surface direction from it."""
+        g = np.flipud(ground).astype(np.float32)                           # image rows run bottom up
         img = bpy.data.images.new("etch-" + name, g.shape[1], g.shape[0], alpha=False); img.colorspace_settings.name = "Non-Color"
         img.pixels.foreach_set(np.repeat(g[:, :, None], 4, axis=2).ravel())
         img.filepath_raw = os.path.join(OUT, "etch-%s.png" % name); img.file_format = "PNG"; img.save()
         mat = STEEL
         if PASS != "data":
-            mat = STEEL.copy(); nt = mat.node_tree; u0, u1, v0, v1 = P.box
+            mat = STEEL.copy(); nt = mat.node_tree
             gn = [n for n in nt.nodes if n.type == "ATTRIBUTE" and n.attribute_name == "ground"][0]
             pos = nt.nodes.new("ShaderNodeNewGeometry"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); cb = nt.nodes.new("ShaderNodeCombineXYZ")
             nt.links.new(pos.outputs["Position"], sp.inputs[0])
-            for k, (ax, lo, span) in enumerate((("X", ox + u0, u1 - u0), ("Z", -(oz + v1), v1 - v0))):
+            for k, (ax, lo, span) in enumerate((("X", x0, wx), ("Z", -(z0 + wz), wz))):
                 m = nt.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY_ADD"; m.inputs[1].default_value = 1.0 / span; m.inputs[2].default_value = -lo / span
                 nt.links.new(sp.outputs[ax], m.inputs[0]); nt.links.new(m.outputs[0], cb.inputs[k])
             tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = img; tx.extension = "EXTEND"; tx.interpolation = "Cubic"
             nt.links.new(cb.outputs[0], tx.inputs["Vector"])
             for l in list(gn.outputs["Fac"].links):
                 nt.links.new(tx.outputs["Color"], l.to_socket)
-        ETCHES.append(mat); slot = 2 + len(ETCHES)                        # the mesh's materials: steel, enamel, then these
+            if late > 0:
+                # The steel brightens its own convex edges (wear) after it darkens its ground, which on a round strand
+                # wipes the darkening out. So here the picture darkens it once more, last of all.
+                for bs in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                    if bs.inputs["Base Color"].links:
+                        src = bs.inputs["Base Color"].links[0].from_socket
+                        fc = nt.nodes.new("ShaderNodeMath"); fc.operation = "MULTIPLY"; fc.inputs[1].default_value = late; nt.links.new(tx.outputs["Color"], fc.inputs[0])
+                        lm = nt.nodes.new("ShaderNodeMixRGB"); lm.inputs[2].default_value = (0.03, 0.04, 0.065, 1)
+                        nt.links.new(fc.outputs[0], lm.inputs[0]); nt.links.new(src, lm.inputs[1]); nt.links.new(lm.outputs[0], bs.inputs["Base Color"])
+            if mirror:
+                # Truly polished metal, where the picture is bright; where it is dark, a dark satin steel (the figure).
+                # (The face must be a little domed, or every point of it would show the same spot of the room.)
+                out = [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"][0]
+                N_ = nt.nodes; L_ = nt.links
+                def nd(kind, **kw):
+                    n_ = N_.new(kind)
+                    for k_, v_ in kw.items():
+                        if k_ in n_.inputs: n_.inputs[k_].default_value = v_
+                        else: setattr(n_, k_, v_)
+                    return n_
+                def mth(op, a_, b_=None, c_=None):
+                    n_ = N_.new("ShaderNodeMath"); n_.operation = op
+                    for i_, v_ in enumerate((a_, b_, c_)):
+                        if v_ is None: continue
+                        if isinstance(v_, (int, float)): n_.inputs[i_].default_value = v_
+                        else: L_.new(v_, n_.inputs[i_])
+                    return n_.outputs[0]
+                def sst(lo_, hi_, v_):                                     # 0 below lo_, 1 above hi_, eased between
+                    n_ = N_.new("ShaderNodeMapRange"); n_.interpolation_type = "SMOOTHSTEP"
+                    n_.inputs["From Min"].default_value = lo_; n_.inputs["From Max"].default_value = hi_; L_.new(v_, n_.inputs["Value"])
+                    return n_.outputs[0]
+                geo = N_.new("ShaderNodeNewGeometry")
+                wear = None
+                if worn is not None:
+                    # An old, hand-kept mirror: its face is not quite true (the reflection's edges waver), hairline scratches
+                    # cross it two ways, it is pitted here and there, cloudy in patches, and tarnished toward its rim.
+                    wx_, wz_, wr_ = worn
+                    def streaks(turn_, seed_):
+                        mp = nd("ShaderNodeMapping"); mp.vector_type = "TEXTURE"; mp.inputs["Rotation"].default_value = (0.0, math.radians(turn_), 0.0); mp.inputs["Scale"].default_value = (22.0, 1.0, 0.16); mp.inputs["Location"].default_value = (seed_, 0.0, seed_ * 0.7)
+                        L_.new(geo.outputs["Position"], mp.inputs["Vector"])
+                        nz = nd("ShaderNodeTexNoise", Scale=1.0, Detail=1.5); L_.new(mp.outputs[0], nz.inputs["Vector"])
+                        return sst(0.68, 0.74, nz.outputs["Fac"])
+                    scr = mth("MAXIMUM", streaks(28.0, 3.1), streaks(-52.0, 11.7))
+                    vo = nd("ShaderNodeTexVoronoi", Scale=0.33); L_.new(geo.outputs["Position"], vo.inputs["Vector"])
+                    pit = mth("SUBTRACT", 1.0, sst(0.05, 0.13, vo.outputs["Distance"]))
+                    cl = nd("ShaderNodeTexNoise", Scale=0.085, Detail=4.0); L_.new(geo.outputs["Position"], cl.inputs["Vector"])
+                    cloud = sst(0.50, 0.72, cl.outputs["Fac"])
+                    wv = nd("ShaderNodeTexNoise", Scale=0.045, Detail=1.0); L_.new(geo.outputs["Position"], wv.inputs["Vector"])
+                    cen = nd("ShaderNodeVectorMath", operation="SUBTRACT"); L_.new(geo.outputs["Position"], cen.inputs[0]); cen.inputs[1].default_value = (wx_, -27.0, -wz_)
+                    ln = nd("ShaderNodeVectorMath", operation="LENGTH"); L_.new(cen.outputs[0], ln.inputs[0])
+                    edge = mth("MULTIPLY", sst(wr_ - 15.0, wr_ - 4.0, ln.outputs["Value"]), mth("ADD", 0.45, cl.outputs["Fac"]))
+                    wear = mth("MULTIPLY", mth("MULTIPLY", mth("SUBTRACT", 1.0, mth("MULTIPLY", scr, 0.38)), mth("SUBTRACT", 1.0, mth("MULTIPLY", pit, 0.7))),
+                               mth("MULTIPLY", mth("SUBTRACT", 1.0, mth("MULTIPLY", cloud, 0.30)), mth("SUBTRACT", 1.0, mth("MULTIPLY", edge, 0.62))))
+                # The mirror itself: plainly polished steel. What it shows is the scene's own surroundings (the studio
+                # the world is given, below), the same that every other piece of the frame reflects.
+                gl = nd("ShaderNodeBsdfPrincipled", Metallic=1.0, Roughness=0.05); gl.inputs["Base Color"].default_value = (0.80, 0.86, 0.96, 1)
+                if wear is not None:
+                    tn = nd("ShaderNodeMixRGB", blend_type="MULTIPLY"); tn.inputs[0].default_value = 1.0; tn.inputs[1].default_value = (0.80, 0.86, 0.96, 1)
+                    L_.new(wear, tn.inputs[2]); L_.new(tn.outputs[0], gl.inputs["Base Color"])
+                    bp = nd("ShaderNodeBump", Strength=float(os.environ.get("RIM_WAVER", "0.05")), Distance=1.0); L_.new(wv.outputs["Fac"], bp.inputs["Height"])   # the face is not quite true
+                    L_.new(bp.outputs["Normal"], gl.inputs["Normal"])
+                fig = nd("ShaderNodeBsdfPrincipled", Metallic=1.0, Roughness=0.42); fig.inputs["Base Color"].default_value = (0.035, 0.05, 0.09, 1)
+                mxs = N_.new("ShaderNodeMixShader"); L_.new(tx.outputs["Color"], mxs.inputs[0]); L_.new(gl.outputs[0], mxs.inputs[1]); L_.new(fig.outputs[0], mxs.inputs[2])
+                L_.new(mxs.outputs[0], out.inputs["Surface"])
+            elif polish is not None:                                       # a flat, polished face: no hammering, no mottle, one even roughness; only the picture darkens it
+                for bs in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                    for inp in ("Roughness", "Normal", "Base Color"):
+                        for l in list(bs.inputs[inp].links):
+                            nt.links.remove(l)
+                    bs.inputs["Roughness"].default_value = polish
+                    mx = nt.nodes.new("ShaderNodeMixRGB"); mx.inputs[1].default_value = (0.80, 0.86, 0.96, 1); mx.inputs[2].default_value = (0.03, 0.04, 0.065, 1)
+                    nt.links.new(tx.outputs["Color"], mx.inputs[0]); nt.links.new(mx.outputs[0], bs.inputs["Base Color"])
+            if relief is not None:
+                r_ = np.flipud(relief).astype(np.float32)
+                im2 = bpy.data.images.new("relief-" + name, r_.shape[1], r_.shape[0], alpha=False, float_buffer=True); im2.colorspace_settings.name = "Non-Color"
+                im2.pixels.foreach_set(np.repeat(r_[:, :, None], 4, axis=2).ravel())
+                im2.filepath_raw = os.path.join(OUT, "relief-%s.exr" % name); im2.file_format = "OPEN_EXR"; im2.save()
+                t2 = nt.nodes.new("ShaderNodeTexImage"); t2.image = im2; t2.extension = "EXTEND"; t2.interpolation = "Cubic"
+                nt.links.new(cb.outputs[0], t2.inputs["Vector"])
+                for bs in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = depth
+                    if bs.inputs["Normal"].links:
+                        nt.links.new(bs.inputs["Normal"].links[0].from_socket, bp.inputs["Normal"])
+                    nt.links.new(t2.outputs["Color"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], bs.inputs["Normal"])
+        ETCHES.append(mat)
+        return 2 + len(ETCHES)                                             # the mesh's materials: steel, enamel, then these
+
+    def etched_plate(name, ox, oz, outline, P, polish=None, raised=None, lift=0.9, mirror=False, dome=0.0, dome_r=1.0, worn=False):
+        """Stand a plate with the outline (its own u, v) at (ox, oz): a rolled rim, a fine line inside it, P's picture on its face.
+        raised: what stands up out of the face, so the light plays on the picture: "lit" for the bright work, or a picture of its own (0..1) on P's grid."""
+        d_in = P.dline(outline + outline[:1])
+        P.lit = np.where(d_in < 4.8, 0.0, P.lit)                           # nothing in the margin between the rim and its line
+        P.bright(np.abs(d_in - 4.8), 0.42)
+        u0, u1, v0, v1 = P.box
+        rel = None
+        if raised is not None:
+            rel = np.clip(P.lit * 1.15, 0.0, 1.0) if isinstance(raised, str) else np.clip(raised, 0.0, 1.0)
+            def bx(a, k):
+                p_ = np.pad(a, k, mode="edge"); c = np.pad(p_.cumsum(0).cumsum(1), ((1, 0), (1, 0))); n = 2 * k + 1
+                return (c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) / (n * n)
+            rel = np.where(d_in < 4.0, 0.0, bx(rel, 1)); broad = bx(bx(rel, 3), 2)       # fine, for the steel's surface direction; broad, for the mesh
+            px_ = rel.shape[1] / (u1 - u0)
+        slot = ground_slot(name, 1.0 - P.lit, ox + u0, u1 - u0, oz + v0, v1 - v0, relief=rel, depth=1.1, polish=polish, mirror=mirror, worn=(ox + (u0 + u1) / 2, oz + (v0 + v1) / 2, dome_r) if worn else None)
         world = [(ox + u, oz + v) for u, v in outline]
         pl = emboss(world, 1.7, 2.0, 4.5, lambda x, zd, d: (1.5 * math.sqrt(max(0.0, 1.0 - ((d - 1.1) / 1.1) ** 2)) if d < 2.2 else 0.3 * math.sqrt(min(1.0, d / 30.0))) - 2.0 * min(1.0, d / 4.5) ** 0.55)
         rimd = emboss(world, 1.0, 0.0, 1.0, lambda x, zd, d: 1.0 if d < 2.4 else -9.0)      # over 1 only on the rolled rim
         SHAPES.append((lambda x, zd: pl(x, zd) if rimd(x, zd) > 1.0 else 0.0, 0))
-        SHAPES.append((lambda x, zd: pl(x, zd) if 0.0 < rimd(x, zd) <= 1.0 else 0.0, slot))  # the face: painted
+        def face(x, zd):
+            if not 0.0 < rimd(x, zd) <= 1.0:
+                return 0.0
+            h_ = pl(x, zd)
+            if dome:                                                       # a polished face is a little domed, so that it has something to show
+                h_ += dome * max(0.0, 1.0 - ((x - ox - (u0 + u1) / 2) ** 2 + (zd - oz - (v0 + v1) / 2) ** 2) / dome_r ** 2)
+            if rel is not None:
+                h_ += lift * float(broad[min(broad.shape[0] - 1, max(0, int((zd - oz - v0) * px_))), min(broad.shape[1] - 1, max(0, int((x - ox - u0) * px_)))])
+            return h_
+        SHAPES.append((face, slot))                                        # the face: painted, and its picture raised a little
 
     ARCH = [(60.0, 4.0), (60.0, -22.0), (56.0, -32.0), (46.0, -39.0), (34.0, -43.0), (22.0, -50.0), (10.0, -62.0), (0.0, -70.0)]     # half the plates' outline: its foot on the rail, a stepped arch
     def arch(k, turn):             # the outline at scale k: turn 0 standing up from the bottom rail, 1 hanging from the top, 2 out from the left, 3 out from the right
         o = [(u * k, v * k) for u, v in ARCH] + [(-u * k, v * k) for u, v in reversed(ARCH[:-1])]
         return [(u, v) if turn == 0 else (u, -v) if turn == 1 else (-v, u) if turn == 2 else (v, u) for u, v in o]
-    def volutes(zr, inward, x0, upright=False):
+    def volutes(zr, inward, x0, upright=False, sides=(-1, 1), short=False, patina=False):
         """The scrollwork beside a plate, each side: a run of curls laid ON the rail, its middle line through their
         eyes, the largest against the plate and each one after it smaller until they are no wider than the rail and
-        are lost in it. Each curl's tail sweeps on to touch the next; the tails leave from alternate sides.
+        are lost in it.
         x0 = how far from the plate's middle the first curl's eye sits; inward = +1 where the screen is at larger zd.
         upright: the run lies on a side rail whose middle line is x = zr, above and below a plate at mid height; inward = +1 where the screen is at larger x."""
         put = (lambda sg, u, v: (zr + inward * v, H / 2 + sg * u)) if upright else (lambda sg, u, v: (cx + sg * u, zr + inward * v))
-        radii = [10.0, 7.6, 5.7, 4.3, 3.2]
+        KC = 1.0                                                           # the curls' size: large enough that their chasing is more than a pixel wide
+        radii = [KC * r_ for r_ in ([7.6, 5.7, 4.3, 3.2] if short else [10.0, 7.6, 5.7, 4.3, 3.2])]
+        x0 += (KC - 1.0) * radii[0] / KC
+        runs = {}
         x_ = x0
+        # After the user's drawing (2026-12-25): the swirls turn opposite ways by turns and nest like the two halves of
+        # an S. Each curls out from its eye into one big round turn, over its crown and down to the rail's line, where
+        # it touches the next swirl's back; from there its tail lies on that swirl's back, hugging it a short way over
+        # ITS crown (which is on the other side of the rail), and thins to nothing. No straight runs anywhere.
         for k, r_ in enumerate(radii):
-            s_ = 1 if k % 2 == 0 else -1
-            turn = math.radians(560.0)
-            curl = [(x_ + (1.7 * (r_ / 1.7) ** t) * math.cos(s_ * (math.pi / 2 + (1 - t) * turn)), (1.7 * (r_ / 1.7) ** t) * math.sin(s_ * (math.pi / 2 + (1 - t) * turn))) for t in (i / 54 for i in range(55))]
+            s_ = 1 if k % 2 == 0 else -1                                   # the first one's crown is toward the screen
             nr = radii[k + 1] if k + 1 < len(radii) else 0.0
-            gap = r_ + nr + 2.0
-            p0, p1, p2 = (x_, s_ * r_), (x_ + 0.62 * gap, s_ * r_), ((x_ + gap - 0.25 * nr, s_ * 0.96 * nr) if nr else (x_ + 3.4 * r_, s_ * 1.2))
-            tail = [((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]) for t in (i / 20 for i in range(21))]
-            w_ = 0.36 * r_ + 0.3
-            for sg in (-1, 1):
-                STR.add([put(sg, u, v) for u, v in curl], 1.1, w_, 1.7)
-                STR.add([put(sg, u, v) for u, v in tail], w_, 0.55, 1.7)
-                ROUNDS.append(put(sg, x_, 0.0) + (0.5 + 0.13 * r_, 1.5, 1.2))
+            w_, wn = 0.30 * r_ + 0.5, 0.30 * nr + 0.5
+            n_ = 84; th0 = math.radians(180.0 + 1.3 * 360.0); th1 = math.radians(200.0)
+            curl = []
+            for i in range(n_ + 1):
+                th = th0 * (1 - i / n_)
+                rad = r_ if th <= th1 else 1.6 * (r_ / 1.6) ** ((th0 - th) / (th0 - th1))
+                curl.append((x_ + rad * math.cos(th), s_ * rad * math.sin(th)))
+            cwd_ = [1.0 + (w_ - 1.0) * min(1.0, i / (0.55 * n_)) for i in range(n_ + 1)]
+            if nr:
+                Rt = nr + 0.5 * wn + 0.18 * w_                             # the ring the tail lies on, round the next swirl
+                gap = r_ + Rt                                              # so the swirl's turn and that ring touch on the rail's line
+                tail = [(x_ + gap + (Rt - 0.45 * t) * math.cos(math.radians(180.0 - 64.0 * t)), -s_ * (Rt - 0.45 * t) * math.sin(math.radians(180.0 - 64.0 * t))) for t in (i / 24 for i in range(25))]
+            else:                                                          # the last one's turn runs on a little way and is lost in the rail
+                gap = 0.0
+                tail = [(x_ + r_ * math.cos(math.radians(-38.0 * t)), s_ * r_ * math.sin(math.radians(-38.0 * t))) for t in (i / 12 for i in range(13))]
+            twd_ = [0.72 * w_ + (0.4 - 0.72 * w_) * i / (len(tail) - 1) for i in range(len(tail))]
+            for sg in sides:
+                cw_ = [put(sg, u, v) for u, v in curl]; tw_ = [put(sg, u, v) for u, v in tail]
+                STR.blade(cw_, cwd_, 1.7, 0.85, 0.32)                      # creased down its spine
+                STR.add(tw_, 0.72 * w_, 0.4, 1.45)                         # the tail is slighter and lower than the swirl it lies on, so the join does not stand up as a knot
+                runs.setdefault(sg, []).append((cw_, cwd_, tw_, twd_, put(sg, x_, 0.0), r_))
             x_ += gap
+        # The chasing on the curls, to stand beside the medallions': it is painted, as theirs is. Down each curl's spine
+        # a dark line; from the spine, barbs raked back toward the curl's root, like a feather's; a dark ring round its eye;
+        # and the hollow where one curl meets the next, darkened.
+        for sg, parts in runs.items():
+            xs = [q[0] for c_ in parts for q in c_[0] + c_[2]]; zs = [q[1] for c_ in parts for q in c_[0] + c_[2]]
+            C = Paint(min(xs) - 6.0, max(xs) + 6.0, min(zs) - 6.0, max(zs) + 6.0)
+            inside_ = np.zeros(C.U.shape); near_ = np.zeros(C.U.shape); aged = np.zeros(C.U.shape); edge_ = np.zeros(C.U.shape)
+            fade = [1.0, 0.72, 0.44, 0.20, 0.05]                            # patina: how aged each swirl is, the one against the piece most, the last not at all
+            for k_, (cw_, cwd, tw_, twd, eye, r_) in enumerate(parts):     # where the strands are, and the hollow just outside them
+                for pts_, wd_ in ((cw_, cwd), (tw_, twd)):
+                    for i in range(0, len(pts_) - 1, 4):
+                        d_ = C.dline(pts_[i:i + 5]); hw = max(wd_[i:i + 5]) / 2
+                        in_ = C.aa(d_, hw); nr_ = np.clip(1.0 - (d_ - hw) / 1.9, 0.0, 1.0)
+                        inside_ = np.maximum(inside_, in_); near_ = np.maximum(near_, nr_)
+                        if patina:
+                            aged = np.maximum(aged, fade[min(k_, 4)] * np.maximum(in_, nr_))
+                            edge_ = np.maximum(edge_, in_ * np.clip((d_ / hw - 0.30) / 0.70, 0.0, 1.0))
+            C.lit = (0.42 + 0.50 * aged) * near_ * (1.0 - inside_)          # the hollows between and beside the curls, dark, as on antiqued silver
+            if patina:
+                # Beside an antiqued piece the swirls are antiqued too, most where they touch it and less with each
+                # swirl away from it, so the one metal passes into the other: dull toward each strand's edges, its
+                # crown left bright, and clouded unevenly.
+                cloud_ = 0.75 + 0.25 * np.sin(C.U * 0.9 + 1.7 * np.sin(C.V * 0.7)) * np.sin(C.V * 1.1 + 1.3 * np.sin(C.U * 0.6))
+                C.lit = np.maximum(C.lit, aged * inside_ * (0.55 + 0.40 * edge_) * cloud_)
+            for cw_, cwd, tw_, twd, eye, r_ in parts:
+                C.lit = np.maximum(C.lit, 0.8 * C.aa(C.dline(cw_[6:] + tw_[:14]), 0.3))
+                acc = 0.0
+                for i in range(8, len(cw_) - 1):
+                    (ax, az), (bx, bz) = cw_[i], cw_[i + 1]; seg = math.hypot(bx - ax, bz - az); acc += seg
+                    if acc < 1.9 or cwd[i] < 2.3:
+                        continue
+                    acc = 0.0; tx_, tz_ = (bx - ax) / seg, (bz - az) / seg; hw = cwd[i] / 2
+                    for side_ in (-1, 1):                                  # a barb each side of the spine
+                        nx, nz = -tz_ * side_, tx_ * side_
+                        C.lit = np.maximum(C.lit, 0.8 * C.aa(C.dseg((ax + nx * 0.2 * hw, az + nz * 0.2 * hw), (ax + nx * 1.0 * hw - tx_ * 0.8 * hw, az + nz * 1.0 * hw - tz_ * 0.8 * hw)), 0.27))
+                C.lit = np.maximum(C.lit, 0.8 * C.aa(np.abs(np.hypot(C.U - eye[0], C.V - eye[1]) - (0.9 + 0.2 * r_)), 0.3))
+            u0, u1, v0, v1 = C.box
+            OVERLAYS.append((u0, u1, v0, v1, ground_slot("curls%d" % len(OVERLAYS), C.lit, u0, u1 - u0, v0, v1 - v0, late=0.6 if patina else 0.0)))
 
     # -- top: the wolf of the ring that remembers him: a round plate with a bright field, and dark on it the wolf
     #    howling, upright on level ground. The silhouette is wolf-mask.npy (400 x 400 over the circle, 1 = wolf or ground),
@@ -328,28 +495,69 @@ if PART == "base" and KIND == "lock":
     P = Paint(-37.0, 37.0, -14.0, 58.0)
     vc, RP = 22.0, 34.0                                                    # the medallion's middle and radius
     rr = np.hypot(P.U, P.V - vc)
-    P.lit = np.where(rr < RP - 4.8, 0.80 + 0.07 * np.sin(P.U * 0.55 + 1.7 * np.sin(P.V * 0.41)) * np.sin(P.V * 0.63 + 1.3 * np.sin(P.U * 0.37)), 0.0)   # the field: bright, a little uneven
+    P.lit = np.where(rr < RP - 4.8, 1.0, 0.0)                              # the face: bright all over, plain steel
     wm = np.load(os.path.join(HERE, os.environ.get("RIM_WOLF", "wolf-mask") + ".npy"))
     fx_ = np.clip((P.U / 31.5 + 1.0) * 199.5, 0.0, 398.999); fy_ = np.clip(((P.V - vc) / 31.5 + 1.0) * 199.5, 0.0, 398.999)
     ix, iy = fx_.astype(int), fy_.astype(int); tx_, ty_ = fx_ - ix, fy_ - iy
     wolf = (wm[iy, ix] * (1 - tx_) + wm[iy, ix + 1] * tx_) * (1 - ty_) + (wm[iy + 1, ix] * (1 - tx_) + wm[iy + 1, ix + 1] * tx_) * ty_
     wolf = np.clip((wolf - 0.5) * 4.0 + 0.5, 0.0, 1.0)
-    P.lit = P.lit * (1.0 - wolf) + 0.05 * wolf
-    etched_plate("wolf", cx, top, [(RP * math.sin(a), vc - RP * math.cos(a)) for a in (2 * math.pi * k / 72 for k in range(72))], P)
-    volutes(top, 1, 40.5)
+    P.lit = np.where(rr < RP - 4.8, wolf, 0.0)                             # the wolf and its rock bright, on a dark ground, as the grave is
+    etched_plate("wolf", cx, top, [(RP * math.sin(a), vc - RP * math.cos(a)) for a in (2 * math.pi * k / 72 for k in range(72))], P, raised=("lit" if os.environ.get("RIM_WOLF_RAISED", "1") == "1" else None), lift=1.0, mirror=os.environ.get("RIM_WOLF_MIRROR") == "1", dome=1.3 if os.environ.get("RIM_WOLF_MIRROR") == "1" else 0.0, dome_r=RP, worn=True)      # the face is the frame's own steel, flat; the mirror-polished face (RIM_WOLF_MIRROR=1) was tried and dropped
+    volutes(top, 1, 40.2)
 
-    # -- sides: the night he walks in: a crescent moon, its horns turned into the screen, and three stars
-    for turn, ox, s_ in ((2, MID, 1), (3, W - MID, -1)):
-        P = Paint(-5.0 if s_ > 0 else -46.0, 46.0 if s_ > 0 else 5.0, -39.0, 39.0)
-        da = np.hypot(P.U - s_ * 20.5, P.V); db = np.hypot(P.U - s_ * 26.5, P.V + 1.5)
-        moon = P.aa(da, 12.5) * (1.0 - P.aa(db, 11.0))
-        P.lit = np.maximum(P.lit, 0.7 * moon); P.bright(np.abs(da - 12.5), 0.45, 1.0); P.lit = np.where(P.aa(db, 11.0) > 0.5, np.where(np.abs(db - 11.0) < 0.5, P.lit, 0.0), P.lit)
-        P.bright(np.where(da < 12.5, np.abs(db - 11.0), 9.0), 0.45)
-        for (u, v, r_) in ((27.0, -1.5, 3.0), (10.0, -22.0, 2.0), (12.0, 23.0, 1.6)):
-            P.bright(P.dseg((s_ * u - r_, v), (s_ * u + r_, v)), 0.36); P.bright(P.dseg((s_ * u, v - r_), (s_ * u, v + r_)), 0.36)
-            P.bright(np.hypot(P.U - s_ * u, P.V - v), 0.75)
-        etched_plate("moon%d" % turn, ox - s_ * 4.0, H / 2, arch(0.62, turn), P)
-        volutes(ox, s_, 48.5, True)
+    # -- left: the silver pendant he carried against the Dark, in relief, standing out from the rail at a right angle,
+    #    its foot on the rail and its head toward the middle of the screen. The user's test for it is that it looks like their reference photograph,
+    #    so it is taken from that photograph: pendant-mask.npy is its outline and pendant-lum.npy the photograph's
+    #    brightness, which on antiqued silver is close to height (the hollows are dark). The brightness raises the
+    #    relief and also darkens the hollows. Both files are kept out of the repository.
+    #    One on each side rail, the right the mirror of the left. Each is turned with its head toward the middle of the
+    #    screen and drawn back until the rail crosses it at its lower spurs, the second widest part; what lies beyond
+    #    the rail's outer edge is cut off. The two files are already squared up: turned 5 degrees to the pendant's true
+    #    axis and made alike on both sides of it.
+    PK = 40.0
+    pm = np.load(os.path.join(HERE, "pendant-mask.npy")).astype(float); pl = np.load(os.path.join(HERE, "pendant-lum.npy"))
+    def blur(a, k):
+        p_ = np.pad(a, k, mode="edge"); c = np.pad(p_.cumsum(0).cumsum(1), ((1, 0), (1, 0))); n = 2 * k + 1
+        return (c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) / (n * n)
+    lo_, hi_ = np.percentile(pl[pm > 0.5], [4, 97])
+    pL = np.clip((blur(pl, 1) - lo_) / (hi_ - lo_), 0.0, 1.0) * (pm > 0.5)          # the relief, 0..1
+    pE = blur(blur(pm, 5), 3)                                              # how far inside the outline, softly: 0.5 at the edge
+    PR = float(os.environ.get("RIM_PEND_RELIEF", "0.0"))                   # the chasing as real height: OFF. Tried twice (2026-12-24) and it comes out as pebbles at any mesh grain: a photograph's brightness is light and shadow as much as height, so it is not a true height map
+    pH = (1.0 + 1.3 * np.clip((pE - 0.5) * 2.6, 0.0, 1.0) ** 0.6 + 0.8 * blur(blur(pL, 9), 7) + PR * (blur(blur(pL, 1), 1) - blur(blur(pL, 9), 7))) * (pm > 0.5)      # the broad form; the chasing is in the material
+    # The chasing is kept faint as relief: under the frame's slanting light strong relief made the two halves look
+    # unlike. The darkened hollows carry it instead: wherever the photograph is dark, and more where a spot is darker
+    # than what is round it (a shadow that does not depend on where the light is).
+    pG = np.clip(np.clip(1.0 - (blur(pL, 1) - 0.24) / 0.42, 0.0, 1.0) ** 0.7 + 0.75 * np.clip((blur(pL, 5) - pL) * 3.2, 0.0, 1.0), 0.0, 1.0) ** float(os.environ.get("RIM_PEND_GAMMA", "1.45"))      # the detail as first approved, then eased (the power) so the middle tones sit nearer the swirls' silver while the hollows stay dark
+    pB = blur(pL, 2)
+    PX0, PY0, PS = 216.0, 300.0, 204.0 / PK                                # the photograph's px for the pendant's middle; px per unit
+    pcz = H / 2
+
+    def hang(name, s_, rail_x, edge):                                      # s_ = +1 where the screen is at larger x (the left rail)
+        pcx = rail_x + s_ * 0.32 * PK
+        def photo(a, wx, wz):                                              # a photograph-space picture, read at a place on the work
+            fx_ = np.clip(PX0 + (wz - pcz) * PS, 0.0, a.shape[1] - 1.001); fy_ = np.clip(PY0 - s_ * (wx - pcx) * PS, 0.0, a.shape[0] - 1.001)
+            ix, iy = np.floor(fx_).astype(int), np.floor(fy_).astype(int); tx_, ty_ = fx_ - ix, fy_ - iy
+            return (a[iy, ix] * (1 - tx_) + a[iy, ix + 1] * tx_) * (1 - ty_) + (a[iy + 1, ix] * (1 - tx_) + a[iy + 1, ix + 1] * tx_) * ty_
+        gx, gz = np.meshgrid(pcx - PK - 2 + (np.arange(int((2 * PK + 4) * 10)) + 0.5) / 10, pcz - 0.75 * PK + (np.arange(int(1.5 * PK * 10)) + 0.5) / 10)
+        slot = ground_slot(name, photo(pG, gx, gz), pcx - PK - 2, 2 * PK + 4, pcz - 0.75 * PK, 1.5 * PK, photo(pB, gx, gz), 0.42)
+        # Its own mesh, eight points to a unit, twice as fine as the frame's, for a clean outline.
+        PF = 8
+        mx_, mz_ = np.meshgrid(pcx - PK - 1 + np.arange(int((2 * PK + 2) * PF)) / PF, pcz - 0.75 * PK + np.arange(int(1.5 * PK * PF)) / PF)
+        mh = photo(pH, mx_, mz_); mk = (photo(pm, mx_, mz_) > 0.5) & (s_ * (mx_ - edge) >= 0.4)
+        ids = np.full(mk.shape, -1, dtype=np.int64); ids[mk] = np.arange(int(mk.sum()))
+        qa, qb, qc, qd = ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]
+        okq = (qa >= 0) & (qb >= 0) & (qc >= 0) & (qd >= 0)
+        pme = bpy.data.meshes.new(name)
+        pme.from_pydata(np.column_stack((mx_[mk], -25.0 - mh[mk], -mz_[mk])).tolist(), [], np.column_stack((qa[okq], qd[okq], qc[okq], qb[okq])).tolist()); pme.update()
+        pme.polygons.foreach_set("use_smooth", [True] * len(pme.polygons))
+        pme.attributes.new("edgedist", "FLOAT", "POINT").data.foreach_set("value", [99.0] * len(pme.vertices))
+        pme.attributes.new("ground", "FLOAT", "POINT").data.foreach_set("value", [0.0] * len(pme.vertices))
+        pme.materials.append(ETCHES[slot - 3])
+        pob = bpy.data.objects.new(name, pme); bpy.context.collection.objects.link(pob)
+        psol = pob.modifiers.new("thick", "SOLIDIFY"); psol.thickness = 2.2; psol.offset = 1.0
+        volutes(rail_x, s_, 30.4, True, (-1, 1), True, patina=True)
+    hang("pendant-l", 1, MID, OUTER)
+    hang("pendant-r", -1, W - MID, W - OUTER)
 
     # -- bottom: the grave. A tall rough-hewn monolith with rows of scrawled writing, on a mound of earth with a hammered
     #    fill; three swords planted at a lean each side.
@@ -391,8 +599,8 @@ if PART == "base" and KIND == "lock":
                 u_ = min(hw_, u_ + wr.uniform(0.6, 1.0)); word.append((u_, v_ + wr.uniform(-1.25, 1.25)))
             P.dark(P.dline(word), 0.3, 0.9, st_in)
             u_ += wr.uniform(0.9, 1.6)
-    etched_plate("grave", cx, bot + 7.0, arch(1.0, 0), P)
-    volutes(bot, -1, 72.0)
+    etched_plate("grave", cx, bot + 7.0, arch(1.0, 0), P, raised="lit", lift=1.0)
+    volutes(bot, -1, 71.6)
 if PART == "base" and KIND == "panel":
     # Each corner is its own thing.
     # Top right: a loop, as at the corners of the bar's pip frame: a round rod ringed over the rail's corner, a leaf off it along each rail
@@ -516,6 +724,8 @@ if KIND in ("search", "window", "lock"):      # window: a plain rail with the co
     PLATES["tr"] = PLATES["tl"]
 if KIND == "lock":
     PLATES["bl"] = PLATES["br"] = PLATES["tl"]
+if KIND == "field":                           # a plain rail and nothing else: the border of the lock screen's password box
+    PLATES = {}
 GB = 9.0                       # the plates' outer corner radius
 
 
@@ -658,6 +868,10 @@ def rim(x, zd):
     hs = STR.height(x, zd)
     if hs > 0 and (best is None or hs > best[0]):
         best = (hs, 99.0 if best is not None else 1.0, 0, 0.0)
+    if best is not None and best[2] == 0:
+        for ox0, ox1, oz0, oz1, om in OVERLAYS:
+            if ox0 < x < ox1 and oz0 < zd < oz1:
+                best = (best[0], best[1], om, best[3])
     return best
 
 
@@ -671,7 +885,7 @@ def build(step=1 / float(os.environ.get("RIM_FINE", "3"))):
     for j in range(int(z0 / step), int(z1 / step) + 1):
         zd = j * step
         full = PART != "base" or zd < band or zd > H - 116.0
-        side = (64.0 if abs(zd - H / 2) < 46.0 else 32.0 if abs(zd - H / 2) < 135.0 else 26.0) if KIND == "lock" else 26.0      # the side plates, and the curls beside them, stand wider than the rail
+        side = (116.0 if abs(zd - H / 2) < 46.0 else 32.0 if abs(zd - H / 2) < 135.0 else 26.0) if KIND == "lock" else 26.0      # the side plates, and the curls beside them, stand wider than the rail
         cols = range(int(x0 / step), int(x1 / step) + 1) if full else list(range(int(2 / step), int(side / step))) + list(range(int((W - side) / step), int((W - 2) / step)))
         for i in cols:
             r = rim(i * step, zd)
@@ -713,7 +927,24 @@ bg = world.node_tree.nodes.get("Background") or world.node_tree.nodes.new("Shade
 bg.inputs["Color"].default_value = (0.006, 0.009, 0.016, 1)
 wo = world.node_tree.nodes.get("World Output") or world.node_tree.nodes.new("ShaderNodeOutputWorld")
 world.node_tree.links.new(bg.outputs["Background"], wo.inputs["Surface"])
-E = float(os.environ.get("ARMOUR_EXPOSURE", "1.0"))
+STUDIO = float(os.environ.get("RIM_STUDIO", "1.3" if KIND == "lock" else "0"))
+if STUDIO > 0 and PASS == "lit":
+    # One room for the whole frame to stand in, so that every piece reflects the same surroundings: dark, with one
+    # long soft box of light in front of the work and a little up and to the left of it (a polished face shows it as a
+    # slanting bar), a dim glow beyond the box on that side, and nothing on the other. The camera does not see the room.
+    wn, wl = world.node_tree.nodes, world.node_tree.links
+    w_tc = wn.new("ShaderNodeTexCoord"); w_sx = wn.new("ShaderNodeSeparateXYZ"); wl.new(w_tc.outputs["Generated"], w_sx.inputs[0])
+    w_d1 = wn.new("ShaderNodeMath"); w_d1.operation = "SUBTRACT"; wl.new(w_sx.outputs["Z"], w_d1.inputs[0]); wl.new(w_sx.outputs["X"], w_d1.inputs[1])
+    w_d2 = wn.new("ShaderNodeMath"); w_d2.operation = "MULTIPLY_ADD"; w_d2.inputs[1].default_value = 1.8; w_d2.inputs[2].default_value = 0.5; wl.new(w_d1.outputs[0], w_d2.inputs[0])
+    w_rp = wn.new("ShaderNodeValToRGB"); w_el = w_rp.color_ramp.elements
+    w_stops = [(0.00, 0.03), (0.40, 0.13), (0.56, 0.26), (0.60, 1.00), (0.76, 0.86), (0.80, 0.24), (1.00, float(os.environ.get("RIM_STUDIO_SIDE", "0.30")))]
+    w_el[0].position, w_el[0].color = w_stops[0][0], (w_stops[0][1],) * 3 + (1,); w_el[1].position, w_el[1].color = w_stops[-1][0], (w_stops[-1][1],) * 3 + (1,)
+    for pos_, v_ in w_stops[1:-1]:
+        e_ = w_el.new(pos_); e_.color = (v_,) * 3 + (1,)
+    wl.new(w_d2.outputs[0], w_rp.inputs["Fac"])
+    w_tn = wn.new("ShaderNodeMixRGB"); w_tn.blend_type = "MULTIPLY"; w_tn.inputs[0].default_value = 1.0; w_tn.inputs[2].default_value = (0.80, 0.88, 1.0, 1)
+    wl.new(w_rp.outputs["Color"], w_tn.inputs[1]); wl.new(w_tn.outputs[0], bg.inputs["Color"]); bg.inputs["Strength"].default_value = STUDIO
+E = float(os.environ.get("ARMOUR_EXPOSURE", "1.0")) * (float(os.environ.get("RIM_LAMPS", "0.8")) if STUDIO > 0 else 1.0)      # the lamps are turned down a little when the room adds its own light
 if PASS == "lit":
     sun_d = bpy.data.lights.new("sun", "SUN"); sun_d.energy = 6.0 * E; sun_d.angle = math.radians(4); sun_d.color = (0.72, 0.87, 1.0)
     sun = bpy.data.objects.new("sun", sun_d)
@@ -749,5 +980,7 @@ cam.rotation_euler = (math.radians(90), 0, 0)
 sc.collection.objects.link(cam); sc.camera = cam
 sc.render.resolution_x, sc.render.resolution_y = int(round((BOX[1] - BOX[0]) * PPU)), int(round((BOX[3] - BOX[2]) * PPU))
 sc.render.filepath = os.path.join(OUT, (("rim" if KIND == "panel" else "rim-" + KIND) if PART == "base" else "rim-%s" % PART) + {"flat": "", "data": "-n", "lit": "-lit"}[PASS] + ".png")
+if os.environ.get("RIM_BLEND"):                                           # keep the whole scene as a project to open and look round
+    bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.environ["RIM_BLEND"])
 bpy.ops.render.render(write_still=True)
 print("WROTE", sc.render.filepath)

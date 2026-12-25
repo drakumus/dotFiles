@@ -25,7 +25,18 @@ Singleton {
     // in the UI (dash setDemo true|false). Display only, nothing else changes.
     property bool demo: false
     readonly property var demoSsids: ["home-mesh", "Hearthstone 5G", "Lantern", "Willow-2G", "Driftwood", "Corner Cafe", "Starlight", "Maple Court"]
-    readonly property string font:    "JetBrainsMono Nerd Font"
+    // Body type: "Dash Mono" is JetBrains Mono Nerd Font with the dot taken out of its zero (design/fonts/make-dash-mono.py
+    // builds it into ~/.local/share/fonts). Where it is not installed, the original.
+    // Loaded from its files, so a dash that was already running when it was installed has it too.
+    readonly property string fontDir: "file://" + Quickshell.env("HOME") + "/.local/share/fonts/DashMono/DashMono-"
+    readonly property FontLoader fontR: FontLoader { source: fontDir + "Regular.ttf" }
+    readonly property FontLoader fontM: FontLoader { source: fontDir + "Medium.ttf" }
+    readonly property FontLoader fontB: FontLoader { source: fontDir + "Bold.ttf" }
+    readonly property FontLoader fontI: FontLoader { source: fontDir + "Italic.ttf" }
+    readonly property string font:    fontR.status === FontLoader.Ready ? fontR.name : "JetBrainsMono Nerd Font"
+    // Clocks and big numerals: the etched serif in a monospaced cut, so the digits do not shift as they change
+    // (design/fonts/make-etched-mono.py; the file is bar/EtchedMono-Regular.ttf, loaded by CraftedBar).
+    readonly property string clockFont: "Etched Mono"
 
     // ---- Crafted theme (design/locked-2026-12-21) -------------------------
     // Stone body, forged steel trim, printed type.
@@ -37,6 +48,8 @@ Singleton {
     // Three text sizes, plus one display size for big numerals only (clock,
     // temperature, OSD). Use the T component with a role rather than setting
     // sizes or colours on Text directly.
+    readonly property int finer:   12      // the smallest printed notes (a small dial's label)
+    readonly property int fine:    13      // printed notes inside a dial's ring
     readonly property int small:   14
     readonly property int body:    16
     readonly property int large:   20

@@ -76,29 +76,23 @@ ColumnLayout {
 
 
     // --- clock + now ------------------------------------------------------
-    RowLayout {
+    // The timepiece stands in the middle; the time is set to its left and the weather to its right, each hugging it.
+    // (It used to stand at the left with both beside it in one row, which with the larger body type was wider than
+    // the panel. The fix is the arrangement: the art keeps its size.)
+    Item {
+        id: head
         Layout.fillWidth: true
-        spacing: 20
+        implicitHeight: 210
 
-        Timepiece {
-            Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 210; implicitHeight: 210
-            now: tab.now
-            night: !tab.isDay
-        }
-      ColumnLayout {
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignVCenter
-        spacing: 8
-       RowLayout {
-        Layout.fillWidth: true
-        spacing: 12
-        ColumnLayout {
+        ColumnLayout {   // the time, its lines ending at the timepiece
+            anchors { left: parent.left; right: piece.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 0
             Row {
+                Layout.alignment: Qt.AlignRight
                 T {
                     role: "display"
                     id: bigClock
+                    font.family: Theme.clockFont
                     text: tab.pad(tab.now.getHours()) + ":" + tab.pad(tab.now.getMinutes())
                 }
                 T {
@@ -111,22 +105,35 @@ ColumnLayout {
             }
             T {
                 role: "body"
-                text: tab.now.toLocaleDateString(Qt.locale(), "dddd · MMMM d")
+                Layout.alignment: Qt.AlignRight
+                text: tab.now.toLocaleDateString(Qt.locale(), "dddd")
+            }
+            T {
+                role: "body"
+                Layout.alignment: Qt.AlignRight
+                text: tab.now.toLocaleDateString(Qt.locale(), "MMMM d")
             }
             T {
                 role: "caption"
+                Layout.alignment: Qt.AlignRight
+                Layout.topMargin: 4
                 text: "week " + tab.isoWeek(tab.now) + " · day " + Math.floor((tab.now - new Date(tab.now.getFullYear(), 0, 0)) / 86400000)
             }
         }
 
-        Item { Layout.fillWidth: true }
+        Timepiece {   // dead centre of the panel, whatever the text either side of it measures
+            id: piece
+            anchors.centerIn: parent
+            width: 210; height: 210
+            now: tab.now
+            night: !tab.isDay
+        }
 
-        // mirrors the clock column: big line, body line, caption line
-        ColumnLayout {
+        ColumnLayout {   // the weather, its lines starting at the timepiece: big line, body lines, caption lines
+            anchors { left: piece.right; leftMargin: 16; right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 0
-            visible: tab.w.now !== undefined
             Row {
-                Layout.alignment: Qt.AlignRight
+                visible: tab.w.now !== undefined
                 spacing: 10
                 Text {
                     // same height as the temperature, so line 1 matches the clock's
@@ -139,32 +146,46 @@ ColumnLayout {
                 T {
                     id: bigTemp
                     role: "display"
+                    font.family: Theme.clockFont
                     text: (tab.w.now?.temp ?? "-") + "°"
                 }
             }
             T {
                 role: "body"
-                Layout.alignment: Qt.AlignRight
+                visible: tab.w.now !== undefined
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
                 text: tab.w.now?.desc ?? ""
             }
+            T {
+                role: "caption"
+                visible: tab.w.now !== undefined
+                Layout.topMargin: 4
+                text: "feels " + (tab.w.now?.feels ?? "-") + "°"
+            }
+            T {
+                role: "caption"
+                visible: tab.w.now !== undefined
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: "\ue373 " + (tab.w.now?.humidity ?? "-") + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
+            }
+            T {
+                role: "caption"
+                visible: tab.w.now !== undefined && tab.w.stale
+                text: "offline " + Math.round((tab.w.age ?? 0) / 3600) + "h"
+            }
+            T {
+                role: "body"
+                visible: tab.w.now === undefined
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: tab.w.error ? "\ue312  no weather yet" : "\ue312  …"
+                color: Theme.textDim
+            }
         }
-        T {
-            role: "body"
-            visible: tab.w.now === undefined
-            text: tab.w.error ? "\ue312  no weather yet" : "\ue312  …"
-            color: Theme.textDim
-        }
-       }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(214 / 255, 207 / 255, 189 / 255, 0.16) }
-        T {
-            role: "caption"
-            visible: tab.w.now !== undefined
-            Layout.alignment: Qt.AlignRight
-            text: "feels " + (tab.w.now?.feels ?? "-") + "° · \ue373 " + (tab.w.now?.humidity ?? "-")
-                  + " · \ue34b " + (tab.w.now?.wind ?? "-") + " " + (tab.w.now?.windDir ?? "")
-                  + (tab.w.stale ? " · offline " + Math.round((tab.w.age ?? 0) / 3600) + "h" : "")
-        }
-      }
     }
 
     // --- three-day forecast ------------------------------------------

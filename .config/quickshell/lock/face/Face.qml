@@ -49,7 +49,22 @@ Item {
     readonly property color accent: "#7fa6cf"
     readonly property color critical: "#c0616b"
     readonly property color dim: "#8a8a8a"
-    readonly property string font: "JetBrainsMono Nerd Font"
+    // Gold by day, silver by night: the clock, the date and the password box follow the sun (with no sun times to
+    // hand, day is 07:00 to 19:00).
+    readonly property color silver: "#c9ccd4"
+    readonly property color silverSoft: "#e9edf4"
+    readonly property real nowMin: timeOverride >= 0 ? timeOverride : clock.now.getHours() * 60 + clock.now.getMinutes()
+    readonly property bool day: nowMin >= (stats?.sunrise ?? 420) && nowMin < (stats?.sunset ?? 1140)
+    readonly property color metal: day ? gold : silver
+    readonly property color metalSoft: day ? goldSoft : silverSoft
+    readonly property color glow: day ? amber : Qt.rgba(201 / 255, 204 / 255, 212 / 255, 0.6)
+    // Body type with a plain zero, and the etched serif for the clocks. Loaded from the face's own folder, so the login
+    // screen (which runs as another user and cannot see this user's fonts) has them too.
+    FontLoader { id: bodyFont; source: "assets/fonts/DashMono-Regular.ttf" }
+    FontLoader { id: bodyBold; source: "assets/fonts/DashMono-Bold.ttf" }
+    FontLoader { id: clockFace; source: "assets/fonts/EtchedMono-Regular.ttf" }
+    readonly property string font: bodyFont.status === FontLoader.Ready ? bodyFont.name : "JetBrainsMono Nerd Font"
+    readonly property string clockFont: clockFace.status === FontLoader.Ready ? clockFace.name : font
 
     readonly property real u: height / 1152
     readonly property real k: 2 * pixel            // ring, swords: 2 physical px per art px
@@ -86,16 +101,9 @@ Item {
         readonly property real ch: 30 * face.ck
         readonly property color line: Qt.rgba(222 / 255, 195 / 255, 139 / 255, 0.75)
 
-        ArtImage { k: face.ck; source: "assets/corner_tl.png"; x: 0; y: 0 }
-        ArtImage { k: face.ck; source: "assets/corner_tr.png"; x: frame.width - width; y: 0 }
-        ArtImage { k: face.ck; source: "assets/corner_bl.png"; x: 0; y: frame.height - height }
-        ArtImage { k: face.ck; source: "assets/corner_br.png"; x: frame.width - width; y: frame.height - height }
-
-        // rules sit on the corners' outer gold line (art row/column 2 / 1)
-        Rectangle { color: frame.line; height: face.ck; x: frame.cw; width: frame.width - 2 * frame.cw; y: 2 * face.ck }
-        Rectangle { color: frame.line; height: face.ck; x: frame.cw; width: frame.width - 2 * frame.cw; y: frame.height - 3 * face.ck }
-        Rectangle { color: frame.line; width: face.ck; y: frame.ch; height: frame.height - 2 * frame.ch; x: face.ck }
-        Rectangle { color: frame.line; width: face.ck; y: frame.ch; height: frame.height - 2 * frame.ch; x: frame.width - 2 * face.ck }
+        // the forged frame (dash/design/panel3d/rim.py, RIM_KIND=lock): chased corner plates, a diamond on each rail,
+        // vines along the top and bottom. Rendered for the frame's size with 11 px of clear margin all round.
+        Image { anchors.fill: parent; anchors.margins: -16.5 * face.u; source: "assets/frame-steel-1.png"; smooth: true; mipmap: true }
     }
 
     // moon age from a known new moon (2000-01-06 18:14 UTC), synodic month
@@ -115,18 +123,18 @@ Item {
         Item {
             Layout.alignment: Qt.AlignRight
             Layout.preferredWidth: clock.implicitWidth
-            Layout.preferredHeight: clock.implicitHeight * 0.86
+            Layout.preferredHeight: clock.implicitHeight * 1.04      // the etched figures are old-style: 3, 4, 5, 7 and 9 hang below the line, and need the room
             Text {
                 id: clock
                 property date now: new Date()
                 anchors.centerIn: parent
                 text: face.timeOverride >= 0 ? String(Math.floor(face.timeOverride / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(face.timeOverride % 60)).padStart(2, "0") : Qt.formatTime(now, "HH:mm")
-                color: face.gold
-                font { family: face.font; pixelSize: 150 * face.u; weight: Font.ExtraBold }
+                color: face.metal
+                font { family: face.clockFont; pixelSize: 150 * face.u; bold: true }
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     shadowEnabled: true
-                    shadowColor: face.amber
+                    shadowColor: face.glow
                     shadowBlur: 1.0
                     shadowScale: 1.02
                     shadowHorizontalOffset: 0
@@ -144,7 +152,7 @@ Item {
             Layout.alignment: Qt.AlignRight
             Layout.rightMargin: 6 * face.u
             text: Qt.formatDate(clock.now, "dddd  ·  d MMMM").toUpperCase()
-            color: face.goldSoft
+            color: face.metalSoft
             font { family: face.font; pixelSize: 17 * face.u; bold: true; letterSpacing: 5 * face.u }
         }
 
@@ -163,7 +171,7 @@ Item {
             }
             Text {
                 text: (face.stats?.weatherGlyph ?? "") + "  " + (face.stats?.weatherTemp ?? "")
-                color: face.goldSoft
+                color: face.metalSoft
                 font { family: face.font; pixelSize: 32 * face.u; bold: true }
             }
         }
@@ -192,13 +200,13 @@ Item {
 
         Item {
             Layout.preferredWidth: nextBig.implicitWidth
-            Layout.preferredHeight: nextBig.implicitHeight * 0.86
+            Layout.preferredHeight: nextBig.implicitHeight * 1.04
             Text {
                 id: nextBig
                 anchors.centerIn: parent
                 text: sunCol.hhmm(sunCol.day ? sunCol.set : sunCol.rise)
                 color: sunCol.day ? face.gold : sunCol.silver
-                font { family: face.font; pixelSize: 150 * face.u; weight: Font.ExtraBold }
+                font { family: face.clockFont; pixelSize: 150 * face.u; bold: true }
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     shadowEnabled: true
@@ -226,13 +234,24 @@ Item {
         y: 505 * face.u
         spacing: 0
 
-        Text {
-            Layout.leftMargin: 8 * face.u
-            visible: face.userName !== ""
-            text: "\uf007   " + face.userName
-            color: Qt.rgba(1, 1, 1, 0.75)
-            font { family: face.font; pixelSize: 15 * face.u }
+        RowLayout {   // the user: its glyph stands over the lock glyph, its name over the password's first letter
+            Layout.leftMargin: 22 * face.k
             Layout.bottomMargin: 10 * face.u
+            visible: face.userName !== ""
+            spacing: 10 * face.u
+            Text {   // both glyphs sit centred in boxes of one width, so their middles line up whatever their own widths
+                Layout.preferredWidth: 20 * face.u
+                Layout.topMargin: 2 * face.u            // the figure's own box rides high in the font; this sets it level with the name
+                horizontalAlignment: Text.AlignHCenter
+                text: "\uf007"
+                color: Qt.rgba(1, 1, 1, 0.75)
+                font { family: face.font; pixelSize: 16 * face.u }
+            }
+            Text {
+                text: face.userName
+                color: Qt.rgba(1, 1, 1, 0.75)
+                font { family: face.font; pixelSize: 16 * face.u }
+            }
         }
 
         // password in the knotwork ring (same art as the dash's Keys filter)
@@ -249,24 +268,34 @@ Item {
                 NumberAnimation { target: shakeX; property: "x"; to: 0; duration: 60 }
             }
             Rectangle {   // dark fill inside the ring
-                anchors { fill: parent; margins: 6 * face.k }
-                radius: 4 * face.k
+                anchors { fill: parent; margins: face.day ? 6 * face.k : 5 * face.u }
+                radius: face.day ? 4 * face.k : 3 * face.u
                 color: Qt.rgba(31 / 255, 32 / 255, 48 / 255, 0.85)
             }
-            ArtBorder {
+            ArtBorder {   // by day: the gold knotwork
+                visible: face.day
                 anchors.fill: parent
                 k: face.k
                 source: "assets/tab_selected.png"
                 sliceLeft: 20; sliceRight: 20; sliceTop: 20; sliceBottom: 19
                 opacity: pw.activeFocus ? 1 : 0.7
             }
+            Image {   // by night: the frame's own steel rail (dash design/panel3d/rim.py, RIM_KIND=field), its outer edge on the box's
+                visible: !face.day
+                anchors { fill: parent; margins: -7.33 * face.u }
+                source: "assets/field-steel-1.png"
+                smooth: true; mipmap: true
+                opacity: pw.activeFocus ? 1 : 0.8
+            }
             RowLayout {
                 anchors { fill: parent; leftMargin: 22 * face.k; rightMargin: 22 * face.k }
                 spacing: 10 * face.u
                 Text {
                     id: lockGlyph
+                    Layout.preferredWidth: 20 * face.u
+                    horizontalAlignment: Text.AlignHCenter
                     text: face.busy ? "\uf110" : "\uf023"
-                    color: face.busy ? face.accent : face.gold
+                    color: face.busy ? face.accent : face.metal
                     font { family: face.font; pixelSize: 16 * face.u }
                     RotationAnimation on rotation {
                         running: face.busy; from: 0; to: 360; duration: 900; loops: Animation.Infinite
@@ -281,7 +310,7 @@ Item {
                     echoMode: TextInput.Password
                     passwordCharacter: "•"
                     passwordMaskDelay: 0
-                    color: face.goldSoft
+                    color: face.metalSoft
                     selectionColor: face.accent
                     clip: true
                     font { family: face.font; pixelSize: 20 * face.u; letterSpacing: 3 * face.u }

@@ -7,8 +7,9 @@ Plate {
     property bool spinning: false
     signal clicked()
 
+    property int padH: 14                   // room each side of the lettering
     implicitHeight: Theme.sp(30)
-    implicitWidth: label.implicitWidth + 24
+    implicitWidth: label.implicitWidth + 2 * padH
 
     T {
         role: "body"
@@ -17,7 +18,7 @@ Plate {
         text: p.text
         color: p.ink
         elide: Text.ElideRight
-        width: Math.min(implicitWidth, p.width - 16)
+        width: Math.min(implicitWidth, p.width - 2 * Math.min(p.padH, 10))
         horizontalAlignment: Text.AlignHCenter
         font.bold: p.on
         RotationAnimation on rotation {

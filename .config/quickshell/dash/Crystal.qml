@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: sc
     property string glyph; property real glow: 0; property real d: 34; property int seed: 4
-    property string fam: "JetBrainsMono Nerd Font"; property real frac: 0.5
+    property string fam: Theme.font; property real frac: 0.5
     property bool soft: false        // soft: light spread evenly through the whole orb
     property string iconSource: ""     // an SVG status icon instead of a glyph (volume, battery)
     property string badge: ""          // a small count etched at the top right (notifications)
@@ -115,7 +115,7 @@ Item {
         visible: sc.badge !== ""
         x: sc.width * 0.60; y: sc.height * 0.10
         text: sc.badge; color: "#f4f8ff"
-        font { family: "JetBrainsMono Nerd Font"; pixelSize: Math.round(sc.d * 0.26); weight: Font.Bold }
+        font { family: Theme.font; pixelSize: Math.round(sc.d * 0.26); weight: Font.Bold }
         style: Text.Outline; styleColor: "#0a0d16"
     }
     Canvas {      // surface gloss over the icon

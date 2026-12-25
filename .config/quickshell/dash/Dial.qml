@@ -120,9 +120,9 @@ Item {
     }
     // the knob: a small matching crystal at the end of the line
     Crystal {
-        visible: d.interactive && d.big
-        d: Math.round(d.size * 0.105); glyph: ""; seed: 9; glow: d.dimmed ? 0 : 1
-        castR: 30
+        visible: d.interactive                  // every knob has one, the small dials too
+        d: Math.max(10, Math.round(d.size * 0.105)); glyph: ""; seed: 9; glow: d.dimmed ? 0 : 1
+        castR: d.big ? 30 : 18
         hint: ma.containsMouse || ma.pressed ? 1 : 0
         Behavior on hint { NumberAnimation { duration: (ma.containsMouse || ma.pressed) ? Theme.hoverIn : Theme.hoverOut; easing.type: Easing.InOutSine } }
         x: d.cx + Math.cos(d.a0 + d.sw * d.shown) * d.r - width / 2
@@ -136,13 +136,13 @@ Item {
         y: d.height * 0.745
         text: d.centerIcon !== "" ? d.shownText : d.sublabel
         color: d.dimmed ? Theme.textDim : Theme.textMain; opacity: 0.9
-        font { family: Theme.font; pixelSize: 13; letterSpacing: 2.5 }
+        font { family: Theme.font; pixelSize: Theme.fine; letterSpacing: 2.5 }
     }
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         y: d.height * (d.big ? 0.93 : 0.84)
         text: d.label
         color: d.dimmed ? Theme.textDim : Theme.textMain; opacity: 0.9
-        font { family: Theme.font; pixelSize: d.big ? 13 : 12; letterSpacing: 2.5; capitalization: Font.AllUppercase }
+        font { family: Theme.font; pixelSize: d.big ? Theme.fine : Theme.finer; letterSpacing: 2.5; capitalization: Font.AllUppercase }
     }
 }

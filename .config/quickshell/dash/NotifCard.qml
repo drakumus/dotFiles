@@ -123,7 +123,7 @@ Rectangle {
                     model: c.buttons
                     Pill {
                         required property var modelData
-                        implicitHeight: 24
+                        implicitHeight: Theme.sp(24)
                         caught: false                  // popups are not on the panel: no crystal lights them
                         text: modelData.text
                         onClicked: { modelData.invoke(); c.notif.dismiss(); c.closed() }

@@ -58,14 +58,14 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
         Pill {
-            implicitHeight: 24
+            implicitHeight: Theme.sp(24)
             visible: bt.powered
             on: bt.adapter?.discovering ?? false
             text: (on ? "\uf110  scanning" : "\uf002  scan")
             onClicked: bt.adapter.discovering = !bt.adapter.discovering
         }
         Pill {
-            implicitHeight: 24
+            implicitHeight: Theme.sp(24)
             visible: bt.adapter !== null
             on: bt.powered
             text: "\uf293  " + (on ? "on" : "off")
