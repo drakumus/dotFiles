@@ -62,6 +62,7 @@ Crystal {
     // after the arrival: hand the flare back to plain hover (by then the scheduled fade above has done its work)
     onFlareHoldChanged: {
         if (flareHold) return
+        if (Theme.day) { stale = hovered; settle(); return }      // by day it lit at once, with no scheduled fade: it dies down here
         aFlare.stop(); aWrap.stop(); flare.opacity = 0; flareWrap.opacity = 1
         stale = hovered
     }

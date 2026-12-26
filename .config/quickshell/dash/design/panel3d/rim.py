@@ -1,6 +1,6 @@
 """The panel's forged rim, in the bar's steel (Blender, headless).
 
-Run: ARMOUR_GPU=1 blender -b --factory-startup -P rim.py -- <out_dir> [px_per_unit]      (RIM_PART=base|boss|rune)
+Run: ARMOUR_GPU=1 blender -b --factory-startup -P rim.py -- <out_dir> [px_per_unit]      (RIM_PART=base|boss|rune|seat-boss)
 
 The rim round the dropdown panel's stone slab, in the bar's steel (plate3.py's steel(), midplate.py's hammering and
 bead) and decorated the way the bar's plates are, so panel and bar read as one set of armour. It replaces the rim
@@ -795,6 +795,31 @@ if PART == "rune":             # for the right rail: a small tablet with a rune 
     TABLETS.append((MID, ZC, 6.4, 11.5, [((0, -7.0), (0, 7.0)), ((0, 1.0), (-4.2, -5.6)), ((0, 1.0), (4.2, -5.6))]))
 
 
+# The piece in the middle of the panel's bottom rail that the day theme's bolt strikes (Spear.qml), centred on (100, ZC), the rail running
+# across it. seat-boss: the top rail's boss again, a little larger, hollowed for a garnet; seat-rune: a tablet with the day rune, not used. SEAT_GLOW(x, zd): what of it glows when struck, 0..1 (written beside the picture as <name>-g).
+SEAT_GLOW = None
+if PART.startswith("seat-"):
+    for sgn in (-1, 1):
+        leafy((100 + sgn * 11.0, ZC), (100 + sgn * 22.0, ZC - 1.4), (100 + sgn * 34.0, ZC), 3.6, 1.3)
+if PART == "seat-boss":
+    def _dq(x, zd): return abs(x - 100) / 12.8 + abs(zd - ZC) / 9.2
+    def _boss(x, zd):
+        q = _dq(x, zd)
+        if q >= 1: return 0.0
+        pit = 1 - smooth((q - 0.60) / 0.07); lip = math.exp(-((q - 0.72) / 0.055) ** 2)         # a recess for the garnet (design/gold/seat.py), and a rolled lip round it
+        return 1.7 + 1.9 * (1 - q) ** 0.5 + 0.45 * lip - 1.9 * pit, 0.95 * pit
+    SHAPES.append((_boss, 0))
+if PART == "seat-rune":
+    _st = [((-5.6, -5.4), (-5.6, 5.4)), ((5.6, -5.4), (5.6, 5.4)), ((-5.6, -5.4), (5.6, 5.4)), ((-5.6, 5.4), (5.6, -5.4))]
+    TABLETS.append((100, ZC, 13.0, 10.0, _st))
+    def SEAT_GLOW(x, zd):
+        d = 9.0
+        for (ax, az), (bx, bz) in _st:
+            t = max(0.0, min(1.0, ((x - 100 - ax) * (bx - ax) + (zd - ZC - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+            d = min(d, math.hypot(x - 100 - ax - t * (bx - ax), zd - ZC - az - t * (bz - az)))
+        return math.exp(-(d / 0.85) ** 2)
+
+
 def tablet(dx, dz, a, b, strokes):
     qx, qz = abs(dx) - (a - 3.0), abs(dz) - (b - 3.0)
     sd = math.hypot(max(qx, 0.0), max(qz, 0.0)) + min(max(qx, qz), 0.0) - 3.0
@@ -986,6 +1011,8 @@ def build(step=1 / float(os.environ.get("RIM_FINE", "3"))):
         x0, x1, z0, z1 = 0.0, W, 0.0, H
     else:
         x0, x1, z0, z1 = MID - 12, MID + 24, ZC - 36, ZC + 36
+        if PART.startswith("seat-"):
+            x0, x1, z0, z1 = 64.0, 136.0, ZC - 28, ZC + 28
     band = 82.0 if KIND == "lock" else 62.0
     for j in range(int(z0 / step), int(z1 / step) + 1):
         zd = j * step
@@ -1078,7 +1105,7 @@ if PASS == "flat":             # one very broad light straight on, and a bright 
 
 # what the image shows: the whole rim, or a box round a loose part (x0, x1, zd0, zd1)
 BOX = {"base": (0.0, W, 0.0, H), "boss": (MID - 9, MID + 9, ZC - 32, ZC + 32), "rune": (MID - 9, MID + 9, ZC - 14, ZC + 14), "othala": (MID - 9, MID + 9, ZC - 14, ZC + 14),
-       "tiwaz": (MID - 9, MID + 9, ZC - 14, ZC + 14), "clasp": (MID - 7, MID + 21, ZC - 34, ZC + 34)}[PART]
+       "tiwaz": (MID - 9, MID + 9, ZC - 14, ZC + 14), "clasp": (MID - 7, MID + 21, ZC - 34, ZC + 34)}.get(PART, (64.0, 136.0, ZC - 28, ZC + 28))
 cam_d = bpy.data.cameras.new("cam"); cam_d.type = "ORTHO"; cam_d.ortho_scale = max(BOX[1] - BOX[0], BOX[3] - BOX[2]); cam_d.clip_end = 30000
 cam = bpy.data.objects.new("cam", cam_d); cam.location = ((BOX[0] + BOX[1]) / 2, -900, -(BOX[2] + BOX[3]) / 2)
 cam.rotation_euler = (math.radians(90), 0, 0)
@@ -1088,4 +1115,7 @@ sc.render.filepath = os.path.join(OUT, (("rim" if KIND == "panel" else "rim-" + 
 if os.environ.get("RIM_BLEND"):                                           # keep the whole scene as a project to open and look round
     bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.environ["RIM_BLEND"])
 bpy.ops.render.render(write_still=True)
+if SEAT_GLOW and PASS == "flat":
+    w_, h_ = sc.render.resolution_x, sc.render.resolution_y
+    open(sc.render.filepath[:-4] + "-g.pgm", "wb").write(b"P5 %d %d 255\n" % (w_, h_) + bytes(int(255 * max(0.0, min(1.0, SEAT_GLOW(64 + (i + 0.5) / PPU, ZC - 28 + (j + 0.5) / PPU)))) for j in range(h_) for i in range(w_)))
 print("WROTE", sc.render.filepath)

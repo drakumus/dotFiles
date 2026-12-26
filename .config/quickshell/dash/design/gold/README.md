@@ -56,4 +56,18 @@ bar/day/spear-v2.png 35`: the stone's shade where the metal goes in (35 = 20 + t
 the broken edge). Its geometry
 (`design/bar3d/spear.npz`) is cut from the wallpaper's third-party model: do not commit the npz or the pngs.
 
-Only the arrival smoke is still waiting for its day version.
+## A panel arriving by day
+A thrown bolt in place of the smoke, after Ornstein's (the user's reference): `Spear.qml` + `shaders/spear.frag`, on the same clock
+(`Arrival.qml`). It charges on the clicked crystal and is thrown at the garnet in the middle of the bottom rail: white strands
+twisted together at the point, a tangled gold body with ends lifting off it, a long trail of gold light. It bursts there; light spreads
+from the strike back up to the crystal, making the slab as it goes, and is then drawn into the crystal, uncovering the finished panel.
+The light is one soft body, not beams (the user's call). The shader draws the real stone and rail from the panel's own maps, so the
+hand-over does not show; the panel under it is fully lit from the start (`Arrival.lightFront`).
+The setting is the top rail's boss again, larger and hollowed: `panel/rim/day/seat-v5{,-n}.png` (tone, surface data), laid on the rail by
+RimStack, by day only: `RIM_FINE=6 RIM_PART=seat-boss RIM_PASS=flat|data $D design/panel3d/rim.py OUT 3`. In it sits the clock's garnet hour
+diamond, `seat-v5-lit.png` (`seat.py`, usage in its header), laid over the rail by Slab: the bolt leaves it white-hot, it cools to red and
+stays lit while the panel is open (the user's call). Their place is written in RimStack.qml, Slab.qml and Spear.qml.
+It is a small light source: `GemLight.qml` + `shaders/gemlight.frag` add the warm white light the controls' small gems cast to the stone, the
+rail and the setting, from their surface maps. `spear.frag` carries the same light functions (keep them alike), so the hand-over is seamless.
+Tried: a flat-drawn amber gem (cartoonish, says the user), a rune tablet, a rough stone; and before the bolt a golden burst,
+a branching bolt, bolts down the rails (`~/.local/state/dash-lightning-wip/`).

@@ -136,7 +136,7 @@ ShellRoot {
         if (root.searchOpen) { root.searchOpen = false; search.release() }      // the light goes back to the bar before the panel needs it
         if (root.open && root.tab === t) { root.close(); return }
         if (root.open) { root.setTab(t); return }
-        root.slowIgnite = true; kindleAt.restart()                  // before the tab changes: the crystal reads it as it starts to light
+        if (!Theme.day) { root.slowIgnite = true; kindleAt.restart() }                  // before the tab changes: the crystal reads it as it starts to light
         root.flareHold = true; flareOff.restart()                   // ...and it flares until the smoke has gone
         root.setTab(t)
         Arrival.start()                                             // the arrival's clock starts now
@@ -278,7 +278,7 @@ ShellRoot {
             // still while the dash is stalled putting this window on screen, and then runs late.
             property real smoke: 1
             property bool smoking: false
-            visible: root.open && !(smoking && smoke < Arrival.coverAt + 0.006)       // only while open, and not before the smoke has covered the whole slab
+            visible: root.open && !(smoking && smoke < Arrival.coverAt + 0.006) && !(Theme.day && root.smokeDbg >= 0 && root.smokeDbg < Arrival.coverAt + 0.006)       // only while open, and not before the smoke has covered the whole slab
             // hidden items lose focus: give it back (the Keys tab's filter box, or the body for Esc / Tab / number keys)
             onVisibleChanged: if (visible && root.open) { if (root.tab === "keys") keysTab.focusFilter(); else bodyFill.forceActiveFocus() }
             Timer {
@@ -292,7 +292,7 @@ ShellRoot {
             function joinSmoke() {
                 const p0 = Arrival.progress()
                 if (p0 < 0 || p0 >= 1) { smoke = 1; smoking = false; return }          // opened some other way: no smoke
-                smoke = p0; smoking = true; smokeOver.play(p0)
+                smoke = p0; smoking = true; (Theme.day ? spearOver : smokeOver).play(p0)
             }
 
             // Body: the stone slab in its forged rim, hanging under the bar.
@@ -325,13 +325,13 @@ ShellRoot {
                 anchors {
                     fill: bodyFill
                     leftMargin: 26; rightMargin: 26
-                    topMargin: 30; bottomMargin: 24
+                    topMargin: 30; bottomMargin: 36          // clear of the bottom rail and the light its garnet casts by day
                 }
                 spacing: 16
 
                 // Every tab lives in one scroll area capped to the screen:
                 // below the cap it's inert; past it the tab scrolls (fade at
-                // the bottom) and the footer stays put. Any tab, any size.
+                // the bottom). Any tab, any size.
                 Flickable {
                     id: scroller
                     Layout.fillWidth: true
@@ -358,8 +358,8 @@ ShellRoot {
                             Layout.fillWidth: true
                             visible: root.tab === "keys"
                             active: root.open && root.tab === "keys"
-                            // room below the bar minus filter box, footer and margins
-                            maxListHeight: Dims.panelH - 150
+                            // the panel minus the filter box and the margins
+                            maxListHeight: Dims.panelH - 130
                             onCloseRequested: root.close()
                             onCycle: dir => root.cycleTab(dir)
                         }
@@ -395,39 +395,24 @@ ShellRoot {
                     }
                 }
                 ScrollFade { of: scroller; Layout.topMargin: -40; implicitHeight: 24; z: 1 }
-
-                // Footer: hand-off to the full tools.
-                RowLayout {
-                    Layout.fillWidth: true
-                    Item { Layout.fillWidth: true }
-                    T {
-                        role: "caption"
-                        visible: root.tab !== "tray"
-                        readonly property var cmd: ({ tray: [], capture: ["xdg-open", Quickshell.env("HOME") + "/Videos/Recordings"], keys: ["kitty", "-e", "sh", "-c", "${EDITOR:-vim} ~/.config/waybar/keybinds.txt"],
-                                                      audio: ["pavucontrol"], network: ["kitty", "-e", "nmtui"],
-                                                      system: ["kitty", "-e", "htop"], time: ["xdg-open", "https://wttr.in"] })[root.tab]
-                        text: ({ tray: "", capture: "recordings", keys: "edit keybinds.txt", audio: "pavucontrol", network: "nmtui", system: "htop", time: "wttr.in" })[root.tab] + " ↗"
-                        color: footHov.hovered ? Theme.title : Theme.textDim
-                        Behavior on color { HoverFade { on: footHov.hovered } }
-                        HoverHandler { id: footHov; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: {
-                                Quickshell.execDetached(parent.cmd)
-                                root.close()
-                            }
-                        }
-                    }
-                }
             }
         }
 
         Smoke {
             id: smokeOver
             x: frame.x - 24; y: 0; width: frame.width + 48; height: frame.height + 30
-            visible: frame.smoking || root.smokeDbg >= 0
+            visible: !Theme.day && (frame.smoking || root.smokeDbg >= 0)
             originX: x; originY: y
             slab: Qt.rect(panel.panelX, root.barBottom + panel.gap, root.panelW, Dims.panelH)
             dpr: panel.screen?.devicePixelRatio ?? 1.25
+            hold: root.smokeDbg
+        }
+        Spear {                                            // by day, in the smoke's place
+            id: spearOver
+            x: frame.x - 160; y: 0; width: frame.width + 320; height: frame.height + 130      // room for the glow to spill
+            visible: Theme.day && (frame.smoking || root.smokeDbg >= 0)
+            originX: x; originY: y
+            slab: smokeOver.slab
             hold: root.smokeDbg
         }
         Search { id: search; anchors.fill: parent; shown: root.searchOpen; restoreX: panel.crystalX; onClosed: root.searchOpen = false }

@@ -29,4 +29,11 @@ Item {
         fragmentShader: "shaders/slab-v9.frag.qsb"
     }
     RimSteel { anchors.fill: parent; anchors.margins: -Dims.rimOverhang; slabX: slab.slabX; slabY: slab.slabY; base: slab.rim }
+    GemLight { visible: Theme.day && slab.rim === "rim"; slab: Qt.size(parent.width, parent.height); gem: Qt.point(parent.width / 2, parent.height - 4.5) }
+    Image {                                       // by day, the garnet in the bottom rail: the arriving bolt lit it (Spear.qml), and it stays lit,
+                                                  // a small light source of its own (GemLight)
+        visible: Theme.day && slab.rim === "rim"
+        x: slab.width / 2 - 36; y: slab.height - 32.5; width: 72; height: 56
+        source: visible ? "panel/rim/day/seat-v5-lit.png" : ""; smooth: true; mipmap: true
+    }
 }
