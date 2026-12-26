@@ -38,6 +38,17 @@ Singleton {
             + '<rect x="4.4" y="8.7" width="' + w + '" height="6.6" rx="1" fill="' + fill + '"/></svg>')
     }
 
+    // ---- no battery: a chip, its die lit, with the same band round it while the dGPU is awake
+    readonly property string chipIcon: {
+        const awake = Theme.day ? "#f4c25f" : "#7cc4ff"; let pins = ""
+        for (const p of [8.8, 12, 15.2]) pins += "M" + p + " 4.6V7M" + p + " 17V19.4M4.6 " + p + "H7M17 " + p + "H19.4"
+        return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 22 22" width="22" height="22">'
+            + (dgpuAwake ? '<rect x="2" y="2" width="20" height="20" rx="4.6" fill="none" stroke="' + awake + '" stroke-width="1.7"/>' : "")
+            + '<path d="' + pins + '" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" fill="none"/>'
+            + '<rect x="7" y="7" width="10" height="10" rx="1.8" fill="none" stroke="#ffffff" stroke-width="1.4"/><rect x="9.9" y="9.9" width="4.2" height="4.2" rx="0.7" fill="#ffffff"/></svg>')
+    }
+    readonly property string systemIcon: Machine.battery.present ? batteryIcon : chipIcon
+
     // ---- network: wired / wifi strength / offline (no rescan)
     property string networkGlyph: "󰤨"
     readonly property var wifiGlyphs: ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
@@ -45,7 +56,7 @@ Singleton {
         command: ["sh", "-c", "nmcli -t -f TYPE,STATE device 2>/dev/null | grep ':connected$' | head -3; echo ---; nmcli -t -f IN-USE,SIGNAL device wifi list --rescan no 2>/dev/null | grep '^\\*' | head -1"]
         stdout: StdioCollector { onStreamFinished: {
             const parts = text.split("---"), dev = parts[0] ?? "", sig = (parts[1] ?? "").trim()
-            if (/^ethernet:/m.test(dev)) st.networkGlyph = "\uf796"
+            if (/^ethernet:/m.test(dev)) st.networkGlyph = "󰈀"
             else if (/^wifi:/m.test(dev)) { const s = parseInt(sig.split(":")[1] ?? "60"); st.networkGlyph = st.wifiGlyphs[Math.max(0, Math.min(4, Math.floor((isNaN(s) ? 60 : s) / 20.01)))] }
             else st.networkGlyph = "󰚪"
         } } }
@@ -63,12 +74,12 @@ Singleton {
             else if (ev.name === "activespecialv2") st.special = (ev.data.split(",")[1] ?? "") !== ""
             if (["fullscreen", "workspace", "workspacev2", "focusedmon", "closewindow", "movewindow", "movewindowv2", "activespecialv2"].includes(ev.name)) fsq.running = true
         } }
-    // The bar is covered when the workspace on show has a true fullscreen window (2; a maximised one, 1, leaves the
+    // The bar is covered when the workspace on show on its screen has a true fullscreen window (2; a maximised one, 1, leaves the
     // bar up). The dash's always-present overlay windows are taken off screen while that is so.
     property bool barHidden: false
     Process { id: fsq; running: true; command: ["sh", "-c", "hyprctl monitors -j; echo '<<>>'; hyprctl clients -j"]
         stdout: StdioCollector { onStreamFinished: { try {
-            const [m, c] = text.split("<<>>"); const mon = JSON.parse(m).find(x => x.focused) ?? {}
+            const [m, c] = text.split("<<>>"); const mon = JSON.parse(m).find(x => x.name === Machine.mainScreen?.name) ?? {}
             const ws = (mon.specialWorkspace?.name ?? "") !== "" ? mon.specialWorkspace.id : mon.activeWorkspace?.id
             st.barHidden = JSON.parse(c).some(w => w.workspace?.id === ws && w.fullscreen === 2)
         } catch (e) {} } } }

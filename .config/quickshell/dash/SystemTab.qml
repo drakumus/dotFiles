@@ -53,7 +53,7 @@ ColumnLayout {
             warnAt: 0.85
             value: Machine.stats.cpu
             label: "CPU"
-            sublabel: Machine.stats.cpuTemp + "°C · " + (tab.s.cores ?? 0) + " threads"
+            sublabel: (Machine.stats.cpuTemp >= 0 ? Machine.stats.cpuTemp + "°C · " : "") + (tab.s.cores ?? 0) + " threads"
         }
         Gauge {
             warnAt: 0.85
@@ -62,6 +62,7 @@ ColumnLayout {
             sublabel: tab.gb((tab.s.memTotal ?? 0) - (tab.s.memAvail ?? 0)) + " / " + tab.gb(tab.s.memTotal ?? 0) + "G"
         }
         Gauge {
+            visible: tab.s.swapTotal !== 0
             warnAt: 0.85
             value: tab.swap
             label: "SWAP"
@@ -81,6 +82,7 @@ ColumnLayout {
             }
         }
         Gauge {
+            visible: tab.bat.present
             value: tab.bat.charge
             // the warning colour at 15% and under, unless plugged in
             critical: !tab.bat.charging && tab.bat.state !== "" && tab.bat.charge <= 0.15
@@ -121,8 +123,8 @@ ColumnLayout {
                 ["LOAD",   tab.s.load ? tab.s.load.map(x => x.toFixed(2)).join(" ") : "-"],
                 ["UPTIME", tab.fmtUptime(tab.s.uptime ?? 0)],
                 ...Machine.stats.sensors.map(x => [x.label, x.value]),
-                ["HEALTH", tab.bat.health ? Math.round(tab.bat.health * 100) + "% · " + tab.bat.fullWh.toFixed(0) + "/" + tab.bat.designWh.toFixed(0) + " Wh" : "-"],
-                ["BATTERY", tab.batRuntime],
+                ...(tab.bat.present ? [["HEALTH", tab.bat.health ? Math.round(tab.bat.health * 100) + "% · " + tab.bat.fullWh.toFixed(0) + "/" + tab.bat.designWh.toFixed(0) + " Wh" : "-"],
+                                       ["BATTERY", tab.batRuntime]] : []),
                 ["KERNEL", tab.s.kernel ?? "-"]
             ]
             delegate: RowLayout {
@@ -158,15 +160,18 @@ ColumnLayout {
 
         T {
             role: "title3"
+            visible: Machine.screen.present
             text: "SCREEN"
             Layout.preferredWidth: Theme.sp(64)
         }
         GoldSlider {
             Layout.fillWidth: true
+            visible: Machine.screen.present
             value: Machine.screen.level
             onMoved: v => Hardware.setBrightness(v)
         }
         RowLayout {
+            visible: Machine.screen.present
             Layout.preferredWidth: Theme.sp(96)
             spacing: 6
             T {
@@ -186,10 +191,10 @@ ColumnLayout {
         }
 
         // what auto is doing (only while it's on)
-        Item { visible: Hardware.autoBrightness; Layout.preferredWidth: Theme.sp(64); implicitHeight: Theme.sp(1) }
+        Item { visible: Machine.screen.present && Hardware.autoBrightness; Layout.preferredWidth: Theme.sp(64); implicitHeight: Theme.sp(1) }
         T {
             role: "caption"
-            visible: Hardware.autoBrightness
+            visible: Machine.screen.present && Hardware.autoBrightness
             Layout.fillWidth: true
             Layout.columnSpan: 2
             Layout.topMargin: -6
@@ -200,16 +205,18 @@ ColumnLayout {
 
         T {
             role: "title3"
+            visible: Machine.keyboard.present
             text: "KEYBOARD"
             Layout.preferredWidth: Theme.sp(64)
         }
         SteppedSlider {
             Layout.fillWidth: true
+            visible: Machine.keyboard.present
             steps: Machine.keyboard.steps
             index: Machine.keyboard.level
             onPicked: i => Machine.keyboard.set(i)
         }
-        Item { Layout.preferredWidth: Theme.sp(96) }
+        Item { visible: Machine.keyboard.present; Layout.preferredWidth: Theme.sp(96) }
 
         T {
             role: "title3"
@@ -236,10 +243,11 @@ ColumnLayout {
         }
     }
 
-    Divider {}
+    Divider { visible: Machine.powerProfiles }
 
     // Power profile chips (asusd follows the daemon).
     RowLayout {
+        visible: Machine.powerProfiles
         Layout.fillWidth: true
         spacing: 10
         T {

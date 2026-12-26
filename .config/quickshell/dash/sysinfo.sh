@@ -24,12 +24,14 @@ disks=$(df -B1 --output=source,fstype,size,used,target 2>/dev/null | awk '
         printf "%s{\"dev\":\"%s\",\"fs\":\"%s\",\"size\":%s,\"used\":%s,\"mount\":\"%s\"}", (n++ ? "," : ""), $1, $2, $3, $4, t
     }')
 
+# a sensor that is not there is null, not 0
+if_there() { [ -n "$1" ] && echo "$2" || echo null; }
 k10=$(hw k10temp); amd=$(hw amdgpu); asus=$(hw asus); nvme=$(hw nvme)
-cpu_temp=$(( $(rd "$k10/temp1_input") / 1000 ))
+cpu_temp=$(if_there "$k10" $(( $(rd "$k10/temp1_input") / 1000 )))
 igpu_temp=$(( $(rd "$amd/temp1_input") / 1000 ))
-nvme_temp=$(( $(rd "$nvme/temp1_input") / 1000 ))
-fan_cpu=$(rd "$asus/fan1_input")
-fan_gpu=$(rd "$asus/fan2_input")
+nvme_temp=$(if_there "$nvme" $(( $(rd "$nvme/temp1_input") / 1000 )))
+fan_cpu=$(if_there "$asus" "$(rd "$asus/fan1_input")")
+fan_gpu=$(if_there "$asus" "$(rd "$asus/fan2_input")")
 igpu_busy=$(rd /sys/class/drm/card1/device/gpu_busy_percent)
 
 dgpu_state=$(rd /sys/bus/pci/devices/0000:01:00.0/power/runtime_status)

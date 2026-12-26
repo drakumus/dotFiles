@@ -11,7 +11,7 @@ Item {
     property string activeTab: ""          // the open dash tab, or "" when closed
     readonly property string timeText: BarInfo.timeText
     readonly property string volumeIcon: BarInfo.volumeIcon         // SVG paths from the existing status scripts
-    readonly property string batteryIcon: BarInfo.batteryIcon
+    readonly property string systemIcon: BarInfo.systemIcon       // the battery, or a chip where there is none
     readonly property string networkGlyph: BarInfo.networkGlyph
     readonly property int notifCount: Notifs.unread
     readonly property bool recording: Capture.recording
@@ -79,7 +79,7 @@ Item {
             onPicked: t => bar.tabClicked(t) } }
     Repeater { model: bar.rightTabs
         BarTab { tab: modelData[0]; cx: bar.tabX[modelData[0]]; on: bar.activeTab === modelData[0]; igniteMs: bar.igniteMs; flareHold: bar.flareHold; quick: bar.jump; seed: 7 + index
-            iconSource: modelData[0] === "audio" ? bar.volumeIcon : (modelData[0] === "system" ? bar.batteryIcon : "")
+            iconSource: modelData[0] === "audio" ? bar.volumeIcon : (modelData[0] === "system" ? bar.systemIcon : "")
             glyph: iconSource !== "" ? "" : (modelData[0] === "network" ? bar.networkGlyph : modelData[1])
             onPicked: t => bar.tabClicked(t) } }
     // the time crystal: round and symbol-less, claw-set in the steel; the claws are drawn over it

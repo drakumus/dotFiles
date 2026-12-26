@@ -11,6 +11,7 @@ import Quickshell.Services.Notifications
 
 PanelWindow {
     id: win
+    screen: Machine.mainScreen
     property var geo: null
     property bool suppressed: false          // dash open on the Tray tab
 

@@ -7,6 +7,7 @@ Scope {
     id: kb
     readonly property var names: ["off", "low", "med", "high"]
     readonly property int steps: names.length
+    property bool present: true            // until the first read says otherwise
     property int level: 0
     function refresh() { file.reload() }          // the value lands in onLoaded
     function set(n) {
@@ -22,6 +23,7 @@ Scope {
         id: file
         path: "/sys/class/leds/asus::kbd_backlight/brightness"
         printErrors: false
-        onLoaded: kb.level = parseInt(text()) || 0
+        onLoaded: { kb.present = true; kb.level = parseInt(text()) || 0 }
+        onLoadFailed: kb.present = false
     }
 }

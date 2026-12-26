@@ -35,6 +35,7 @@ PanelWindow {
     function show(k) {
         // the open dash tab already shows this control
         if (dashOpen && dashTab === ({ volume: "audio", mic: "audio", brightness: "system" })[k]) return
+        if (k === "brightness" && !Machine.screen.present) return      // nothing to dim
         kind = k
         if (k === "brightness") Machine.screen.refresh()
         shown = true

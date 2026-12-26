@@ -6,6 +6,7 @@ import Quickshell.Io
 Scope {
     id: scr
     readonly property string blDir: "/sys/class/backlight/amdgpu_bl1"
+    property bool present: true            // until the first read finds no backlight (assumed, so that nothing here is hidden and then shown)
     property real blRaw: 0
     property real blMax: 1
     readonly property real level: blMax > 0 ? Math.pow(blRaw / blMax, 1 / 4) : 0
@@ -27,7 +28,8 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = text.trim().split(/\s+/).map(x => parseInt(x))
-                if (v.length === 2 && v[1] > 0) { scr.blRaw = v[0]; scr.blMax = v[1] }
+                if (v.length === 2 && v[1] > 0) { scr.blRaw = v[0]; scr.blMax = v[1]; scr.present = true }
+                else if (scr.blRaw === 0) scr.present = false
                 const cbs = blReader.callbacks; blReader.callbacks = []
                 for (const f of cbs) f()
             }

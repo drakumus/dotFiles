@@ -95,6 +95,7 @@ ColumnLayout {
 
     readonly property var act: n.active ?? null
     readonly property var ts: n.tailscale ?? ({})
+    readonly property bool hasWifi: n.wifiDevice !== ""       // (undefined until the first answer: assume it)
 
     function refresh(rescan) {
         if (info.running) return
@@ -171,7 +172,7 @@ ColumnLayout {
             ticks: 25
             dimmed: !tab.act
             value: tab.act ? (tab.act.signal ?? 0) / 100 : 0
-            centerText: tab.act ? (tab.act.wired ? "\uf6ff" : Math.round(clamped * 100) + "%") : "\uf127"
+            centerText: tab.act ? (tab.act.wired ? "󰈀" : Math.round(clamped * 100) + "%") : "\uf127"
             sublabel: tab.act ? (tab.act.wired ? "wired" : tab.act.band ?? "") : "offline"
             label: "SIGNAL"
         }
@@ -189,7 +190,7 @@ ColumnLayout {
             T {
                 role: "title1"
                 Layout.fillWidth: true
-                text: tab.act ? (Theme.demo ? Theme.demoSsids[0] : tab.act.ssid) : (tab.n.wifiEnabled === false ? "Wi-Fi is off" : "Not connected")
+                text: tab.act ? (Theme.demo ? Theme.demoSsids[0] : tab.act.ssid) : (tab.hasWifi && tab.n.wifiEnabled === false ? "Wi-Fi is off" : "Not connected")
                 elide: Text.ElideRight
                 color: tab.act ? Theme.title : Theme.textDim
                 Layout.bottomMargin: 4
@@ -273,19 +274,22 @@ ColumnLayout {
 
     // ---- toggles ---------------------------------------------------------
     RowLayout {
+        visible: tab.hasWifi || tab.ts.state !== "absent"        // refresh alone has nothing to do: the tab refreshes itself
         Layout.fillWidth: true
         spacing: 8
 
         Pill {
             Layout.fillWidth: true
+            visible: tab.hasWifi
             on: tab.n.wifiEnabled ?? false
             text: "\uf1eb  Wi-Fi " + (on ? "on" : "off")
             onClicked: tab.runAction(["wifi", on ? "off" : "on"])
         }
         Pill {
             Layout.fillWidth: true
+            visible: tab.ts.state !== "absent"
             on: tab.ts.state === "Running"
-            text: "\uf0c1  Tailscale " + (on ? (Theme.demo ? "100.64.0.7" : (tab.ts.ip ?? "")) : (tab.ts.state === "absent" ? "n/a" : "off"))
+            text: "\uf0c1  Tailscale " + (on ? (Theme.demo ? "100.64.0.7" : (tab.ts.ip ?? "")) : "off")
             onClicked: tab.runAction(["tailscale", on ? "down" : "up"])
         }
         Pill {
@@ -296,10 +300,12 @@ ColumnLayout {
         }
     }
 
-    Divider {}
+    Divider { visible: networks.visible }
 
     // ---- network list ----------------------------------------------------
     ColumnLayout {
+        id: networks
+        visible: tab.hasWifi || tab.message !== ""
         Layout.fillWidth: true
         spacing: 2
 
@@ -308,7 +314,7 @@ ColumnLayout {
             Layout.bottomMargin: 4
             T {
                 role: "title3"
-                text: "NETWORKS"
+                text: tab.hasWifi ? "NETWORKS" : "NETWORK"
             }
             Item { Layout.fillWidth: true }
             T {
@@ -468,7 +474,7 @@ ColumnLayout {
 
         T {
             role: "body"
-            visible: (tab.n.networks ?? []).length === 0
+            visible: tab.hasWifi && (tab.n.networks ?? []).length === 0
             text: tab.n.wifiEnabled === false ? "◇ Wi-Fi is off" : "◇ scanning…"
             color: Theme.textDim
             Layout.leftMargin: 6

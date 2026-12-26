@@ -30,7 +30,7 @@ Item {
     readonly property real a0: Math.PI * 0.75
     readonly property real sw: Math.PI * 1.5
     readonly property string shownText: centerText.replace("%", "")           // no "%" outside the gauges
-    readonly property bool glyphCentre: shownText.length > 0 && shownText.charCodeAt(0) >= 0xE000   // an icon, not a number
+    readonly property bool glyphCentre: shownText.length > 0 && shownText.codePointAt(0) >= 0xE000   // an icon, not a number
 
     property bool dragging: false
     property real shown: clamped

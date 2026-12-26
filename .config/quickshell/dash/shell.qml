@@ -152,7 +152,7 @@ ShellRoot {
     property bool windowFrame: true           // forged rails round the windows, gems lit on the focused one (dash windowFrame true|false)
     WindowFrame { on: root.windowFrame }
     Variants {
-        model: Quickshell.screens
+        model: Machine.mainScreen ? [Machine.mainScreen] : []      // the main screen only
         PanelWindow {
             required property var modelData
             screen: modelData
@@ -176,7 +176,7 @@ ShellRoot {
     }
 
     // Layout lives in Dims.qml. `geo` is the same information in the shape the popups and the OSD take.
-    readonly property real screenW: Quickshell.screens[0]?.width ?? 2048
+    readonly property real screenW: Machine.mainScreen?.width ?? 2048
     readonly property var geo: {
         const g = {}
         for (const t of Dims.tabOrder) g[t] = { x: Dims.crystalX(t, screenW) - 26, w: 52 }
@@ -205,7 +205,7 @@ ShellRoot {
         // bare stone, taller ones scroll.
         readonly property real gap: Dims.panelGap
         readonly property real edge: Dims.panelEdge
-        screen: (root.testOnHeadless ? Quickshell.screens.find(s => s.name.startsWith("HEADLESS")) : null) ?? Quickshell.screens[0]
+        screen: (root.testOnHeadless ? Quickshell.screens.find(s => s.name.startsWith("HEADLESS")) : null) ?? Machine.mainScreen
         implicitHeight: screen?.height ?? 1152
         // explicit geometry: a Region bound to the item did not follow when the frame (its parent) moved to the other side of the screen
         // Open: everything below the bar is this window's, so a click off the slab closes the panel (closer, below)

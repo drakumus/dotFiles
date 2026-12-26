@@ -8,6 +8,10 @@ import Quickshell.Services.UPower
 Scope {
     id: bat
     required property MachineStats stats
+    // Assumed while UPower has not answered yet, so that nothing here is hidden and then shown; no answer in 5 s = none.
+    readonly property bool present: UPower.displayDevice?.ready ? UPower.displayDevice.isLaptopBattery : !waited
+    property bool waited: false
+    Timer { interval: 5000; running: true; onTriggered: bat.waited = true }
     readonly property int percent: Math.round(100 * (UPower.displayDevice?.percentage ?? 0))
     readonly property bool onAC: !UPower.onBattery
 
