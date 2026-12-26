@@ -10,10 +10,10 @@ Scope {
     property real prevTotal: 0
     property real prevIdle: 0
     readonly property int cpuTemp: raw.cpuTemp === null ? -1 : raw.cpuTemp ?? 0      // -1: no sensor
-    readonly property string swapKind: "zram"
+    readonly property string swapKind: raw.swapKind ?? ""          // "zram", or nothing to add
     // whatever else this machine can measure, ready to show (sysinfo.sh says null for a sensor that is not there)
     readonly property var sensors: [
-        { label: "FANS", value: (raw.fanCpu ?? 0) + " / " + (raw.fanGpu ?? 0) + " rpm", there: raw.fanCpu !== null },
+        { label: "FANS", value: (raw.fans ?? [0]).join(" / ") + " rpm", there: raw.fans?.length !== 0 },
         { label: "NVME", value: (raw.nvmeTemp ?? 0) + "°C", there: raw.nvmeTemp !== null }
     ].filter(x => x.there)
     JsonPoll {

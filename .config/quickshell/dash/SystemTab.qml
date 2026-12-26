@@ -66,13 +66,13 @@ ColumnLayout {
             warnAt: 0.85
             value: tab.swap
             label: "SWAP"
-            sublabel: tab.gb((tab.s.swapTotal ?? 0) - (tab.s.swapFree ?? 0)) + " / " + tab.gb(tab.s.swapTotal ?? 0) + "G " + Machine.stats.swapKind
+            sublabel: tab.gb((tab.s.swapTotal ?? 0) - (tab.s.swapFree ?? 0)) + " / " + tab.gb(tab.s.swapTotal ?? 0) + "G" + (Machine.stats.swapKind ? " " + Machine.stats.swapKind : "")
         }
         Repeater {
             model: Machine.gpus.count
             Gauge {
                 required property int index
-                readonly property var gpu: Machine.gpus.list[index]
+                readonly property var gpu: Machine.gpus.list[index] ?? ({ label: "", detail: "", awake: false, busy: 0, temp: 0, watts: -1 })      // (gone for a moment while the dash reloads)
                 warnAt: 0.9
                 dimmed: !gpu.awake
                 value: gpu.awake ? gpu.busy : 0
