@@ -4,16 +4,18 @@
 -- ~/.config/hypr/hyprland.conf.pre-lua-20260809 for reference.
 -- Refer to https://wiki.hypr.land/Configuring/Start/
 
-------------------
----- MONITORS ----
-------------------
-
-hl.monitor({
-    output   = "eDP-1",
-    mode     = "2560x1440@165",
-    position = "0x0",
-    scale    = 1.25,
-})
+-- In three parts:
+--   hyprland.lua (this file)     personal: programs, start-up apps, keys, mouse, app rules
+--   theme.lua                    knight-shell: the look, and the programs the desktop is made of
+--   ~/.config/dash/host/hypr.lua this machine: screen, graphics cards, its own devices and tools
+-- A mistake in one of the other two is reported by Hyprland, and the rest still loads.
+package.path = os.getenv("HOME") .. "/.config/dash/?.lua;" .. package.path
+if package.searchpath("host.hypr", package.path) then
+    require("host.hypr")
+else    -- a machine without its own file: every screen at its best mode
+    hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+end
+if package.searchpath("theme", package.path) then require("theme") end
 
 
 ---------------------
@@ -23,11 +25,7 @@ hl.monitor({
 local terminal    = "kitty"
 local fileManager = "dolphin"
 local menu        = "fuzzel"
--- day or night, as the dash last had it (gold by day, silver by night): so a config reload keeps the right colours
-local isDay = (function() local f = io.open(os.getenv("HOME") .. "/.local/state/dash/theme-now"); if not f then return false end
-    local t = f:read("l"); f:close(); return t == "day" end)()
 local search      = "qs -c dash ipc call dash search"   -- the dash's search slab; fuzzel (menu) is the fallback
-local rog         = "rog-control-center"
 
 
 -------------------
@@ -41,33 +39,15 @@ hl.on("hyprland.start", function()
     -- The dash no longer has a switch back to waybar (removed 2026-12-23): to go back, check out the dotfiles
     -- tag pre-refactor-2026-12-23 or earlier for ~/.config/quickshell/dash, then uncomment the next line.
     -- hl.exec_cmd([[sh -c 'while true; do waybar; sleep 1; done']])
-    -- NOTE: upstream renamed swww -> awww (Arch pkg `awww`, which "provides" swww,
-    -- so `pacman -Q swww` still resolves). The `swww-daemon` binary no longer
-    -- exists, which is why the wallpaper vanished after the 2026-08-07 upgrade.
-    -- Deliberate deviation from the original config, not a migration artifact.
-    hl.exec_cmd("awww-daemon")
     -- nm-applet removed: its indicator icon has no tooltip and was invisible
     -- with the light breeze icon theme. Waybar's network module replaces it.
     -- hl.exec_cmd("nm-applet --indicator")
     -- Bluetooth tray icon (pairing wizard lives in blueman-manager).
     hl.exec_cmd("blueman-applet")
-    -- Notifications: handled by the quickshell dash (Notifs.qml), not dunst.
     -- Polkit agent: draws the password prompt when a GUI app asks for root
     -- (Dolphin admin actions, rog-control-center, etc.). Started directly, not
     -- via its systemd user unit, because graphical-session.target never activates.
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
-    -- Gold dropdown dash (Keys / Audio / Network / System / Time tabs),
-    -- opened from the waybar module groups.
-    -- Config: ~/.config/quickshell/dash/
-    hl.exec_cmd("qs -c dash")
-    -- Clipboard history for SUPER+SHIFT+V (cliphist; text and images).
-    hl.exec_cmd("wl-paste --watch cliphist store")
-    -- Night light daemon; the dash turns it on between sunset and sunrise
-    -- (Time tab) via `hyprctl hyprsunset temperature ...`.
-    hl.exec_cmd("hyprsunset")
-    -- Locks the session before suspend (incl. lid close). See hypridle.conf.
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd(rog)
     -- was: exec-once = [workspace special:discord silent] discord
     hl.exec_cmd("discord", { workspace = "special:discord silent" })
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
@@ -80,38 +60,14 @@ end)
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
--- Qt apps use KDE's platform theme: Breeze style + the "Dash" colour scheme
--- in kdeglobals (see apply-theme.sh), KDE file dialogs.
-hl.env("QT_QPA_PLATFORMTHEME", "kde")
-hl.env("AQ_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0")
 
 
------------------------
----- LOOK AND FEEL ----
------------------------
+----------------------------
+---- WINDOWS: BEHAVIOUR ----
+----------------------------
 
 hl.config({
     general = {
-        -- the forged rail stands about 8 px out from every window: with the 3 px border, gaps_in 7 puts two windows 20 px apart,
-        -- leaving a 4 px slit between their rails, which the rails' black keylines fill (no wallpaper shows)
-        -- (were 5 and 10, before the rails)
-        gaps_in  = 7,
-        gaps_out = 9,   -- leaves about 4 px between a rail and the screen edge
-
-        border_size = 3,
-
-        col = {
-            active_border = {
-                -- the dash's steel: light, falling to its shadow tone and back, as a polished rail catches light
-                -- (was the gold theme's: 595959aa, dec38bff x4, 595959aa)
-                -- (by day its gold; the dash sets these live as day turns, see quickshell/dash/theme-apply.sh)
-                colors = isDay and { "rgba(f6e3b0ff)", "rgba(9a7430ff)", "rgba(dec38bff)" }
-                               or  { "rgba(e4e9f1ff)", "rgba(8f98a8ff)", "rgba(c3cad6ff)" },
-                angle = 0,
-            },
-            inactive_border = "rgba(595959aa)",
-        },
-
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
         resize_on_border = true,
 
@@ -119,71 +75,7 @@ hl.config({
 
         layout = "dwindle",
     },
-
-    decoration = {
-        rounding       = 10,
-        rounding_power = 1,
-
-        active_opacity   = 1.0,
-        inactive_opacity = 1.0,
-
-        shadow = {
-            -- Hyprland's own glow, drawn underneath the windows: it is what a window without a forged rail has (a lone or
-            -- fullscreen one). Windows with a rail also get a thin line of light on top from the dash (WindowRail).
-            enabled        = true,
-            range          = 20,   -- wide enough to show past the forged rail (about 8 px) that stands round the window
-            render_power   = 3,
-            color          = isDay and "rgba(fff3e233)" or "rgba(a9c8f833)",   -- the corner stones' cool white light (was the gold theme's b88d3e99)
-            color_inactive = "rgba(00000000)",
-        },
-
-        blur = {
-            enabled  = true,
-            size     = 4,
-            passes   = 1,
-            vibrancy = 0.1696,
-        },
-    },
-
-    animations = {
-        enabled = true,
-    },
 })
-
--- Curves (was: bezier = NAME, X0, Y0, X1, Y1)
-hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}  } })
-hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}  } })
-hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}     } })
-hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}  } })
-hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}   } })
-hl.curve("settle",         { type = "bezier", points = { {0.42, 0},    {0.58, 1}  } })
--- NOTE: the original was `bezier = fadePulse, 0.15, 0.9, 0.1, 4`. The Lua API
--- caps bezier control points at 2.0, so the final Y is clamped from 4 to 2.
--- This is the one place the migration is not a byte-for-byte behaviour match:
--- the fade overshoot is gentler than before.
-hl.curve("fadePulse",      { type = "bezier", points = { {0.15, 0.9},  {0.1, 2}   } })
-
-hl.animation({ leaf = "global",        enabled = true, speed = 10,   bezier = "default" })
-hl.animation({ leaf = "border",        enabled = true, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows",       enabled = true, speed = 4.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.1,  bezier = "easeOutQuint", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.49, bezier = "linear",       style = "popin 87%" })
-hl.animation({ leaf = "fadeIn",        enabled = true, speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut",       enabled = true, speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade",          enabled = true, speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers",        enabled = true, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true, speed = 4,    bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",     enabled = true, speed = 1.5,  bezier = "linear",       style = "fade" })
-hl.animation({ leaf = "fadeSwitch",    enabled = true, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",    enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
--- NOTE: the original config re-declared `fade` at the very end, overriding the
--- 3.03/quick line above. Kept in the same order so behaviour is unchanged.
-hl.animation({ leaf = "fade",          enabled = true, speed = 8,    bezier = "fadePulse" })
 
 -- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
 -- NOTE: dwindle.pseudotile was removed in Hyprland 0.56; pseudotiling is now
@@ -202,9 +94,6 @@ hl.config({
 
 hl.config({
     misc = {
-        -- if the lock screen process dies, a new locker may take over (the
-        -- session stays locked either way; see quickshell/lock/rescue.sh)
-        allow_session_lock_restore = true,
         -- variable refresh rate for fullscreen apps only (games/video);
         -- 1 (always) can flicker on the desktop at low refresh
         vrr = 2,
@@ -246,11 +135,6 @@ hl.config({
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
-
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
-})
 
 
 ---------------------
@@ -395,23 +279,6 @@ hl.window_rule({
     suppress_event = "maximize",
 })
 
--- "Smart gaps": a lone tiled window (or a fullscreen-1 workspace) fills the
--- screen edge to edge with no border or rounding.
-hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
-hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
-hl.window_rule({
-    name  = "no-gaps-wtv1",
-    match = { float = false, workspace = "w[tv1]" },
-    border_size = 0,
-    rounding    = 0,
-})
-hl.window_rule({
-    name  = "no-gaps-f1",
-    match = { float = false, workspace = "f[1]" },
-    border_size = 0,
-    rounding    = 0,
-})
-
 -- Picture-in-picture (Firefox/Chromium video popouts): float, pin to every
 -- workspace, keep the video's shape, park it bottom-right.
 hl.window_rule({
@@ -505,26 +372,4 @@ hl.window_rule({
     -- If true monitor-centering is ever wanted back, drop `center` and use
     -- `move = "2.5% 2.5%"` (correct for the 95% x 95% size rule above).
     center = true,
-})
-
-
----------------------
----- LAYER RULES ----
----------------------
-
--- Quickshell dash: no blur any more (2026-12-22). The panel used to be translucent; it is an opaque stone slab now,
--- so blurring what is behind it showed nothing and cost GPU time on every frame the panel or its smoke changed.
--- hl.layer_rule({
---     name         = "dash-blur",
---     match        = { namespace = "quickshell:dash" },
---     blur         = true,
---     ignore_alpha = 0.3,
--- })
-
--- Dash OSD (centred volume/brightness/caps card): frosted, not see-through.
-hl.layer_rule({
-    name         = "dash-osd-blur",
-    match        = { namespace = "quickshell:osd" },
-    blur         = true,
-    ignore_alpha = 0.05,
 })

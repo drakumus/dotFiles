@@ -24,7 +24,7 @@ Item {
         gainA: 1; gainB: 0; spread: 1; reach: 2400; front: 1e6
     }
     // `pulse` is the stones' light. Becoming active it runs on the curve Hyprland gives the window's own glow (the
-    // "fadePulse" curve of hyprland.lua, 0.8 s): up fast, well past its steady level, then ebbing back to it. So the
+    // "fadePulse" curve of hypr/theme.lua, 0.8 s): up fast, well past its steady level, then ebbing back to it. So the
     // glow round the window swells and settles together with the stones, as their light.
     property real pulse: 0
     onActiveChanged: { flare.stop(); ebb.stop(); (active ? flare : ebb).start() }

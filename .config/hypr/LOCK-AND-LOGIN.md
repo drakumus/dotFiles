@@ -35,7 +35,7 @@ journalctl -b | grep -iE 'Lid (closed|opened)|suspend entry|suspend exit'
 
 - `~/.config/hypr/hypridle.conf` — `before_sleep_cmd = loginctl lock-session`
 - `~/.config/hypr/hyprlock.conf` — the lock screen itself
-- `~/.config/hypr/hyprland.lua` (autostart block) — `hl.exec_cmd("hypridle")`
+- `~/.config/hypr/theme.lua` (start-up block) — `hl.exec_cmd("hypridle")`
 
 Chain: lid closes → logind suspends → PrepareForSleep → hypridle runs
 `loginctl lock-session` → logind emits Lock → hypridle runs `lock_cmd` → hyprlock.
@@ -48,7 +48,7 @@ listens for the Lock signal and `loginctl lock-session` silently does nothing �
 exits 0, no error. Always check `pidof hypridle` first.
 
 hypridle only starts from the Hyprland autostart block, which runs **only at session
-start**. Editing `hyprland.lua` does nothing to a session that's already running.
+start**. Editing `theme.lua` does nothing to a session that's already running.
 To start it in a live session: `systemctl --user start hypridle` (stop it again
 before restarting Hyprland, or you get two).
 
@@ -122,7 +122,7 @@ Considered SDDM autologin + immediate hyprlock, so you'd boot straight to the go
 lock screen. Rejected: SDDM fails **closed** (broken theme → no desktop), autologin
 fails **open** (hyprlock fails to start → live unlocked session at boot). On Arch that
 isn't hypothetical — an upstream rename silently killed the wallpaper daemon
-(`swww` → `awww`, see the note in `hyprland.lua`), and hyprlock itself shipped with no
+(`swww` → `awww`, see the note in `theme.lua`), and hyprlock itself shipped with no
 config and refused to launch until one was written.
 
 Note the disk is **not encrypted**, so physical access defeats all of this regardless;

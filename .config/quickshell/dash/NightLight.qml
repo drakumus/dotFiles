@@ -1,4 +1,4 @@
-// Night light via hyprsunset (started in hyprland.lua autostart).
+// Night light via hyprsunset (started in hypr/theme.lua).
 // mode: "auto" = warm between sunset and sunrise (times from weather.sh /
 // wttr.in, cached), "on" = always warm, "off". Mode and warmth persist in
 // ~/.cache/dash/nightlight.json. Applied through `hyprctl hyprsunset ...`;

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Apply the "Dash" palette (quickshell dash: navy / gold / steel blue) to apps.
 #   Qt + KDE apps:  ~/.local/share/color-schemes/Dash.colors -> kdeglobals
-#                   (read via QT_QPA_PLATFORMTHEME=kde, set in hyprland.lua)
+#                   (read via QT_QPA_PLATFORMTHEME=kde, set in theme.lua)
 #   GTK3 (Breeze):  ~/.config/gtk-{3,4}.0/colors.css, generated here from the
 #                   Breeze Dark one in theme/ (Plasma's kded normally writes
 #                   it, but kded doesn't run under Hyprland)

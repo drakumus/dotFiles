@@ -5,7 +5,7 @@
 #   theme-apply.sh day|night
 t=$1; [ "$t" = day ] || [ "$t" = night ] || { echo "usage: $0 day|night" >&2; exit 2; }
 state=$HOME/.local/state/dash; mkdir -p "$state"
-echo "$t" > "$state/theme-now"                    # hyprland.lua reads it, so a config reload keeps the right colours
+echo "$t" > "$state/theme-now"                    # hypr/theme.lua reads it, so a config reload keeps the right colours
 
 if [ "$t" = day ]; then
     border='"rgba(f6e3b0ff)", "rgba(9a7430ff)", "rgba(dec38bff)"'; glow='rgba(fff3e233)'; scheme=stone-gold.conf

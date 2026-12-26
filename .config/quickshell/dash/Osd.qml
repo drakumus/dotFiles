@@ -83,7 +83,7 @@ PanelWindow {
         onOpacityChanged: if (opacity === 0 && !osd.shown) osd.visible = false
 
         // no plate: a barely-tinted pane whose only job is to carry the
-        // compositor blur (hyprland.lua dash-osd-blur, ignore_alpha 0.05)
+        // compositor blur (hypr/theme.lua dash-osd-blur, ignore_alpha 0.05)
         Rectangle {
             anchors.fill: parent
             radius: 32
