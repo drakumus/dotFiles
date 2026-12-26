@@ -171,7 +171,7 @@ Fails closed: if the qs lock dies, Hyprland keeps the session locked
 `~/.config/quickshell/lock/rescue.sh` (swaps in hyprlock).
 
 ### Right-side readouts (added 2026-12-21)
-Layout: bar gauges top-left; clock, date, weather top-right; password in the
+Layout: sunrise/sunset top-left; clock, date, weather top-right; password in the
 hollow of the wave, inside the spiral's outer arm.
 `face/Readouts.qml` draws a golden spiral (r = r0 * phi^(-t/90), 8 steps)
 fitted to the figure's curl, constant. It's also the day: sunrise at the wave
@@ -182,11 +182,9 @@ Streaks of light run along the spiral's whirling-square construction lines
 at random. Preview: `LOCK_PREVIEW=1 qs -c lock` (Esc closes; add
 LOCK_RING_ONLY=1 for the spiral alone; `ipc call lock fakeDay` for a daytime
 look; `ipc call lock spiral ex ey r0 start sweep` to move it).
-- Lock: data from `lockstats.sh` (dash `sysinfo.sh` + `wpctl get-volume` +
-  backlight + the dash's weather CACHE; no network, never wakes the dGPU).
-- Login: Main.qml reads world-readable /proc and /sys itself (XHR, enabled by
-  `QML_XHR_ALLOW_FILE_READ=1` in GreeterEnvironment, set by install-sddm.sh).
-  No disk/volume/weather at login (no session yet).
+- Lock: weather and sun times from `lockstats.sh` (the dash's weather CACHE;
+  no network, no hardware readings).
+- Login: no weather or sun times (no session yet), so the spiral is unlit.
 - Never shown: notifications, media titles, window titles, network names/IPs,
   Bluetooth/audio device names, clipboard, apps using mic/screen.
 - Lock IPC helpers (setMessage/setCaps/shake/testAuth/state/quit) only act in

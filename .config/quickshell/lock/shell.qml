@@ -90,8 +90,7 @@ ShellRoot {
     }
     Timer { interval: 150; repeat: true; running: root.capsPath !== ""; onTriggered: capsFile.reload() }
 
-    // ---- read-only readouts for the right side (lockstats.sh: hardware
-    // aggregates + cached weather; no names/content, no network) ----
+    // ---- weather and sun times for the face (lockstats.sh: from the dash's cache; no names/content, no network) ----
     property var stats: ({})
     // Day or night, for the face: normally it goes by the sun. The dash can be held at one (dash theme day|night), and
     // before the first readings are in (they carry the sun times) what the dash last showed is the best guess.
@@ -109,8 +108,6 @@ ShellRoot {
     property var ringGeom: null
     property var spiralGeom: null
     property int replayN: 0
-    property real prevTotal: 0
-    property real prevIdle: 0
     function wxGlyph(code) {
         const c = parseInt(code)
         if (c === 113) return "\udb81\udd99"
@@ -128,27 +125,7 @@ ShellRoot {
             onStreamFinished: {
                 let j
                 try { j = JSON.parse(text) } catch (e) { return }
-                const y = j.sys ?? {}, o = {}
-                if (root.prevTotal > 0 && y.cpuTotal > root.prevTotal)
-                    o.cpu = 1 - (y.cpuIdle - root.prevIdle) / (y.cpuTotal - root.prevTotal)
-                else if (root.stats.cpu !== undefined) o.cpu = root.stats.cpu
-                root.prevTotal = y.cpuTotal ?? 0; root.prevIdle = y.cpuIdle ?? 0
-                const gb = kb => (kb / 1048576).toFixed(1)
-                if (y.cpuTemp !== undefined) o.cpuTemp = y.cpuTemp
-                if (y.memTotal) { o.mem = 1 - y.memAvail / y.memTotal; o.memText = gb(y.memTotal - y.memAvail) + "G used" }
-                if (y.swapTotal) { o.swap = 1 - y.swapFree / y.swapTotal; o.swapText = gb(y.swapTotal - y.swapFree) + " / " + gb(y.swapTotal) + "G zram" }
-                if (y.igpuBusy !== undefined) { o.igpu = y.igpuBusy / 100; o.igpuTemp = y.igpuTemp }
-                if (y.dgpuState) { o.dgpuAwake = y.dgpuState === "active"; o.dgpu = (y.dgpuUtil ?? 0) / 100; o.dgpuText = (y.dgpuTemp ?? 0) + "°C · " + Math.round(y.dgpuPower ?? 0) + "W" }
-                const root_ = (y.disks ?? []).find(d => d.mount === "/")
-                if (root_) { o.disk = root_.used / root_.size; o.diskText = Math.round(root_.used / 1e9) + "G / " + (root_.size / 1e12).toFixed(1) + "T" }
-                if (y.batCap !== undefined) {
-                    o.bat = y.batCap / 100
-                    o.batCharging = y.batStatus !== "Discharging"
-                    o.batText = y.batStatus === "Discharging" ? ((y.batPower ?? 0) / 1e6).toFixed(1) + "W draw" : y.batStatus === "Charging" ? "charging" : "plugged in"
-                }
-                if (j.volume !== null && j.volume !== undefined) { o.volume = j.volume; o.muted = j.muted }
-                if (j.brightness !== null && j.brightness !== undefined) o.brightness = Math.pow(j.brightness, 0.25)   // perceived, like the dash
-                const w = j.weather ?? {}
+                const w = j, o = {}
                 if (w.temp) { o.weatherTemp = w.temp; o.weatherDesc = w.desc; o.weatherGlyph = root.wxGlyph(w.code) }
                 if (w.sunrise !== undefined) { o.sunrise = w.sunrise; o.sunset = w.sunset }
                 if (root.fakeDay) { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); o.sunrise = m - 380; o.sunset = m + 150 }
@@ -156,7 +133,7 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 2000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!statsProc.running) statsProc.running = true }
+    Timer { interval: 60000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (!statsProc.running) statsProc.running = true }
 
     IpcHandler {
         target: "lock"
@@ -188,7 +165,7 @@ ShellRoot {
             lapse.duration = (+seconds) * 1000
             lapse.restart()
         }
-        function fakeDay(): void { if (root.preview) root.fakeDay = true }
+        function fakeDay(): void { if (root.preview) { root.fakeDay = true; statsProc.running = true } }
         function state(): string { return root.preview ? JSON.stringify({ busy: root.busy, message: root.message }) : "" }
     }
 

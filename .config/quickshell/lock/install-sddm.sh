@@ -16,16 +16,9 @@ rm -rf "$dest"; mv "$dest.new" "$dest"
 conf=/etc/sddm.conf.d/theme.conf
 [ -f "$conf" ] && [ ! -f "$conf.bak-dash" ] && cp "$conf" "$conf.bak-dash"
 printf '[Theme]\nCurrent=dash\n' > "$conf"
-# Let the theme read /proc and /sys for its read-only gauges (XHR file reads).
-# The theme is root-owned, so only root decides what it reads.
-# GreeterEnvironment is a single key: extend it where it's already set.
-envf=$(grep -l '^GreeterEnvironment=' /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null | tail -1)
-if [ -n "$envf" ]; then
-    if ! grep -q QML_XHR_ALLOW_FILE_READ "$envf"; then
-        cp "$envf" "$envf.bak-dash"
-        sed -i 's/^GreeterEnvironment=\(.*\)$/GreeterEnvironment=\1,QML_XHR_ALLOW_FILE_READ=1/' "$envf"
-    fi
-else
-    printf '[General]\nGreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1\n' > /etc/sddm.conf.d/dash-xhr.conf
-fi
+# Earlier versions let the login screen read files (for gauges it no longer has): take that permission back.
+for f in /etc/sddm.conf.d/*.conf; do
+    [ -f "$f" ] && sed -i '/^GreeterEnvironment=/s/,QML_XHR_ALLOW_FILE_READ=1//' "$f"
+done
+rm -f /etc/sddm.conf.d/dash-xhr.conf
 echo "Installed $dest; login screen is now 'dash' (takes effect at next login screen)."

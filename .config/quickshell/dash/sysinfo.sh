@@ -37,8 +37,8 @@ done
 if [ ${#fans[@]} -gt 2 ]; then turning=(); for t in "${fans[@]}"; do [ "$t" != 0 ] && turning+=("$t"); done; fans=("${turning[@]:0:3}"); [ ${#fans[@]} = 0 ] && fans=(0); fi
 fans=$(IFS=,; echo "${fans[*]}")
 
-# Graphics cards. igpu_*/dgpu_*: the first of each kind, as the lock screen reads them.
-igpu_busy=null; igpu_temp=0; dgpu_state=null; dgpu_util=0; dgpu_temp=0; dgpu_power=0; cards=
+# Graphics cards.
+cards=
 find_gpus
 for g in "${gpus[@]}"; do
     IFS='|' read -r kind d drv <<<"$g"
@@ -56,8 +56,6 @@ for g in "${gpus[@]}"; do
     fi
     busy=$(num "$busy"); temp=$(num "$temp"); watts=$(num "$watts")
     cards+="${cards:+,}{\"id\":\"${d##*/}\",\"awake\":$awake,\"busy\":$busy,\"temp\":$temp,\"watts\":$watts}"
-    if [ $kind = integrated ]; then [ $igpu_busy = null ] && { igpu_busy=$busy; igpu_temp=$temp; }
-    elif [ "$dgpu_state" = null ]; then dgpu_state=$($awake && echo '"active"' || echo '"suspended"'); dgpu_util=$busy; dgpu_temp=$temp; $awake && dgpu_power=$watts; fi
 done
 
 # Battery, in uWh and uW. Some report charge (uAh) and current instead: times the voltage.
@@ -82,8 +80,6 @@ printf '{"cpuTotal":%s,"cpuIdle":%s,"cpuTemp":%s,"cores":%s,' "$cpu_total" "$cpu
 printf '"memTotal":%s,"memAvail":%s,"swapTotal":%s,"swapFree":%s,' "$mem_total" "$mem_avail" "$swap_total" "$swap_free"
 printf '"disks":[%s],"nvmeTemp":%s,' "$disks" "$nvme_temp"
 printf '"swapKind":"%s","fans":[%s],"gpus":[%s],' "$swap_kind" "$fans" "$cards"
-printf '"igpuBusy":%s,"igpuTemp":%s,"dgpuState":%s,"dgpuUtil":%s,"dgpuTemp":%s,"dgpuPower":%s,' \
-    "$igpu_busy" "$igpu_temp" "$dgpu_state" "$dgpu_util" "$dgpu_temp" "$dgpu_power"
 printf '"batCap":%s,"batStatus":"%s","batPower":%s,' "$bat_cap" "$bat_status" "$bat_power"
 printf '"batNow":%s,"batFull":%s,"batDesign":%s,"batLimit":%s,' "$bat_now" "$bat_full" "$bat_design" "$bat_limit"
 printf '"load":[%s,%s,%s],"uptime":%s,"kernel":"%s"}\n' "$load1" "$load5" "$load15" "$uptime" "$(uname -r)"

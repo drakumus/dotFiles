@@ -1,12 +1,6 @@
 #!/bin/bash
-# Read-only stats for the lock screen's right side, one JSON line.
-# Hardware aggregates only (no names, titles, addresses, or content), and NO
-# network: weather/sun come from the dash's existing cache file. Reuses the
-# dash's sysinfo.sh, which never wakes the dGPU (nvidia-smi only if awake).
-sys=$("$HOME/.config/quickshell/dash/sysinfo.sh" 2>/dev/null) || sys='{}'
-vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)          # "Volume: 0.80 [MUTED]"
-v=$(awk '{print $2}' <<<"$vol"); muted=false; [[ $vol == *MUTED* ]] && muted=true
-bl=(/sys/class/backlight/*); b=$(cat "${bl[0]}/brightness" 2>/dev/null); bm=$(cat "${bl[0]}/max_brightness" 2>/dev/null)
+# The weather and the sun times for the lock screen, one JSON line, from the dash's existing cache file. NO network, and
+# nothing about the machine or its user.
 wx=$HOME/.cache/dash/weather.json
 weather='{}'
 # Sun times shift a minute or two a day: use them from a cache up to 30 days
@@ -20,6 +14,4 @@ if [ -s "$wx" ] && [ -z "$(find "$wx" -mmin +43200)" ]; then
                           desc: (.current_condition[0].weatherDesc[0].value | ascii_downcase),
                           code: .current_condition[0].weatherCode } else {} end)' "$wx" 2>/dev/null || echo '{}')
 fi
-jq -cn --argjson sys "$sys" --argjson w "$weather" --arg v "${v:-}" --argjson muted "$muted" --arg b "${b:-}" --arg bm "${bm:-}" \
-  '{sys: $sys, weather: $w, volume: (if $v == "" then null else ($v|tonumber) end), muted: $muted,
-    brightness: (if $b == "" or $bm == "" then null else (($b|tonumber) / ($bm|tonumber)) end)}'
+echo "$weather"
