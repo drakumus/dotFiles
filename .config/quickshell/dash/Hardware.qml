@@ -1,6 +1,5 @@
-// Laptop hardware the dash reads and drives: screen brightness, keyboard
-// backlight, battery charge limit, AC state and caps lock. Shared by the
-// System tab and the OSD.
+// What the dash does with the machine's hardware (Machine.qml reads and drives it): the brightness it learns and moves with the
+// sun, the keyboard light following the charger, and caps lock. Shared by the System tab and the OSD.
 //
 // Keyboard backlight follows the charger: plugging in sets it to the gold
 // (#dec38b) static effect at the level last used on AC; unplugging remembers
@@ -14,67 +13,17 @@ import Quickshell.Io
 Singleton {
     id: hw
 
-    // ---- screen brightness (perceived 0..1, same curve as brightnessctl -e4) ----
-    readonly property string blDir: "/sys/class/backlight/amdgpu_bl1"
-    property real blRaw: 0
-    property real blMax: 1
-    readonly property real brightness: blMax > 0 ? Math.pow(blRaw / blMax, 1 / 4) : 0
-
-    // Read the real value. FileView.reload() is async (text() right after it
-    // returns the previous read), so this uses a tiny process and an
-    // optional callback that runs once the fresh value is in.
-    function refreshBrightness(force, then) {
-        // while our own writes are in flight the sysfs value is stale; keep
-        // showing what we asked for instead of snapping back
-        if (!force && (blWriter.running || Date.now() - lastWrite < 600)) { if (then) then(); return }
-        if (then) blReader.callbacks.push(then)
-        if (!blReader.running) blReader.running = true
-    }
-    Process {
-        id: blReader
-        property var callbacks: []
-        command: ["cat", hw.blDir + "/brightness", hw.blDir + "/max_brightness"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const v = text.trim().split(/\s+/).map(x => parseInt(x))
-                if (v.length === 2 && v[1] > 0) { hw.blRaw = v[0]; hw.blMax = v[1] }
-                const cbs = blReader.callbacks; blReader.callbacks = []
-                for (const f of cbs) f()
-            }
-        }
-    }
-    // apply a level (no learning). Writes are coalesced: one brightnessctl
-    // at a time, and only the latest requested level is sent next, so
-    // out-of-order processes can't leave the screen on an old value.
-    property real wantLevel: -1
-    property real sentLevel: -1
-    property double lastWrite: 0
-    function applyBrightness(v) {
-        v = Math.round(Math.max(0.02, Math.min(1, v)) * 100) / 100
-        blRaw = Math.round(blMax * Math.pow(v, 4))          // optimistic
-        wantLevel = v
-        lastWrite = Date.now()
-        if (!blWriter.running) writeNext()
-    }
-    function writeNext() {
-        if (wantLevel < 0 || wantLevel === sentLevel) return
-        sentLevel = wantLevel
-        blWriter.command = ["brightnessctl", "-q", "-e4", "-n2", "set", Math.round(wantLevel * 100) + "%"]
-        blWriter.running = true
-    }
-    Process {
-        id: blWriter
-        onExited: { hw.lastWrite = Date.now(); hw.writeNext() }
-    }
+    // ---- screen brightness ----
+    readonly property real brightness: Machine.screen.level
     // the user moved it (dash slider): apply, and teach auto
     function setBrightness(v) {
         userTouched = Date.now()
-        applyBrightness(v)
+        Machine.screen.set(v)
         learn(Math.max(0.02, Math.min(1, v)))
         autoApplied = Math.round(Math.max(0.02, Math.min(1, v)) * 100) / 100
     }
     // the user used the brightness keys (already applied by brightnessctl)
-    function brightnessKeyed() { userTouched = Date.now(); refreshBrightness(true, () => learn(brightness)) }
+    function brightnessKeyed() { userTouched = Date.now(); Machine.screen.refresh(true, () => learn(brightness)) }
     property double userTouched: 0
 
     // ---- auto brightness (no light sensor on this laptop: follows the sun) ----
@@ -101,7 +50,7 @@ Singleton {
     function setAuto(on) {
         autoBrightness = on
         userTouched = Date.now()
-        if (on) refreshBrightness(true, () => {
+        if (on) Machine.screen.refresh(true, () => {
             if (nightness < 0.5) dayLevel = brightness; else nightLevel = brightness
             autoApplied = brightness
             saveAuto()
@@ -113,7 +62,7 @@ Singleton {
     property real autoApplied: -1
     function autoStep() {
         if (Date.now() - userTouched < 10000) return
-        refreshBrightness(false, autoDecide)
+        Machine.screen.refresh(false, autoDecide)
     }
     function autoDecide() {
         // changed by something else since auto last set it (keys, another
@@ -124,7 +73,7 @@ Singleton {
             autoApplied = brightness
             return
         }
-        if (Math.abs(autoTarget - brightness) > 0.012) { applyBrightness(autoTarget); autoApplied = autoTarget }
+        if (Math.abs(autoTarget - brightness) > 0.012) { Machine.screen.set(autoTarget); autoApplied = autoTarget }
         else autoApplied = brightness
     }
     // human-readable state for the System tab
@@ -148,23 +97,7 @@ Singleton {
             dayLevel = j.day ?? dayLevel; nightLevel = j.night ?? nightLevel
             autoBrightness = !!j.auto
         } catch (e) {}
-        refreshBrightness()
-    }
-
-    // ---- keyboard backlight: 0 off .. 3 high ----
-    readonly property var kbdNames: ["off", "low", "med", "high"]
-    property int kbd: 0
-    property int kbdOnAC: 2
-    function refreshKbd() { kbdFile.reload() }          // value lands in onLoaded
-    function setKbd(level) {
-        kbd = level
-        Quickshell.execDetached(["asusctl", "leds", "set", kbdNames[level]])
-    }
-    FileView {
-        id: kbdFile
-        path: "/sys/class/leds/asus::kbd_backlight/brightness"
-        printErrors: false
-        onLoaded: hw.kbd = parseInt(text()) || 0
+        Machine.screen.refresh()
     }
 
     // ---- caps lock ----
@@ -199,45 +132,18 @@ Singleton {
         onTriggered: capsFile.reload()
     }
 
-    // ---- AC + keyboard-follows-charger ----
-    property bool onAC: true
-    property bool acKnown: false
+    // ---- the keyboard light follows the charger ----
     // charge limit: fixed at 80% with asusctl, deliberately no UI
-    FileView {
-        id: acFile
-        path: "/sys/class/power_supply/AC0/online"
-        printErrors: false
-        onLoaded: {
-            const now = text().trim() === "1"
-            if (hw.acKnown && now !== hw.onAC) {
-                if (now) {
-                    Quickshell.execDetached(["sh", "-c", "asusctl aura effect static -c dec38b && asusctl leds set " + hw.kbdNames[hw.kbdOnAC]])
-                    hw.kbd = hw.kbdOnAC
-                } else {
-                    if (hw.kbd > 0) hw.kbdOnAC = hw.kbd      // kbd is kept current by the System tab / setKbd
-                    hw.setKbd(0)
-                }
+    property int kbdOnAC: 2
+    Connections {
+        target: Machine.battery
+        function onPlugged(on) {
+            const kb = Machine.keyboard
+            if (on) kb.lightUp(hw.kbdOnAC)
+            else {
+                if (kb.level > 0) hw.kbdOnAC = kb.level      // the level is kept current by the System tab / set()
+                kb.set(0)
             }
-            hw.onAC = now
-            hw.acKnown = true
         }
-    }
-    // Instant: udev announces plug/unplug (power_supply events); re-read then.
-    // The slow poll below is only a fallback in case the monitor dies.
-    Process {
-        id: acEvents
-        running: true
-        command: ["udevadm", "monitor", "--udev", "--subsystem-match=power_supply"]
-        stdout: SplitParser { onRead: line => { if (line.indexOf("power_supply") >= 0) acDebounce.restart() } }
-        onExited: acRestart.start()
-    }
-    Timer { id: acDebounce; interval: 150; onTriggered: acFile.reload() }
-    Timer { id: acRestart; interval: 5000; onTriggered: acEvents.running = true }
-    Timer {
-        interval: 15000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: acFile.reload()
     }
 }

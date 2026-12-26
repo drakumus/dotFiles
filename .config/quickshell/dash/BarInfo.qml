@@ -1,13 +1,11 @@
 // Live status for the crafted bar's crystals (a singleton: the bar reads it directly).
-// Read-only: it never connects, scans or toggles anything, and never wakes the dGPU
-// (it only reads runtime_status).
+// Read-only: it never connects, scans or toggles anything. The hardware comes from Machine.qml.
 pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
 
 Singleton {
     id: st
@@ -28,14 +26,9 @@ Singleton {
     // ---- battery: a bar filled to the exact charge. Green on AC (charging or held at the charge limit), garnet at
     // 15% and under on battery, white otherwise; a blue band round it while the dGPU is awake (drawing power).
     // By day the crystal is garnet, so red is amber and the band is gilt.
-    // Charge and AC come from UPower (events, no polling). The dGPU's state is only ever READ from runtime_status,
-    // which never wakes it.
-    readonly property int batPct: Math.round(100 * (UPower.displayDevice?.percentage ?? 0))
-    readonly property bool onAC: !UPower.onBattery
-    property bool dgpuAwake: false
-    FileView { id: dgpu; path: "/sys/bus/pci/devices/0000:01:00.0/power/runtime_status"; printErrors: false
-        onLoaded: st.dgpuAwake = text().trim() === "active" }
-    Timer { interval: 3000; running: true; repeat: true; onTriggered: dgpu.reload() }
+    readonly property int batPct: Machine.battery.percent
+    readonly property bool onAC: Machine.battery.onAC
+    readonly property bool dgpuAwake: Machine.gpus.discreteAwake
     readonly property string batteryIcon: {
         const fill = onAC ? "#7fd18b" : (batPct <= 15 ? (Theme.day ? "#ffb03a" : "#c0616b") : "#ffffff"), w = (13.8 * Math.min(100, batPct) / 100).toFixed(2)
         const awake = Theme.day ? "#f4c25f" : "#7cc4ff"

@@ -9,6 +9,7 @@ Canvas { readonly property bool dayTone: Theme.day; onDayToneChanged: requestPai
     readonly property int level: strength >= 75 ? 4 : strength >= 55 ? 3 : strength >= 35 ? 2 : strength > 0 ? 1 : 0
     width: 22; height: 17
     onLevelChanged: requestPaint()
+    onVisibleChanged: if (visible) requestPaint()      // as in Gauge: rows can be made while the panel is still hidden
     onLitChanged: requestPaint()
     onPaint: {
         const c = getContext("2d"); c.reset()

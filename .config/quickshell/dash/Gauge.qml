@@ -56,6 +56,7 @@ Item {
             Behavior on shown { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
             onShownChanged: requestPaint()
             onWidthChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()      // a row made while the panel is still hidden (by day, before the bolt lands) was never painted
             readonly property bool dim: g.dimmed
             onDimChanged: requestPaint()
             readonly property bool warn: g.critical || g.clamped >= g.warnAt

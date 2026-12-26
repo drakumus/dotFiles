@@ -1,6 +1,6 @@
 // System tab: usage gauges (compute + every mounted disk) + detail readouts +
 // power profile picker.
-// Polls sysinfo.sh only while this tab is visible.
+// The figures come from Machine.qml, which polls only while this tab is visible.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -11,10 +11,9 @@ ColumnLayout {
     spacing: 14
 
     property bool active: false
-    property var s: ({})
-    property real cpu: 0
-    property real prevTotal: 0
-    property real prevIdle: 0
+    readonly property var s: Machine.stats.raw
+    readonly property MachineBattery bat: Machine.battery
+    Binding { target: Machine.stats; property: "watching"; value: tab.active }
 
     function gb(kb) { return (kb / 1048576).toFixed(1) }
     function fmtUptime(sec) {
@@ -22,20 +21,8 @@ ColumnLayout {
         return (d > 0 ? d + "d " : "") + h + "h " + m + "m"
     }
 
-    JsonPoll {
-        command: [Quickshell.shellDir + "/sysinfo.sh"]
-        interval: 1500
-        active: tab.active
-        onGot: j => {
-            if (tab.prevTotal > 0 && j.cpuTotal > tab.prevTotal)
-                tab.cpu = 1 - (j.cpuIdle - tab.prevIdle) / (j.cpuTotal - tab.prevTotal)
-            tab.prevTotal = j.cpuTotal
-            tab.prevIdle = j.cpuIdle
-            tab.s = j
-        }
-    }
     Timer { interval: 1500; repeat: true; triggeredOnStart: true; running: tab.active
-        onTriggered: { Hardware.refreshBrightness(); Hardware.refreshKbd() } }
+        onTriggered: { Machine.screen.refresh(); Machine.keyboard.refresh() } }
 
     // warmth row edits whichever of day/night is in effect
     readonly property bool warmNight: NightLight.active
@@ -43,26 +30,15 @@ ColumnLayout {
 
     readonly property real mem: s.memTotal ? 1 - s.memAvail / s.memTotal : 0
     readonly property real swap: s.swapTotal ? 1 - s.swapFree / s.swapTotal : 0
-    readonly property bool dgpuAwake: s.dgpuState === "active"
-    readonly property bool charging: s.batStatus === "Charging" || s.batStatus === "Full" || s.batStatus === "Not charging"
 
-    // battery: health = full / design capacity; time left from the live draw
-    readonly property real batHealth: s.batDesign ? s.batFull / s.batDesign : 0
-    readonly property real batHours: {
-        const p = s.batPower ?? 0
-        if (p <= 0) return -1
-        if (s.batStatus === "Discharging") return s.batNow / p
-        if (s.batStatus === "Charging") return Math.max(0, (s.batFull * (s.batLimit || 100) / 100 - s.batNow) / p)
-        return -1
-    }
     function fmtHours(h) {
         const m = Math.round(h * 60)
         return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"
     }
-    readonly property string batRuntime: tab.batHours < 0
-        ? (tab.charging ? "held at " + (s.batLimit || 100) + "% limit" : "-")
-        : s.batStatus === "Charging" ? tab.fmtHours(tab.batHours) + " to " + (s.batLimit || 100) + "%"
-        : tab.fmtHours(tab.batHours) + " left"
+    readonly property string batRuntime: bat.hoursLeft < 0
+        ? (bat.charging ? "held at " + bat.limit + "% limit" : "-")
+        : bat.state === "Charging" ? fmtHours(bat.hoursLeft) + " to " + bat.limit + "%"
+        : fmtHours(bat.hoursLeft) + " left"
 
     function bytes(b) {
         return b >= 1e12 ? (b / 1e12).toFixed(1) + "T" : b >= 1e9 ? Math.round(b / 1e9) + "G" : Math.round(b / 1e6) + "M"
@@ -75,9 +51,9 @@ ColumnLayout {
 
         Gauge {
             warnAt: 0.85
-            value: tab.cpu
+            value: Machine.stats.cpu
             label: "CPU"
-            sublabel: (tab.s.cpuTemp ?? 0) + "°C · " + (tab.s.cores ?? 0) + " threads"
+            sublabel: Machine.stats.cpuTemp + "°C · " + (tab.s.cores ?? 0) + " threads"
         }
         Gauge {
             warnAt: 0.85
@@ -89,29 +65,28 @@ ColumnLayout {
             warnAt: 0.85
             value: tab.swap
             label: "SWAP"
-            sublabel: tab.gb((tab.s.swapTotal ?? 0) - (tab.s.swapFree ?? 0)) + " / " + tab.gb(tab.s.swapTotal ?? 0) + "G zram"
+            sublabel: tab.gb((tab.s.swapTotal ?? 0) - (tab.s.swapFree ?? 0)) + " / " + tab.gb(tab.s.swapTotal ?? 0) + "G " + Machine.stats.swapKind
+        }
+        Repeater {
+            model: Machine.gpus.count
+            Gauge {
+                required property int index
+                readonly property var gpu: Machine.gpus.list[index]
+                warnAt: 0.9
+                dimmed: !gpu.awake
+                value: gpu.awake ? gpu.busy : 0
+                valueText: gpu.awake ? Math.round(clamped * 100) + "%" : "zZ"
+                label: gpu.label
+                sublabel: !gpu.awake ? "asleep" : (gpu.detail ? gpu.detail + " · " : "") + gpu.temp + "°C" + (gpu.watts >= 0 ? " · " + Math.round(gpu.watts) + "W" : "")
+            }
         }
         Gauge {
-            warnAt: 0.9
-            value: (tab.s.igpuBusy ?? 0) / 100
-            label: "iGPU"
-            sublabel: "Radeon · " + (tab.s.igpuTemp ?? 0) + "°C"
-        }
-        Gauge {
-            warnAt: 0.9
-            dimmed: !tab.dgpuAwake
-            value: tab.dgpuAwake ? (tab.s.dgpuUtil ?? 0) / 100 : 0
-            valueText: tab.dgpuAwake ? Math.round(clamped * 100) + "%" : "zZ"
-            label: "RTX 3070"
-            sublabel: tab.dgpuAwake ? (tab.s.dgpuTemp ?? 0) + "°C · " + Math.round(tab.s.dgpuPower ?? 0) + "W" : "asleep"
-        }
-        Gauge {
-            value: (tab.s.batCap ?? 0) / 100
+            value: tab.bat.charge
             // the warning colour at 15% and under, unless plugged in
-            critical: !tab.charging && (tab.s.batCap ?? 100) <= 15
+            critical: !tab.bat.charging && tab.bat.state !== "" && tab.bat.charge <= 0.15
             label: "BATTERY"
-            sublabel: tab.charging ? (tab.s.batStatus === "Charging" ? "charging · " + ((tab.s.batPower ?? 0) / 1e6).toFixed(1) + "W" : "plugged in")
-                                   : ((tab.s.batPower ?? 0) / 1e6).toFixed(1) + "W · " + (tab.batHours >= 0 ? tab.fmtHours(tab.batHours) : "…")
+            sublabel: tab.bat.charging ? (tab.bat.state === "Charging" ? "charging · " + tab.bat.watts.toFixed(1) + "W" : "plugged in")
+                                       : tab.bat.watts.toFixed(1) + "W · " + (tab.bat.hoursLeft >= 0 ? tab.fmtHours(tab.bat.hoursLeft) : "…")
         }
     }
 
@@ -145,9 +120,8 @@ ColumnLayout {
             model: [
                 ["LOAD",   tab.s.load ? tab.s.load.map(x => x.toFixed(2)).join(" ") : "-"],
                 ["UPTIME", tab.fmtUptime(tab.s.uptime ?? 0)],
-                ["FANS",   (tab.s.fanCpu ?? 0) + " / " + (tab.s.fanGpu ?? 0) + " rpm"],
-                ["NVME",   (tab.s.nvmeTemp ?? 0) + "°C"],
-                ["HEALTH", tab.batHealth ? Math.round(tab.batHealth * 100) + "% · " + ((tab.s.batFull ?? 0) / 1e6).toFixed(0) + "/" + ((tab.s.batDesign ?? 0) / 1e6).toFixed(0) + " Wh" : "-"],
+                ...Machine.stats.sensors.map(x => [x.label, x.value]),
+                ["HEALTH", tab.bat.health ? Math.round(tab.bat.health * 100) + "% · " + tab.bat.fullWh.toFixed(0) + "/" + tab.bat.designWh.toFixed(0) + " Wh" : "-"],
                 ["BATTERY", tab.batRuntime],
                 ["KERNEL", tab.s.kernel ?? "-"]
             ]
@@ -189,7 +163,7 @@ ColumnLayout {
         }
         GoldSlider {
             Layout.fillWidth: true
-            value: Hardware.brightness
+            value: Machine.screen.level
             onMoved: v => Hardware.setBrightness(v)
         }
         RowLayout {
@@ -199,7 +173,7 @@ ColumnLayout {
                 role: "title2"
                 Layout.preferredWidth: Theme.sp(34)
                 horizontalAlignment: Text.AlignRight
-                text: Math.round(Hardware.brightness * 100) + "%"
+                text: Math.round(Machine.screen.level * 100) + "%"
             }
             // auto: follows the sun (no light sensor), learns day/night levels
             Pill {
@@ -231,9 +205,9 @@ ColumnLayout {
         }
         SteppedSlider {
             Layout.fillWidth: true
-            steps: 4
-            index: Hardware.kbd
-            onPicked: i => Hardware.setKbd(i)
+            steps: Machine.keyboard.steps
+            index: Machine.keyboard.level
+            onPicked: i => Machine.keyboard.set(i)
         }
         Item { Layout.preferredWidth: Theme.sp(96) }
 

@@ -27,7 +27,7 @@ PanelWindow {
 
     readonly property real value: kind === "volume" ? (sink?.audio?.volume ?? 0)
                                 : kind === "mic" ? (source?.audio?.volume ?? 0)
-                                : kind === "brightness" ? Hardware.brightness
+                                : kind === "brightness" ? Machine.screen.level
                                 : (Hardware.caps ? 1 : 0)
     readonly property bool muted: kind === "volume" ? (sink?.audio?.muted ?? false)
                                 : kind === "mic" ? (source?.audio?.muted ?? false) : false
@@ -36,7 +36,7 @@ PanelWindow {
         // the open dash tab already shows this control
         if (dashOpen && dashTab === ({ volume: "audio", mic: "audio", brightness: "system" })[k]) return
         kind = k
-        if (k === "brightness") Hardware.refreshBrightness()
+        if (k === "brightness") Machine.screen.refresh()
         shown = true
         visible = true
         hideTimer.restart()
